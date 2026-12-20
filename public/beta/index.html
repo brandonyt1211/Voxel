@@ -717,12 +717,16 @@ function resHtml() {
   if (EX.res.error) return `<div class="err">${esc(EX.res.error)}</div>`;
   const p = cur(), have = new Set([...(p ? p.mods : []), ...(p ? p.shaders : []), ...(p ? p.packs : [])].map((m) => m.id));
   const pages = Math.min(50, Math.ceil(EX.res.total_hits / PER));
-  if (!EX.res.hits.length) return '<div class="empty"><div>🔍</div>No encontré nada con esos filtros.</div>';
+  const LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
+  const altHtml = (EX.res.alt || []).length ? `<h2 style="font-size:17px;margin:26px 0 4px">No funcionan con «${esc(p ? p.name : '')}»</h2><p class="mut" style="margin:0 0 4px;font-size:13px">Existen, pero para otra versión o cargador. Crea un perfil compatible para usarlos.</p>
+    <div class="mgrid">${EX.res.alt.map((h) => { const lds = h.categories.filter((c) => LOADERS.includes(c)).map((c) => LDN[c] || c); const vs = h.versions.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)); const why = p ? (!vs.includes(p.version) ? `Sin versión para ${p.version}` : 'No es para ' + LDN[p.loader]) : ''; return `<div class="mod" style="opacity:.9">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p><div class="st" style="margin-top:0"><span class="soft">⚠ ${esc(why)}</span><span class="chk">${esc(lds.join(', ') || '—')} · ${esc(vs.length ? (vs.length > 1 ? vs[0] + '–' + vs[vs.length - 1] : vs[0]) : '—')}</span></div><div class="ft" style="margin-top:8px"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button></div></div></div>`; }).join('')}</div>` : '';
+  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil.</div>${altHtml}`;
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
   return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en Modrinth</p>
     <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && EX.type === 'mod' ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
       <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
       <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${isBlocked(h.project_id) ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${isBlocked(h.project_id) ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(isBlocked(h.project_id).reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
+    ${altHtml}
     ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
 }
 async function search() {
@@ -740,7 +744,18 @@ async function search() {
       const seen = new Map(); all.flatMap((r) => r.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
       const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
       res = { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
-    } else res = await mr(`/search?query=${encodeURIComponent(EX.q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${EX.q ? 'relevance' : 'downloads'}`);
+    } else {
+      // «hidden names fabric» → busca «hidden names» (el cargador ya lo filtra el perfil)
+      const q = EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
+      res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
+      res.alt = [];
+      if (q && EX.page === 0 && res.total_hits < 6) {
+        // Lo mismo sin filtrar por versión ni cargador: para explicar por qué no aparece
+        const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
+        const seen = new Set(res.hits.map((h) => h.project_id));
+        res.alt = all.hits.filter((h) => !seen.has(h.project_id)).slice(0, 6);
+      }
+    }
     EX.res = res;
   } catch (e) { EX.res = { error: e.message }; }
   EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
