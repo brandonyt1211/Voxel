@@ -52,7 +52,20 @@ npm install
 npm run dev      # crea la base local y abre http://localhost:8787
 ```
 
+## Entrar con Microsoft, Google y Discord
+
+Crea una app en cada servicio con esta dirección de regreso (cambia el final según el servicio):
+
+`https://voxel.TU-SUBDOMINIO.workers.dev/api/auth/callback/discord` (o `/google`, o `/microsoft`)
+
+Después guarda sus claves como **secretos de este repositorio en GitHub** (igual que el token de Cloudflare). La publicación automática se las pasa a Cloudflare:
+
+- `DISCORD_CLIENT_ID` y `DISCORD_CLIENT_SECRET`
+- `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`
+- `MICROSOFT_CLIENT_ID` y `MICROSOFT_CLIENT_SECRET`
+
+Luego, en **Actions**, pulsa **Run workflow**. El registro del paso «Pasar las claves…» muestra cuáles quedaron listas.
+
 ## Pendiente
 
-- Inicio de sesión con Microsoft, Discord y Google (requiere crear apps en cada servicio).
 - Recuperar contraseña por correo (requiere un servicio de envío de correos).
