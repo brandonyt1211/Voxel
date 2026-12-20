@@ -1,4 +1,5 @@
 // VOXEL · Worker de Cloudflare
+import { PROVIDERS, isEnabled, enabledList, start as oauthStart, finish as oauthFinish, OAuthError } from './oauth.js';
 // Sirve la web (carpeta public/) y la API (/api/...) que usan la web, el launcher y el mod.
 
 const DAY = 86400000;
@@ -131,7 +132,7 @@ function pub(u, opts = {}) {
     online: showOnline && online,
     status: showOnline && online && (self || p.playing !== false) ? (u.custom_status || u.status || 'En línea') : '',
     joinable: p.joinable !== false,
-    ...(self ? { email: u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '' } : {})
+    ...(self ? { email: /@oauth\.voxel$/.test(u.email) ? '' : u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '', hasPassword: !!u.pass_hash } : {})
   };
 }
 async function avatarKinds(env, ids) {
@@ -146,6 +147,34 @@ async function route(req, env, url, ctx) {
   const secure = url.protocol === 'https:';
 
   if (p === '/api/health') return json({ ok: true, time: Date.now() });
+
+  // ---- Microsoft, Google y Discord ----
+  if (p === '/api/auth/providers' && m === 'GET') return json({ providers: enabledList(env) });
+  const os = p.match(/^\/api\/auth\/oauth\/(microsoft|google|discord)$/);
+  if (os && m === 'GET') {
+    const prov = os[1];
+    if (!isEnabled(env, prov)) return redirect(url.origin, 'no-config', 'entrar');
+    let linkUser = null;
+    if (url.searchParams.get('link') === '1') { const s = await auth(req, env, false); if (!s) return redirect(url.origin, 'sesion', 'entrar'); linkUser = s.user.id; }
+    await limit(env, 'oauth:' + ipOf(req), 30, 3600000);
+    const st = await oauthStart(env, prov, url.origin, linkUser);
+    return new Response(null, { status: 302, headers: { Location: st.url, 'Set-Cookie': `vx_oauth=${st.state}; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=600${secure ? '; Secure' : ''}` } });
+  }
+  const oc = p.match(/^\/api\/auth\/callback\/(microsoft|google|discord)$/);
+  if (oc && m === 'GET') return oauthCallback(req, env, url, oc[1], secure);
+  if (p === '/api/me/connections' && m === 'GET') {
+    const s = await auth(req, env);
+    const rows = await env.DB.prepare('SELECT provider, label, email, created_at FROM oauth_accounts WHERE user_id = ?').bind(s.user.id).all();
+    return json({ connections: rows.results.map((r) => ({ provider: r.provider, label: r.label, email: r.email })), available: enabledList(env) });
+  }
+  if (p === '/api/me/connections/remove' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), prov = str(b.provider, 12);
+    const n = await env.DB.prepare('SELECT COUNT(*) AS c FROM oauth_accounts WHERE user_id = ?').bind(s.user.id).first();
+    if (!s.user.pass_hash && n.c <= 1) fail(400, 'Crea una contraseña antes de desconectar tu única forma de entrar.');
+    await env.DB.prepare('DELETE FROM oauth_accounts WHERE user_id = ? AND provider = ?').bind(s.user.id, prov).run();
+    if (prov === 'microsoft') await env.DB.prepare('UPDATE users SET premium = 0 WHERE id = ?').bind(s.user.id).run();
+    return json({ ok: true });
+  }
 
   // Registro
   if (p === '/api/auth/register' && m === 'POST') {
@@ -175,7 +204,8 @@ async function route(req, env, url, ctx) {
     await limit(env, 'login:' + ipOf(req), 20, 900000);
     await limit(env, 'login:' + who.toLowerCase(), 10, 900000);
     const u = await env.DB.prepare('SELECT * FROM users WHERE email = ? OR name = ?').bind(who.toLowerCase(), who).first();
-    const h = await hashPassword(pass, u ? u.pass_salt : null, u ? u.pass_iter : PBKDF2_ITER);
+    const h = await hashPassword(pass, u && u.pass_hash ? u.pass_salt : null, u && u.pass_hash ? u.pass_iter : PBKDF2_ITER);
+    if (u && !u.pass_hash) fail(401, 'Esta cuenta entra con Microsoft, Google o Discord. Usa ese botón, o crea una contraseña en Seguridad.');
     if (!u || !safeEqual(h.hash, u.pass_hash)) fail(401, 'Correo o contraseña incorrectos.');
     const token = await createSession(env, u.id, b.device ? 'device' : 'web', str(b.device, 60));
     return json({ user: pub(u, { self: true }), ...(b.device ? { token } : {}) }, 200, b.device ? {} : { 'Set-Cookie': sessionCookie(token, WEB_SESSION_DAYS, secure) });
@@ -196,8 +226,10 @@ async function route(req, env, url, ctx) {
   if (p === '/api/auth/password' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
     await limit(env, 'pw:' + s.user.id, 6, 900000);
-    const cur = await hashPassword(typeof b.current === 'string' ? b.current : '', s.user.pass_salt, s.user.pass_iter);
-    if (!safeEqual(cur.hash, s.user.pass_hash)) fail(401, 'La contraseña actual no es correcta.');
+    if (s.user.pass_hash) {
+      const cur = await hashPassword(typeof b.current === 'string' ? b.current : '', s.user.pass_salt, s.user.pass_iter);
+      if (!safeEqual(cur.hash, s.user.pass_hash)) fail(401, 'La contraseña actual no es correcta.');
+    }
     const np = typeof b.next === 'string' ? b.next : '';
     if (np.length < 8 || np.length > 200) fail(400, 'La nueva contraseña necesita al menos 8 caracteres.');
     const h = await hashPassword(np, null, PBKDF2_ITER);
@@ -439,11 +471,14 @@ async function route(req, env, url, ctx) {
   // Borrar la cuenta (y todo lo suyo)
   if (p === '/api/me/delete' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
-    const h = await hashPassword(typeof b.password === 'string' ? b.password : '', s.user.pass_salt, s.user.pass_iter);
-    if (!safeEqual(h.hash, s.user.pass_hash)) fail(401, 'La contraseña no es correcta.');
+    if (s.user.pass_hash) {
+      const h = await hashPassword(typeof b.password === 'string' ? b.password : '', s.user.pass_salt, s.user.pass_iter);
+      if (!safeEqual(h.hash, s.user.pass_hash)) fail(401, 'La contraseña no es correcta.');
+    } else if (b.confirm !== 'BORRAR') fail(400, 'Escribe BORRAR para confirmar.');
     const id = s.user.id;
     await env.DB.batch([
       env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM oauth_accounts WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM friends WHERE a = ? OR b = ?').bind(id, id),
       env.DB.prepare('DELETE FROM hidden WHERE user_id = ? OR other_id = ?').bind(id, id),
@@ -475,4 +510,65 @@ function looksLikeImage(b, type) {
   if (type === 'image/gif') return b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46;
   if (type === 'image/webp') return b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45;
   return false;
+}
+
+// ---------- Microsoft, Google y Discord: volver del servicio ----------
+const redirect = (origin, err, hash, ok) => new Response(null, { status: 302, headers: { Location: `${origin}/?${err ? 'oauth_error=' + err : 'oauth_ok=' + ok}#${hash}` } });
+
+async function uniqueName(env, base) {
+  let n = (base || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 16);
+  if (n.length < 3) n = 'Jugador';
+  for (let i = 0; i < 8; i++) {
+    const cand = i === 0 ? n : n.slice(0, 12) + String(Math.floor(1000 + Math.random() * 9000));
+    if (!(await env.DB.prepare('SELECT 1 FROM users WHERE name = ?').bind(cand).first())) return cand;
+  }
+  return 'VX' + hex(rand(5));
+}
+
+async function oauthCallback(req, env, url, prov, secure) {
+  const clear = `vx_oauth=; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`;
+  const go = (res) => { const h = new Headers(res.headers); h.append('Set-Cookie', clear); return new Response(null, { status: res.status, headers: h }); };
+  let res;
+  try { res = await oauthFinish(env, prov, url.origin, url, cookieOf(req, 'vx_oauth')); }
+  catch (e) { if (!(e instanceof OAuthError)) console.error(e && e.stack || e); return go(redirect(url.origin, e instanceof OAuthError ? e.code : 'servidor', 'entrar')); }
+  const { info, linkUser } = res, now = Date.now(), mcn = info.minecraft;
+  const existing = await env.DB.prepare('SELECT user_id FROM oauth_accounts WHERE provider = ? AND sub = ?').bind(prov, info.sub).first();
+  const premiumSql = (uid) => mcn ? [env.DB.prepare('UPDATE users SET premium = 1, mc_name = ? WHERE id = ?').bind(mcn.name, uid)] : [];
+
+  // Conectar a la cuenta ya abierta (desde Seguridad)
+  if (linkUser) {
+    if (existing && existing.user_id !== linkUser) return go(redirect(url.origin, 'ya-conectada', 'cuenta'));
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR REPLACE INTO oauth_accounts (provider, sub, user_id, email, label, created_at) VALUES (?,?,?,?,?,?)').bind(prov, info.sub, linkUser, info.email, info.label.slice(0, 60), now),
+      ...premiumSql(linkUser)
+    ]);
+    return go(redirect(url.origin, null, 'cuenta', mcn ? 'premium' : 'conectada'));
+  }
+
+  let userId = existing && existing.user_id, created = false;
+  if (!userId && info.email) {
+    // Mismo correo verificado que una cuenta existente: se conecta a esa cuenta
+    // Solo si esa cuenta tampoco tiene contraseña; si la tiene, debe entrar con ella y conectar el servicio desde Seguridad
+    // (así nadie puede adueñarse de una cuenta registrando antes el correo de otra persona)
+    const byEmail = await env.DB.prepare('SELECT id, pass_hash FROM users WHERE email = ?').bind(info.email.toLowerCase()).first();
+    if (byEmail && byEmail.pass_hash) return go(redirect(url.origin, 'correo-existe', 'entrar'));
+    if (byEmail) userId = byEmail.id;
+  }
+  if (!userId) {
+    userId = newId(); created = true;
+    const name = await uniqueName(env, mcn ? mcn.name : info.name || info.label);
+    let code;
+    for (let i = 0; i < 6; i++) { code = 'VX-' + randCode(4); if (!(await env.DB.prepare('SELECT 1 FROM users WHERE code = ?').bind(code).first())) break; }
+    const email = (info.email || `${prov}.${info.sub}@oauth.voxel`).toLowerCase().slice(0, 254);
+    await env.DB.prepare("INSERT INTO users (id, name, email, code, pass_hash, pass_salt, pass_iter, created_at, last_seen, status) VALUES (?,?,?,?,'','',0,?,?,'En la web')")
+      .bind(userId, name, email, code, now, now).run();
+  }
+  await env.DB.batch([
+    env.DB.prepare('INSERT OR REPLACE INTO oauth_accounts (provider, sub, user_id, email, label, created_at) VALUES (?,?,?,?,?,?)').bind(prov, info.sub, userId, info.email, info.label.slice(0, 60), now),
+    ...premiumSql(userId)
+  ]);
+  const token = await createSession(env, userId, 'web');
+  const r = redirect(url.origin, null, 'cuenta', created ? 'nueva' : 'login');
+  const h = new Headers(r.headers); h.append('Set-Cookie', sessionCookie(token, WEB_SESSION_DAYS, secure)); h.append('Set-Cookie', clear);
+  return new Response(null, { status: 302, headers: h });
 }

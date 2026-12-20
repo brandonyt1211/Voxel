@@ -418,13 +418,16 @@ function realApi() {
     removeDevice: (id) => call('/devices/remove', { body: { id } }),
     changePassword: (current, next) => call('/auth/password', { body: { current, next } }),
     logoutAll: () => call('/auth/logout-all', { body: {} }),
-    deleteAccount: (password) => call('/me/delete', { body: { password } }),
+    deleteAccount: (password) => call('/me/delete', { body: { password, confirm: password } }),
+    providers: () => call('/auth/providers').then((d) => d.providers).catch(() => []),
+    connections: () => call('/me/connections'),
+    removeConnection: (provider) => call('/me/connections/remove', { body: { provider } }),
     skinFile: async (name) => {
       const r = await fetch(API_BASE + '/skin/' + encodeURIComponent(name), { credentials: 'include' });
       if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'No se encontró esa skin.'); }
       return new File([await r.blob()], 'skin.png', { type: 'image/png' });
     },
-    oauthUrl: () => null
+    oauthUrl: (p, link) => API_BASE + '/auth/oauth/' + p.toLowerCase() + (link ? '?link=1' : '')
   };
 }
 
@@ -512,6 +515,9 @@ function demoApi() {
     changePassword: async (c, n) => { await wait(); if ((n || '').length < 8) throw new Error('La nueva contraseña necesita al menos 8 caracteres.'); },
     logoutAll: async () => { await wait(); },
     deleteAccount: async () => { await wait(); delete users[me.id]; me = null; },
+    providers: async () => [],
+    connections: async () => ({ connections: [], available: [] }),
+    removeConnection: async () => {},
     skinFile: async () => { throw new Error('En modo demo sube tu skin como archivo.'); },
     oauthUrl: () => null,
     codeOf
@@ -521,7 +527,9 @@ function demoApi() {
 // =====================================================================
 // ESTADO Y RUTAS (#entrar, #crear-cuenta, #cuenta)
 // =====================================================================
-let USER = null, TAB = 'amigos', BUSY = false;
+let USER = null, TAB = 'amigos', BUSY = false, PROV = [];
+const PNAME = { microsoft: 'Microsoft', google: 'Google', discord: 'Discord' };
+const PCOL = { microsoft: '#6EC8FF', google: '#FFB547', discord: '#C9A7FF' };
 const route = () => (location.hash || '').slice(1);
 const go = (h) => { if (location.hash.slice(1) === h) render(); else location.hash = h; };
 
@@ -620,7 +628,8 @@ function authCard(mode) {
   return `<div class="authw" style="position:relative;overflow:hidden"><div aria-hidden="true">${[[8, 20, 40, 15], [86, 14, 26, 12], [12, 78, 22, 17], [80, 72, 34, 13]].map(([x, y, z, t], i) => `<span class="floaty" style="left:${x}%;top:${y}%;width:${z}px;height:${z}px;animation-duration:${t}s;animation-delay:-${i * 3}s"></span>`).join('')}</div><form class="auth" id="authf" novalidate style="position:relative">
     <h1>${reg ? 'Crea tu cuenta' : 'Entra a VOXEL'}</h1>
     <p class="mut" style="margin:0">${reg ? 'Una cuenta para la web y el launcher.' : 'Con tu cuenta VOXEL o la que prefieras.'}</p>
-    <div class="oauth">${[['Microsoft', '#6EC8FF'], ['Discord', '#C9A7FF'], ['Google', '#FFB547']].map(([p, c]) => `<button type="button" data-act="oauth" data-v="${p}"><span style="width:12px;height:12px;border-radius:3px;background:${c}"></span>Continuar con ${p}</button>`).join('')}</div>
+    <div class="oauth">${['microsoft', 'google', 'discord'].map((p) => `<button type="button" data-act="oauth" data-v="${p}" ${PROV.includes(p) ? '' : 'style="opacity:.5"'}><span style="width:12px;height:12px;border-radius:3px;background:${PCOL[p]}"></span>Continuar con ${PNAME[p]}</button>`).join('')}</div>
+
     <div class="or">o con tu correo</div>
     ${reg ? `<div class="field"><label for="f-name">Nombre de jugador</label><input class="in" id="f-name" name="name" autocomplete="nickname" maxlength="16" placeholder="Kenji_Nak" required></div>` : ''}
     <div class="field"><label for="f-email">${reg ? 'Correo' : 'Correo o nombre de jugador'}</label><input class="in" id="f-email" name="email" type="${reg ? 'email' : 'text'}" autocomplete="${reg ? 'email' : 'username'}" required></div>
@@ -649,7 +658,7 @@ function pane() {
         <div class="bd"><div id="dropav" style="display:inline-block;border-radius:30px;background:#0F1311;padding:5px" title="Suelta una imagen aquí">${avatar(USER, 88, { radius: 24, id: 'bigav' })}</div>
           <div class="nm">${esc(USER.name)}</div>
           ${USER.bio ? `<div style="color:#C9D3CE;margin-top:2px">${esc(USER.bio)}</div>` : '<div class="mut" style="margin-top:2px">Sin descripción</div>'}
-          <div class="row" style="gap:8px;margin-top:10px"><span class="tag">● ${esc(USER.customStatus || 'En línea')}</span><span class="tag w mono">${esc(USER.code)}</span></div>
+          <div class="row" style="gap:8px;margin-top:10px">${USER.premium ? `<span class="tag" style="background:#14222B;color:var(--blue)">✓ Premium${USER.mcName ? ' · ' + esc(USER.mcName) : ''}</span>` : ''}<span class="tag">● ${esc(USER.customStatus || 'En línea')}</span><span class="tag w mono">${esc(USER.code)}</span></div>
         </div>
       </div>
       <div class="pick">
@@ -693,15 +702,18 @@ function pane() {
     <form id="linkf"><div class="pin" role="group" aria-label="Código del launcher">${Array.from({ length: 6 }, (_, i) => `<input id="pin${i}" maxlength="1" inputmode="text" autocomplete="off" aria-label="Carácter ${i + 1}">`).join('')}</div>
     <div id="linkMsg"></div><button class="btn" style="margin-top:16px">Vincular</button></form></div>
     <div class="card"><h2>Dispositivos vinculados</h2><div id="devs" class="mut">Cargando…</div></div>`;
-  if (TAB === 'seguridad') return `<div class="card"><h2>Seguridad</h2>
-    <p class="mut" style="margin:0 0 14px">Tu contraseña se guarda cifrada. VOXEL nunca ve tu contraseña de Microsoft.</p>
-    <form id="pwf"><div class="field" style="margin-top:0"><label for="pw-cur">Contraseña actual</label><input class="in" id="pw-cur" type="password" autocomplete="current-password"></div>
-      <div class="field"><label for="pw-new">Nueva contraseña</label><input class="in" id="pw-new" type="password" autocomplete="new-password" minlength="8"></div>
-      <button class="btn" style="margin-top:14px">Cambiar contraseña</button></form></div>
+  if (TAB === 'seguridad') { const hp = USER.hasPassword !== false; return `<div class="card"><h2>Cuentas conectadas</h2>
+    <p class="mut" style="margin:0 0 6px">Entra a VOXEL con cualquiera de ellas. Conectar Microsoft también comprueba si tienes Minecraft premium.</p>
+    <div id="conns" class="mut">Cargando…</div></div>
+  <div class="card"><h2>${hp ? 'Contraseña' : 'Crear una contraseña'}</h2>
+    <p class="mut" style="margin:0 0 14px">${hp ? 'Tu contraseña se guarda cifrada. VOXEL nunca ve tu contraseña de Microsoft, Google ni Discord.' : 'Tu cuenta entra con un servicio externo. Si creas una contraseña, también podrás entrar con tu correo o nombre.'}</p>
+    <form id="pwf">${hp ? '<div class="field" style="margin-top:0"><label for="pw-cur">Contraseña actual</label><input class="in" id="pw-cur" type="password" autocomplete="current-password"></div>' : ''}
+      <div class="field" ${hp ? '' : 'style="margin-top:0"'}><label for="pw-new">Nueva contraseña</label><input class="in" id="pw-new" type="password" autocomplete="new-password" minlength="8"></div>
+      <button class="btn" style="margin-top:14px">${hp ? 'Cambiar contraseña' : 'Crear contraseña'}</button></form></div>
     <div class="card"><h2>Sesiones</h2><p class="mut" style="margin:0 0 14px">Si usaste tu cuenta en un PC ajeno, ciérrala en todos lados.</p>
       <div class="row"><button class="btn ghost" data-act="logoutall">Cerrar sesión en los demás dispositivos</button><button class="btn ghost" data-act="logout">Cerrar sesión aquí</button></div></div>
     <div class="card" style="border-color:#5A2A26"><h2>Borrar mi cuenta</h2><p class="mut" style="margin:0 0 12px">Se borran tu perfil, foto, amigos y sesiones. No se puede deshacer.</p>
-      <form id="delf" class="row"><input class="in" id="del-pw" type="password" autocomplete="current-password" placeholder="Tu contraseña" aria-label="Tu contraseña para confirmar" style="flex:1 1 200px"><button class="btn" style="background:#FF8A80;color:#2C1715">Borrar cuenta</button></form></div>`;
+      <form id="delf" class="row"><input class="in" id="del-pw" ${hp ? 'type="password" autocomplete="current-password" placeholder="Tu contraseña"' : 'type="text" autocomplete="off" placeholder="Escribe BORRAR"'} aria-label="Confirmación para borrar la cuenta" style="flex:1 1 200px"><button class="btn" style="background:#FF8A80;color:#2C1715">Borrar cuenta</button></form></div>`; }
   return `<div class="card"><h2>Agregar amigo</h2>
     <form class="row" id="addf"><input class="in" id="addq" name="q" placeholder="Código (VX-AB12) o nombre" aria-label="Código o nombre" style="flex:1 1 220px"><button class="btn">Agregar</button></form>
     <p class="mut" style="margin:10px 0 0;font-size:14px">Tu código es <b class="mono" style="color:var(--acc)">${esc(USER.code)}</b>${DEMO ? '. Prueba agregar a <b style="color:var(--ink)">Nico</b> o <b style="color:var(--ink)">Vale_RP</b>: aceptan en unos segundos.' : ''}</p></div>
@@ -721,6 +733,17 @@ async function loadFriends() {
     $('#frl').innerHTML = `<div class="stack">${d.incoming.length ? sec('Solicitudes recibidas', d.incoming, 'in', '') : ''}${sec('Tus amigos', d.friends.sort((a, b) => b.online - a.online), 'f', 'Todavía no tienes amigos. Agrega a alguien con su código.')}${d.sent.length ? sec('Enviadas', d.sent, 'sent', '') : ''}</div>`;
   } catch (e) { el.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
+async function loadConnections() {
+  const el = $('#conns'); if (!el) return;
+  const d = await api.connections().catch(() => ({ connections: [], available: [] }));
+  if (!$('#conns')) return;
+  $('#conns').innerHTML = ['microsoft', 'google', 'discord'].map((p) => {
+    const c = d.connections.find((x) => x.provider === p), can = d.available.includes(p);
+    return `<div class="person"><span class="av" style="width:42px;height:42px;border-radius:11px;background:${PCOL[p]};font-size:16px">${PNAME[p][0]}</span>
+      <div style="flex:1 1 160px"><b>${PNAME[p]}</b><div class="mut" style="font-size:14px">${c ? esc(c.label || c.email || 'Conectada') + (p === 'microsoft' && USER.premium ? ` · <span style="color:var(--acc)">Minecraft premium${USER.mcName ? ': ' + esc(USER.mcName) : ''}</span>` : '') : can ? 'Sin conectar' : 'Aún no disponible'}</div></div>
+      ${c ? `<button class="btn sm ghost" data-act="odel" data-v="${p}">Desconectar</button>` : can ? `<button class="btn sm" data-act="oconnect" data-v="${p}">Conectar</button>` : ''}</div>`;
+  }).join('');
+}
 async function loadDevices() {
   const el = $('#devs'); if (!el) return;
   const d = await api.devices().catch(() => ({ devices: [] }));
@@ -736,7 +759,7 @@ function render() {
     app.innerHTML = authCard(r); $('#f-name, #f-email')?.focus();
   } else if (r === 'cuenta') {
     app.innerHTML = vAccount();
-    if (TAB === 'amigos') loadFriends(); if (TAB === 'vincular') loadDevices();
+    if (TAB === 'amigos') loadFriends(); if (TAB === 'vincular') loadDevices(); if (TAB === 'seguridad') loadConnections();
   } else {
     const keep = app.dataset.view === 'home';
     if (!keep) { app.innerHTML = vHome(); app.dataset.view = 'home'; }
@@ -751,9 +774,11 @@ function render() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v;
-  if (a === 'tab') { TAB = v; $('#pane').innerHTML = pane(); document.querySelectorAll('.side2 button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); if (v === 'amigos') loadFriends(); if (v === 'vincular') { loadDevices(); $('#pin0')?.focus(); } }
+  if (a === 'tab') { TAB = v; $('#pane').innerHTML = pane(); document.querySelectorAll('.side2 button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); if (v === 'amigos') loadFriends(); if (v === 'seguridad') loadConnections(); if (v === 'vincular') { loadDevices(); $('#pin0')?.focus(); } }
   else if (a === 'dl') toast(DEMO ? 'Modo demo: aquí se descargaría el instalador desde GitHub Releases.' : 'Descargando…');
-  else if (a === 'oauth') { const url = api.oauthUrl(v); if (url) location.href = url; else toast(`«Continuar con ${v}» llega pronto. Por ahora usa tu correo.`); }
+  else if (a === 'oauth') { if (!DEMO && PROV.includes(v)) location.href = api.oauthUrl(v); else toast(DEMO ? `Modo demo: «Continuar con ${PNAME[v] || v}» funciona en la web publicada.` : `«Continuar con ${PNAME[v] || v}» aún no está configurado.`); }
+  else if (a === 'oconnect') location.href = api.oauthUrl(v, true);
+  else if (a === 'odel') { try { await api.removeConnection(v); toast(`${PNAME[v]} desconectado`); USER = await api.me(); loadConnections(); } catch (err) { toast(err.message); } }
   else if (a === 'copy') navigator.clipboard?.writeText(v).then(() => toast('Código copiado'), () => toast('No se pudo copiar'));
   else if (a === 'logout') { await api.logout(); USER = null; toast('Sesión cerrada'); go(''); }
   else if (a === 'soon') toast('Disponible al conectar Cloudflare.');
@@ -805,7 +830,7 @@ document.addEventListener('submit', async (e) => {
   } else if (f.id === 'namef') {
     try { USER = (await api.updateProfile({ name: $('#p-name').value.trim(), bio: $('#p-bio').value.trim(), customStatus: $('#p-st').value.trim() })).user; navAcc(); $('#pane').innerHTML = pane(); toast('Perfil guardado'); } catch (err) { toast(err.message); }
   } else if (f.id === 'pwf') {
-    try { await api.changePassword($('#pw-cur').value, $('#pw-new').value); f.reset(); toast('Contraseña cambiada. Las demás sesiones se cerraron.'); } catch (err) { toast(err.message); }
+    try { await api.changePassword($('#pw-cur') ? $('#pw-cur').value : '', $('#pw-new').value); f.reset(); toast('Contraseña guardada. Las demás sesiones se cerraron.'); USER = await api.me(); $('#pane').innerHTML = pane(); loadConnections(); } catch (err) { toast(err.message); }
   } else if (f.id === 'delf') {
     try { await api.deleteAccount($('#del-pw').value); USER = null; toast('Tu cuenta fue borrada'); go(''); } catch (err) { toast(err.message); }
   } else if (f.id === 'linkf') {
@@ -998,7 +1023,17 @@ const _render = render;
 render = function () { _render(); fx(); watchVis(); if ($('#screen') && !$('#screen').dataset.on) { $('#screen').dataset.on = 1; showUser = false; startShow(); } };
 
 addEventListener('hashchange', render);
-(async () => { render(); USER = await api.me(); $('#app').dataset.view = ''; render(); })();
+(async () => {
+  const qs = new URLSearchParams(location.search), err = qs.get('oauth_error'), ok = qs.get('oauth_ok');
+  if (err || ok) history.replaceState(null, '', location.pathname + location.hash);
+  render();
+  [USER, PROV] = await Promise.all([api.me(), api.providers()]);
+  $('#app').dataset.view = ''; render();
+  const EMSG = { cancelado: 'Cancelaste el inicio de sesión.', estado: 'El inicio de sesión expiró. Inténtalo de nuevo.', token: 'El servicio rechazó el inicio de sesión. Inténtalo de nuevo.', perfil: 'No pudimos leer tu perfil de ese servicio.', 'no-config': 'Ese servicio aún no está configurado.', 'ya-conectada': 'Esa cuenta ya está conectada a otro usuario de VOXEL.', 'correo-existe': 'Ya existe una cuenta VOXEL con ese correo. Entra con tu contraseña y conéctalo desde Seguridad.', sesion: 'Inicia sesión primero.', servidor: 'Algo falló en el servidor. Inténtalo de nuevo.' };
+  const OMSG = { nueva: '¡Cuenta creada! Bienvenido a VOXEL', login: 'Sesión iniciada', conectada: 'Cuenta conectada', premium: '¡Cuenta conectada y Minecraft premium verificado!' };
+  if (err) toast(EMSG[err] || 'No se pudo iniciar sesión.');
+  if (ok) { toast(OMSG[ok] || 'Listo'); if (ok === 'conectada' || ok === 'premium') { TAB = 'seguridad'; render(); } }
+})();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
