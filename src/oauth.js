@@ -96,24 +96,36 @@ export async function finish(env, p, origin, url, cookieState) {
 
 // Cadena oficial Microsoft → Xbox Live → Minecraft para saber si la cuenta es premium
 async function minecraftProfile(msToken) {
+  // Devuelve { uuid, name } si la cuenta tiene Minecraft, o { error } con el motivo
   try {
-    const post = (url, body, extra = {}) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...extra }, body: JSON.stringify(body) });
-    const xbl = await (await post('https://user.auth.xboxlive.com/user/authenticate', {
+    const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+    const xr = await post('https://user.auth.xboxlive.com/user/authenticate', {
       Properties: { AuthMethod: 'RPS', SiteName: 'user.auth.xboxlive.com', RpsTicket: `d=${msToken}` }, RelyingParty: 'http://auth.xboxlive.com', TokenType: 'JWT'
-    })).json();
+    });
+    const xbl = await xr.json().catch(() => ({}));
     const uhs = xbl.DisplayClaims?.xui?.[0]?.uhs;
-    if (!xbl.Token || !uhs) return null;
-    const xsts = await (await post('https://xsts.auth.xboxlive.com/xsts/authorize', {
+    if (!xbl.Token || !uhs) { console.log('xbl', xr.status, JSON.stringify(xbl).slice(0, 200)); return { error: 'xbox' }; }
+    const sr = await post('https://xsts.auth.xboxlive.com/xsts/authorize', {
       Properties: { SandboxId: 'RETAIL', UserTokens: [xbl.Token] }, RelyingParty: 'rp://api.minecraftservices.com/', TokenType: 'JWT'
-    })).json();
-    if (!xsts.Token) return null;
-    const mc = await (await post('https://api.minecraftservices.com/authentication/login_with_xbox', { identityToken: `XBL3.0 x=${uhs};${xsts.Token}` })).json();
-    if (!mc.access_token) { console.log('minecraft login', JSON.stringify(mc).slice(0, 200)); return null; }
+    });
+    const xsts = await sr.json().catch(() => ({}));
+    if (!xsts.Token) {
+      const x = String(xsts.XErr || '');
+      console.log('xsts', sr.status, x);
+      return { error: x === '2148916233' ? 'sin-xbox' : x === '2148916238' ? 'menor' : x === '2148916235' ? 'pais' : 'xbox' };
+    }
+    const mr = await post('https://api.minecraftservices.com/authentication/login_with_xbox', { identityToken: `XBL3.0 x=${uhs};${xsts.Token}` });
+    const mc = await mr.json().catch(() => ({}));
+    if (!mc.access_token) {
+      console.log('minecraft login', mr.status, JSON.stringify(mc).slice(0, 200));
+      return { error: mr.status === 403 || /app/i.test(JSON.stringify(mc)) ? 'app-no-aprobada' : 'minecraft' };
+    }
     const prof = await fetch('https://api.minecraftservices.com/minecraft/profile', { headers: { Authorization: `Bearer ${mc.access_token}` } });
-    if (!prof.ok) return null;  // la cuenta no tiene Minecraft
+    if (prof.status === 404) return { error: 'sin-minecraft' };
+    if (!prof.ok) return { error: 'minecraft' };
     const pr = await prof.json();
-    return pr.id && pr.name ? { uuid: pr.id, name: pr.name } : null;
-  } catch (e) { console.log('minecraft', e && e.message); return null; }
+    return pr.id && pr.name ? { uuid: pr.id, name: pr.name } : { error: 'sin-minecraft' };
+  } catch (e) { console.log('minecraft', e && e.message); return { error: 'minecraft' }; }
 }
 
 export class OAuthError extends Error { constructor(code) { super(code); this.code = code; } }

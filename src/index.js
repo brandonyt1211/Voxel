@@ -132,7 +132,7 @@ function pub(u, opts = {}) {
     online: showOnline && online,
     status: showOnline && online && (self || p.playing !== false) ? (u.custom_status || u.status || 'En línea') : '',
     joinable: p.joinable !== false,
-    ...(self ? { email: /@oauth\.voxel$/.test(u.email) ? '' : u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '', hasPassword: !!u.pass_hash } : {})
+    ...(self ? { email: /@oauth\.voxel$/.test(u.email) ? '' : u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '', hasPassword: !!u.pass_hash, premiumNote: u.premium ? '' : (u.premium_note || '') } : {})
   };
 }
 async function avatarKinds(env, ids) {
@@ -271,7 +271,7 @@ async function route(req, env, url, ctx) {
       if (['todos', 'amigos', 'nadie'].includes(P.who)) clean.who = P.who;
       set.push('privacy = ?'); val.push(JSON.stringify(clean));
     }
-    if ('mcName' in b) { const n = str(b.mcName, 16); if (n && !NAME_RE.test(n)) fail(400, 'Nombre de Minecraft no válido.'); set.push('mc_name = ?'); val.push(n || null); }
+    if ('mcName' in b) { if (s.user.premium) fail(400, 'Tu nombre de Minecraft ya está verificado con Microsoft.'); const n = str(b.mcName, 16); if (n && !NAME_RE.test(n)) fail(400, 'Nombre de Minecraft no válido.'); set.push('mc_name = ?'); val.push(n || null); }
     if (set.length) await env.DB.prepare(`UPDATE users SET ${set.join(', ')} WHERE id = ?`).bind(...val, s.user.id).run();
     return meResponse(env, s.user.id);
   }
@@ -531,9 +531,10 @@ async function oauthCallback(req, env, url, prov, secure) {
   let res;
   try { res = await oauthFinish(env, prov, url.origin, url, cookieOf(req, 'vx_oauth')); }
   catch (e) { if (!(e instanceof OAuthError)) console.error(e && e.stack || e); return go(redirect(url.origin, e instanceof OAuthError ? e.code : 'servidor', 'entrar')); }
-  const { info, linkUser } = res, now = Date.now(), mcn = info.minecraft;
+  const { info, linkUser } = res, now = Date.now(), mcn = info.minecraft && info.minecraft.name ? info.minecraft : null, mcErr = info.minecraft && info.minecraft.error;
   const existing = await env.DB.prepare('SELECT user_id FROM oauth_accounts WHERE provider = ? AND sub = ?').bind(prov, info.sub).first();
-  const premiumSql = (uid) => mcn ? [env.DB.prepare('UPDATE users SET premium = 1, mc_name = ? WHERE id = ?').bind(mcn.name, uid)] : [];
+  const premiumSql = (uid) => mcn ? [env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, premium_note = '' WHERE id = ?").bind(mcn.name, uid)]
+    : prov === 'microsoft' ? [env.DB.prepare('UPDATE users SET premium_note = ? WHERE id = ? AND premium = 0').bind(mcErr || 'minecraft', uid)] : [];
 
   // Conectar a la cuenta ya abierta (desde Seguridad)
   if (linkUser) {
@@ -542,7 +543,7 @@ async function oauthCallback(req, env, url, prov, secure) {
       env.DB.prepare('INSERT OR REPLACE INTO oauth_accounts (provider, sub, user_id, email, label, created_at) VALUES (?,?,?,?,?,?)').bind(prov, info.sub, linkUser, info.email, info.label.slice(0, 60), now),
       ...premiumSql(linkUser)
     ]);
-    return go(redirect(url.origin, null, 'cuenta', mcn ? 'premium' : 'conectada'));
+    return go(redirect(url.origin, null, 'cuenta', mcn ? 'premium' : prov === 'microsoft' ? 'conectada-sin-premium' : 'conectada'));
   }
 
   let userId = existing && existing.user_id, created = false;
@@ -568,7 +569,7 @@ async function oauthCallback(req, env, url, prov, secure) {
     ...premiumSql(userId)
   ]);
   const token = await createSession(env, userId, 'web');
-  const r = redirect(url.origin, null, 'cuenta', created ? 'nueva' : 'login');
+  const r = redirect(url.origin, null, 'cuenta', mcn ? 'premium' : prov === 'microsoft' ? (created ? 'nueva-sin-premium' : 'login-sin-premium') : created ? 'nueva' : 'login');
   const h = new Headers(r.headers); h.append('Set-Cookie', sessionCookie(token, WEB_SESSION_DAYS, secure)); h.append('Set-Cookie', clear);
   return new Response(null, { status: 302, headers: h });
 }

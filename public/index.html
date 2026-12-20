@@ -664,7 +664,7 @@ function pane() {
       <div class="pick">
         <label><input type="file" accept="image/*" data-av="photo">Subir imagen<small>Cualquier imagen: recórtala como quieras</small></label>
         <label><input type="file" accept="image/png" data-av="skin">Cara de mi skin<small>Tu skin .png (premium o no)</small></label>
-        <button type="button" data-act="avms">Skin de Minecraft premium<small>La de tu nombre de jugador</small></button>
+        <button type="button" data-act="avms">Skin de Minecraft premium<small>${USER.mcName ? 'La de ' + esc(USER.mcName) : 'Escribe tu nombre de jugador'}</small></button>
         ${USER.avatar ? `<button type="button" data-act="avedit">Volver a recortar<small>Ajusta la foto actual</small></button><button type="button" data-act="avdel">Quitar foto<small>Usar tu inicial</small></button>` : '<button type="button" data-act="avdel">Solo mi inicial<small>Con un color</small></button>'}
       </div>
     </div>
@@ -704,7 +704,7 @@ function pane() {
     <div class="card"><h2>Dispositivos vinculados</h2><div id="devs" class="mut">Cargando…</div></div>`;
   if (TAB === 'seguridad') { const hp = USER.hasPassword !== false; return `<div class="card"><h2>Cuentas conectadas</h2>
     <p class="mut" style="margin:0 0 6px">Entra a VOXEL con cualquiera de ellas. Conectar Microsoft también comprueba si tienes Minecraft premium.</p>
-    <div id="conns" class="mut">Cargando…</div></div>
+    <div id="conns" class="mut">Cargando…</div>${premNote()}</div>
   <div class="card"><h2>${hp ? 'Contraseña' : 'Crear una contraseña'}</h2>
     <p class="mut" style="margin:0 0 14px">${hp ? 'Tu contraseña se guarda cifrada. VOXEL nunca ve tu contraseña de Microsoft, Google ni Discord.' : 'Tu cuenta entra con un servicio externo. Si creas una contraseña, también podrás entrar con tu correo o nombre.'}</p>
     <form id="pwf">${hp ? '<div class="field" style="margin-top:0"><label for="pw-cur">Contraseña actual</label><input class="in" id="pw-cur" type="password" autocomplete="current-password"></div>' : ''}
@@ -802,12 +802,32 @@ document.addEventListener('click', async (e) => {
   else if (a === 'avms') {
     if (DEMO) { toast('Modo demo: aquí se usaría la skin premium de tu nombre de jugador.'); return; }
     b.disabled = true;
-    try { await useFile(await api.skinFile(USER.name), 'skin'); } catch (err) { toast(err.message); }
+    let nm = USER.mcName;
+    if (!nm) {
+      nm = (prompt('¿Cuál es tu nombre de jugador en Minecraft? (el que sale en el juego, no tu correo)') || '').trim();
+      if (!nm) { b.disabled = false; return; }
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(nm)) { toast('Ese nombre no es válido: usa de 3 a 16 letras, números o _'); b.disabled = false; return; }
+    }
+    try { await useFile(await api.skinFile(nm), 'skin'); if (!USER.premium && nm !== USER.mcName) { USER = (await api.updateSettings({ mcName: nm })).user; } } catch (err) { toast(err.message); }
     b.disabled = false;
   }
   else if (a === 'accept') { b.disabled = true; await api.accept(v); toast('Ahora son amigos'); loadFriends(); }
   else if (a === 'remove') { b.disabled = true; await api.removeFriend(v); loadFriends(); }
 });
+
+function premNote() {
+  if (!USER || USER.premium || !USER.premiumNote) return '';
+  const M = {
+    'app-no-aprobada': ['Tu Microsoft está conectado, pero Mojang aún no autoriza a VOXEL a leer cuentas de Minecraft.', 'No es problema de tu cuenta: cuando Mojang apruebe la app, toca «Comprobar de nuevo».'],
+    'sin-minecraft': ['Esta cuenta de Microsoft no tiene Minecraft Java.', '¿Compraste Minecraft con otra cuenta de Microsoft? Desconecta esta y conecta esa.'],
+    'sin-xbox': ['Tu cuenta de Microsoft aún no tiene perfil de Xbox.', 'Entra una vez a xbox.com con esa cuenta para crearlo y luego comprueba de nuevo.'],
+    'menor': ['Tu cuenta es de menor de edad y necesita permiso familiar en Xbox.', 'Un adulto de tu familia Microsoft debe autorizarla.'],
+    'pais': ['Xbox no está disponible en el país de esa cuenta.', ''],
+    'xbox': ['Xbox rechazó la verificación.', 'Inténtalo de nuevo en unos minutos.'],
+    'minecraft': ['No pudimos comprobar Minecraft ahora.', 'Inténtalo de nuevo en unos minutos.']
+  }, [t, d] = M[USER.premiumNote] || M.minecraft;
+  return `<div style="margin-top:14px;padding:14px;border-radius:14px;background:#2A2312;border:1px solid #5A4A1E"><b style="color:#FFD27A">Minecraft premium sin verificar</b><p style="margin:6px 0 0;font-size:14px">${t}</p>${d ? `<p class="mut" style="margin:4px 0 0;font-size:14px">${d}</p>` : ''}<a class="btn ghost" style="margin-top:10px;display:inline-flex" href="${api.oauthUrl('microsoft', true)}">Comprobar de nuevo</a></div>`;
+}
 
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
@@ -1030,9 +1050,9 @@ addEventListener('hashchange', render);
   [USER, PROV] = await Promise.all([api.me(), api.providers()]);
   $('#app').dataset.view = ''; render();
   const EMSG = { cancelado: 'Cancelaste el inicio de sesión.', estado: 'El inicio de sesión expiró. Inténtalo de nuevo.', token: 'El servicio rechazó el inicio de sesión. Inténtalo de nuevo.', perfil: 'No pudimos leer tu perfil de ese servicio.', 'no-config': 'Ese servicio aún no está configurado.', 'ya-conectada': 'Esa cuenta ya está conectada a otro usuario de VOXEL.', 'correo-existe': 'Ya existe una cuenta VOXEL con ese correo. Entra con tu contraseña y conéctalo desde Seguridad.', sesion: 'Inicia sesión primero.', servidor: 'Algo falló en el servidor. Inténtalo de nuevo.' };
-  const OMSG = { nueva: '¡Cuenta creada! Bienvenido a VOXEL', login: 'Sesión iniciada', conectada: 'Cuenta conectada', premium: '¡Cuenta conectada y Minecraft premium verificado!' };
+  const OMSG = { nueva: '¡Cuenta creada! Bienvenido a VOXEL', login: 'Sesión iniciada', conectada: 'Cuenta conectada', premium: '¡Minecraft premium verificado!', 'conectada-sin-premium': 'Microsoft conectado, pero Minecraft premium no se pudo verificar. Mira el motivo abajo.', 'nueva-sin-premium': 'Cuenta creada. Minecraft premium no se pudo verificar: mira el motivo en Seguridad.', 'login-sin-premium': 'Sesión iniciada. Minecraft premium no se pudo verificar: mira el motivo en Seguridad.' };
   if (err) toast(EMSG[err] || 'No se pudo iniciar sesión.');
-  if (ok) { toast(OMSG[ok] || 'Listo'); if (ok === 'conectada' || ok === 'premium') { TAB = 'seguridad'; render(); } }
+  if (ok) { toast(OMSG[ok] || 'Listo'); if (ok === 'conectada' || ok === 'premium' || /sin-premium/.test(ok)) { TAB = 'seguridad'; render(); } }
 })();
 }
 </script>
