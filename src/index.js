@@ -310,10 +310,18 @@ async function route(req, env, url, ctx) {
   const sk = p.match(/^\/api\/skin\/([A-Za-z0-9_]{3,16})$/);
   if (sk && m === 'GET') {
     await auth(req, env);
-    const prof = await fetch(`https://api.mojang.com/users/profiles/minecraft/${sk[1]}`);
-    if (prof.status !== 200) fail(404, 'No existe una cuenta premium con ese nombre.');
-    const { id } = await prof.json();
-    const sess = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${id}`);
+    // Primero el servicio nuevo de Minecraft; si falla, el antiguo de Mojang
+    let id = null, notFound = 0;
+    for (const u of [`https://api.minecraftservices.com/minecraft/profile/lookup/name/${sk[1]}`, `https://api.mojang.com/users/profiles/minecraft/${sk[1]}`]) {
+      try {
+        const r = await fetch(u, { headers: { Accept: 'application/json', 'User-Agent': 'VOXEL/1.0' } });
+        if (r.status === 200) { const j = await r.json().catch(() => ({})); if (j.id) { id = j.id; break; } }
+        else if (r.status === 404 || r.status === 204) notFound++;
+        else console.log('skin lookup', u, r.status);
+      } catch (e) { console.log('skin lookup', u, e && e.message); }
+    }
+    if (!id) fail(notFound ? 404 : 502, notFound ? `No existe una cuenta premium llamada «${sk[1]}». Revisa que sea tu nombre del juego.` : 'Mojang no respondió. Inténtalo en un rato o sube tu skin .png.');
+    const sess = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${id}`, { headers: { 'User-Agent': 'VOXEL/1.0' } });
     if (!sess.ok) fail(502, 'Mojang no respondió. Inténtalo más tarde.');
     const data = await sess.json();
     const tex = JSON.parse(atob((data.properties || []).find((x) => x.name === 'textures')?.value || 'e30='));
