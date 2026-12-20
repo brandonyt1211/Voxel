@@ -1,0 +1,23 @@
+{
+  // VOXEL · configuración de Cloudflare
+  "name": "voxel",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "voxel-db",
+      // El despliegue automático rellena este id la primera vez
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Limpieza diaria de sesiones y códigos vencidos (05:17 UTC)
+  "triggers": { "crons": ["17 5 * * *"] },
+  "observability": { "enabled": true }
+}
