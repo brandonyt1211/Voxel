@@ -61,6 +61,7 @@ handle('vx:installLoader', (_e, prof) => core.installLoader(prof));
 handle('vx:downloadFiles', (e, prof, files) => core.downloadFiles(prof, files, (x, name) => e.sender.send('vx:progress', x, name)));
 handle('vx:writeConnect', (_e, prof, token, url) => core.writeConnect(prof, token === 'device' ? getToken() : token, url));
 handle('vx:writeOptions', (_e, prof, o) => core.writeOptions(prof, o));
+handle('vx:writeEasy', (_e, prof, e) => core.writeEasy(prof, e));
 handle('vx:writeLauncherProfile', (_e, prof, v) => core.writeLauncherProfile(prof, v));
 handle('vx:connectToken', () => getToken() ? 'device' : '');
 handle('vx:setConnectToken', (_e, t) => { if (typeof t === 'string' && /^[a-f0-9]{64}$/i.test(t)) setToken(t); return true; });

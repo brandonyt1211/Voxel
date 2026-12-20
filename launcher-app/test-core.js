@@ -51,6 +51,8 @@ srv.listen(0, async () => {
     t('perfil en el launcher oficial', p && p.lastVersionId === l.versionId && p.gameDir.endsWith(prof.id) && /-Xmx6144M/.test(p.javaArgs) && p.name === 'VOXEL · Prueba');
     t('conserva perfiles y ajustes del jugador', lp.profiles.otro && lp.settings.x === 1);
     t('copia de seguridad', fs.existsSync(path.join(tmp, 'mc', 'launcher_profiles.json.voxel-backup')));
+    await core.writeEasy(prof, { mods: { journeymap: { values: { show_players: true } } } });
+    t('config fácil guardada', JSON.parse(fs.readFileSync(path.join(tmp, 'voxel', 'instances', prof.id, 'config', 'voxel-easy.json'), 'utf8')).mods.journeymap.values.show_players === true);
     t('RAM detectada', core.system().ramMB > 500);
   } catch (e) { console.log('ERROR', e); bad++; }
   console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);

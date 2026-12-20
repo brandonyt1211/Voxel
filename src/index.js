@@ -776,14 +776,30 @@ function cleanProfile(b) {
   const version = str(b.version, 20); if (!/^\d+\.\d+(\.\d+)?$/.test(version)) fail(400, 'Versión de Minecraft no válida.');
   const loader = LOADERS.includes(b.loader) ? b.loader : 'vanilla';
   const ram = Math.min(32768, Math.max(1024, parseInt(b.ram, 10) || 4096));
-  const list = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => ({ id: str(x && x.id, 80), name: str(x && x.name, 80), source: str(x && x.source, 20), version: str(x && x.version, 40) })).filter((x) => x.id || x.name);
+  const list = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => ({ id: str(x && x.id, 80), name: str(x && x.name, 80), slug: str(x && x.slug, 80), source: str(x && x.source, 20), version: str(x && x.version, 40) })).filter((x) => x.id || x.name);
   return {
     name, version, loader, ram,
     icon: str(b.icon, 20) || 'grass', color: /^#[0-9A-Fa-f]{6}$/.test(b.color || '') ? b.color : '#A6F77B',
     mods: list(b.mods, 300), shaders: list(b.shaders, 30), packs: list(b.packs, 50),
     jvmArgs: str(b.jvmArgs, 300), resolution: str(b.resolution, 20), server: str(b.server, 120), notes: str(b.notes, 300),
-    options: cleanOptions(b.options)
+    options: cleanOptions(b.options), configs: cleanConfigs(b.configs)
   };
+}
+// Configuración fácil de mods: { mod: { clave: valor simple } }, máx. ~6 KB
+function cleanConfigs(c) {
+  const out = {};
+  if (!c || typeof c !== 'object') return out;
+  for (const [mod, vals] of Object.entries(c).slice(0, 60)) {
+    if (!/^[\w-]{1,40}$/.test(mod) || !vals || typeof vals !== 'object') continue;
+    const o = {};
+    for (const [k, v] of Object.entries(vals).slice(0, 20)) {
+      if (!/^[\w-]{1,40}$/.test(k)) continue;
+      if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) o[k] = v;
+      else if (typeof v === 'string') o[k] = v.slice(0, 40);
+    }
+    out[mod] = o;
+  }
+  return JSON.stringify(out).length > 6000 ? {} : out;
 }
 // Ajustes del juego (options.txt de Minecraft)
 function cleanOptions(o) {

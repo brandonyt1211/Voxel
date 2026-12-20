@@ -97,12 +97,36 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .steps span.done{background:#1B2420;color:var(--acc)}.steps span.now{background:var(--acc);color:#0B0E0D}.steps span.err{background:#2B1716;color:var(--bad)}
 /* perfiles */
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.prof{border:1px solid var(--ln);border-radius:18px;padding:16px;background:var(--p1);display:flex;flex-direction:column;gap:10px;transition:transform .2s,border-color .2s;position:relative}
-.prof:hover{transform:translateY(-3px);border-color:#3A4A40}.prof.sel{border-color:var(--acc);box-shadow:0 0 0 3px rgba(140,255,110,.12)}
-.prof .pi{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:25px;flex:none}
-.prof .act{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
-.newp{border:2px dashed var(--ln);border-radius:18px;display:grid;place-items:center;min-height:180px;color:var(--mut);background:none;font-weight:600;transition:all .2s}
-.newp:hover{border-color:var(--acc);color:var(--acc)}
+.prof{--pc:#8CFF6E;border:1px solid var(--ln);border-radius:20px;background:var(--p1);display:flex;flex-direction:column;min-height:max-content;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s;position:relative}
+.prof:hover{transform:translateY(-3px);border-color:#3A4A40;box-shadow:0 14px 40px rgba(0,0,0,.35)}.prof.inuse{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 18%,transparent)}
+.prof .ban{height:74px;position:relative;flex:none;background:radial-gradient(120px 80px at 85% 20%,color-mix(in srgb,var(--pc) 55%,transparent),transparent 70%),linear-gradient(135deg,color-mix(in srgb,var(--pc) 32%,#0B0E0D),#0E1411 75%)}
+.prof .ban::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent,#000)}
+.prof .pi{position:absolute;left:16px;bottom:-26px;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:29px;background:#0E1210;border:2px solid var(--pc);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.prof .selb{position:absolute;top:10px;right:10px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:99px;background:rgba(10,13,12,.75);color:var(--pc);backdrop-filter:blur(6px)}
+.prof .pb{padding:34px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.prof .nm{font:700 18px 'Space Grotesk',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.prof .act{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+.prof .act .btn:first-child{flex:1}
+.newp{border:2px dashed var(--ln);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:200px;color:var(--mut);background:none;font-weight:600;transition:all .2s}
+.newp svg{width:30px;height:30px}.newp:hover{border-color:var(--acc);color:var(--acc);background:rgba(140,255,110,.04)}
+/* compatibilidad */
+.st{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.st span{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:7px;line-height:1.35}
+.st .ok{background:#14221A;color:#8CFF6E}.st .crash{background:#2B1716;color:#FF8A80}.st .soft{background:#2A2214;color:#FFB547}.st .cfg{background:#14222B;color:#6EC8FF}.st .chk{background:#1A211E;color:var(--mut)}
+.mod.bad{border-color:#4A2422}.mod.warn{border-color:#4A3A1E}
+.mi .fl{display:flex;gap:4px;flex:none}.mi .fl span{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+/* modo fácil */
+.mode{display:inline-flex;padding:4px;border-radius:12px;background:#0E1210;border:1px solid var(--ln)}
+.mode button{height:32px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:700;font-size:13px}
+.mode button.on{background:var(--acc);color:#0B0E0D}
+.cfgm{border-top:1px solid var(--ln);padding:16px 0 4px}.cfgm:first-of-type{border-top:0;padding-top:4px}
+.cfgm h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.cq{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.cq small{display:block;color:var(--mut);font-size:12.5px}
+.raw{font:500 11.5px 'JetBrains Mono',monospace;color:#7FA88F;background:#0B100D;border:1px solid #1C2A22;border-radius:8px;padding:2px 7px;margin-top:4px;display:inline-block}
+.combo{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#0E1210;border:1px solid var(--ln);margin-top:8px}
+.combo .ic2{display:flex;flex:none}.combo .ic2 span{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0B0E0D}
+.combo .ic2 span+span{margin-left:-8px;box-shadow:0 0 0 2px #0E1210}
 .rng{width:100%;accent-color:var(--acc)}
 .ramhint{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
 .mlist{display:flex;flex-direction:column;gap:2px;margin-top:8px;max-height:320px;overflow:auto}
@@ -112,7 +136,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .xbtn{width:30px;height:30px;border-radius:8px;border:0;background:none;color:var(--mut);font-size:18px;flex:none}.xbtn:hover{background:#2B1716;color:var(--bad)}
 /* explorar */
 .sbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.sbar .in{flex:1 1 240px;padding-left:40px;background:#0E1210 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A69D' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 13px center/18px}
+.sbar .in{flex:1 1 200px;padding-left:40px;background:#0E1210 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A69D' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 13px center/18px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}
 .mod{display:flex;gap:13px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);transition:border-color .2s,transform .2s;animation:fin .3s both}
 .mod:hover{border-color:#3A4A40;transform:translateY(-2px)}
@@ -271,6 +295,108 @@ async function checkMod(projectId, prof, type = 'mod') {
 }
 
 // =====================================================================
+// CONOCIMIENTO DE MODS: choques conocidos, configuración fácil y combinaciones
+// (además se usan las incompatibilidades que cada mod declara en Modrinth)
+// =====================================================================
+const KB = {
+  sodium: { n: 'Sodium', ids: ['sodium'], re: /^sodium$/i },
+  embeddium: { n: 'Embeddium', ids: ['embeddium'], re: /^embeddium/i },
+  rubidium: { n: 'Rubidium', ids: ['rubidium'], re: /^rubidium/i },
+  iris: { n: 'Iris', ids: ['iris'], re: /^iris( shaders)?$/i },
+  oculus: { n: 'Oculus', ids: ['oculus'], re: /^oculus/i },
+  optifine: { n: 'OptiFine', ids: ['optifabric', 'optiforge'], re: /optif(ine|abric|orge)/i },
+  lithium: { n: 'Lithium', ids: ['lithium'], re: /^lithium$/i },
+  canary: { n: 'Canary', ids: ['canary'], re: /^canary$/i },
+  journeymap: { n: 'JourneyMap', ids: ['journeymap'], re: /journey ?map/i },
+  xaero: { n: "Xaero's Minimap", ids: ['xaeros-minimap'], re: /xaero'?s minimap/i },
+  voxelmap: { n: 'VoxelMap', ids: ['voxelmap-updated', 'voxelmap'], re: /voxel ?map/i },
+  tombstone: { n: 'Corail Tombstone', ids: ['corail-tombstone'], re: /tombstone/i },
+  voicechat: { n: 'Simple Voice Chat', ids: ['simple-voice-chat'], re: /simple voice chat/i },
+  waystones: { n: 'Waystones', ids: ['waystones'], re: /^waystones/i },
+  ftbchunks: { n: 'FTB Chunks', ids: ['ftb-chunks-forge', 'ftb-chunks', 'ftb-chunks-fabric'], re: /ftb chunks/i },
+  create: { n: 'Create', ids: ['create', 'create-fabric'], re: /^create( fabric)?$/i },
+  hidenames: { n: 'Ocultar nombres', ids: ['hidden-names', 'nametag-hider', 'hide-names'], re: /hid(e|den|ing)[ -]?(player)?[ -]?names?|name ?tags?|ocultar nombres/i }
+};
+// Mods que chocan: crash = Minecraft se cierra al iniciar · soft = funciona, pero estorba
+const CONF = [
+  ['sodium', 'embeddium', 'crash', 'Son dos versiones del mismo motor gráfico: juntas, Minecraft se cierra al iniciar.'],
+  ['sodium', 'rubidium', 'crash', 'Rubidium es una copia de Sodium para Forge: juntos crashean al iniciar.'],
+  ['embeddium', 'rubidium', 'crash', 'Ambos reemplazan el mismo motor gráfico: crash al iniciar.'],
+  ['iris', 'oculus', 'crash', 'Los dos cargan shaders de la misma forma: crash al iniciar.'],
+  ['optifine', 'sodium', 'crash', 'OptiFine y Sodium cambian el mismo motor gráfico: el juego se cierra al iniciar.'],
+  ['optifine', 'iris', 'crash', 'OptiFine e Iris cargan los shaders de forma distinta: crash al iniciar.'],
+  ['optifine', 'embeddium', 'crash', 'OptiFine y Embeddium cambian el mismo motor gráfico: crash al iniciar.'],
+  ['journeymap', 'xaero', 'soft', 'Tendrías dos minimapas a la vez. No crashea, pero estorba.'],
+  ['journeymap', 'voxelmap', 'soft', 'Tendrías dos minimapas a la vez. No crashea, pero estorba.'],
+  ['xaero', 'voxelmap', 'soft', 'Tendrías dos minimapas a la vez. No crashea, pero estorba.'],
+  ['lithium', 'canary', 'soft', 'Hacen lo mismo: con uno basta y juntos pueden dar errores raros.']
+];
+// Configuración fácil por mod. [clave, tipo, título, explicación, clave real, opciones]
+const CFG = {
+  tombstone: { file: 'config/tombstone-server.toml', presets: { Recomendado: { key: true, owner: true, touch: true, prot: 'Siempre' }, Casual: { key: true, owner: false, touch: true, prot: 'Siempre' }, Hardcore: { key: false, owner: true, touch: false, prot: '10 min' } },
+    q: [['key', 'sw', 'Llave de tumba encantada siempre', 'Al morir recibes la llave encantada y no se pierde', 'enchanted_grave_key'], ['owner', 'sw', 'Solo el dueño abre su tumba', 'Nadie más puede saquear tus cosas', 'owner_only'], ['touch', 'sw', 'Recuperar todo con solo tocar la tumba', 'Sin tener que romperla', 'restore_on_click'], ['prot', 'sel', 'Protección de la tumba', 'Cuánto tiempo queda protegida', 'protection_time', ['Siempre', '30 min', '10 min']]] },
+  voicechat: { file: 'config/voicechat/voicechat-server.properties', presets: { Recomendado: { dist: 48, ptt: true, groups: true }, Casual: { dist: 64, ptt: false, groups: true }, Hardcore: { dist: 24, ptt: true, groups: false } },
+    q: [['dist', 'rng', 'Distancia de voz', 'Hasta dónde se te oye', 'max_voice_distance', [8, 96, 'bloques']], ['ptt', 'sw', 'Pulsar para hablar por defecto', 'Evita que se oiga el ruido de fondo', 'default_push_to_talk'], ['groups', 'sw', 'Permitir grupos de voz', 'Hablar con tu equipo desde lejos', 'enable_groups']] },
+  waystones: { file: 'config/waystones-common.toml', presets: { Recomendado: { cost: 'Poca XP', brk: true, vil: true }, Casual: { cost: 'Gratis', brk: true, vil: true }, Hardcore: { cost: 'Mucha XP', brk: true, vil: false } },
+    q: [['cost', 'sel', 'Costo de teletransporte', 'Lo que se paga por viajar', 'xp_cost', ['Gratis', 'Poca XP', 'Mucha XP']], ['brk', 'sw', 'Solo el dueño puede romper su waystone', 'Evita robos y bromas pesadas', 'restrict_break'], ['vil', 'sw', 'Waystones en las aldeas', 'Aparecen solas al explorar', 'spawn_in_villages']] },
+  journeymap: { file: 'config/journeymap/core.properties', presets: { Recomendado: { players: true, caves: true, size: 'Mediano' }, Casual: { players: true, caves: true, size: 'Grande' }, Hardcore: { players: false, caves: false, size: 'Pequeño' } },
+    q: [['players', 'sw', 'Ver a otros jugadores en el mapa', 'Útil para encontrarse', 'show_players'], ['caves', 'sw', 'Mapa de cuevas', 'Muestra túneles bajo tierra', 'cave_mapping'], ['size', 'sel', 'Tamaño del minimapa', '', 'minimap_size', ['Pequeño', 'Mediano', 'Grande']]] },
+  sodium: { file: 'config/sodium-options.json', presets: { Recomendado: { q: 'Equilibrado', rd: 12, vs: true }, Casual: { q: 'Calidad', rd: 16, vs: true }, Hardcore: { q: 'Rendimiento', rd: 8, vs: false } },
+    q: [['q', 'sel', 'Calidad gráfica', 'Ajusta todo de una vez', 'quality_preset', ['Rendimiento', 'Equilibrado', 'Calidad']], ['rd', 'rng', 'Distancia de renderizado', 'Más lejos = más bonito pero más lento', 'render_distance', [4, 32, 'chunks']], ['vs', 'sw', 'Limitar FPS a tu pantalla', 'Menos calor y ruido', 'vsync']] },
+  ftbchunks: { file: 'config/ftbchunks-world.snbt', presets: { Recomendado: { claim: 60, force: 4, boom: true }, Casual: { claim: 150, force: 10, boom: true }, Hardcore: { claim: 20, force: 0, boom: false } },
+    q: [['claim', 'rng', 'Terreno por jugador', 'Chunks que cada uno puede reclamar', 'max_claimed_chunks', [0, 200, 'chunks']], ['force', 'rng', 'Chunks siempre cargados', 'Granjas que funcionan sin ti', 'max_force_loaded_chunks', [0, 20, 'chunks']], ['boom', 'sw', 'Proteger contra explosiones', 'Creepers y TNT no rompen lo reclamado', 'disable_explosions']] },
+  create: { file: 'config/create-server.toml', presets: { Recomendado: { grief: false, stress: 'Normal' }, Casual: { grief: false, stress: 'Relajado' }, Hardcore: { grief: true, stress: 'Normal' } },
+    q: [['grief', 'sw', 'Máquinas pueden romper bloques ajenos', 'Desactívalo para evitar griefing', 'allow_machine_grief'], ['stress', 'sel', 'Estrés de los engranajes', 'Relajado = construcciones más fáciles', 'stress_multiplier', ['Normal', 'Relajado']]] },
+  hidenames: { file: 'config/hidenames.json', presets: { Recomendado: { vis: 'Nadie', cmd: true }, Casual: { vis: 'Solo equipo', cmd: true }, Hardcore: { vis: 'Nadie', cmd: false } },
+    q: [['vis', 'sel', 'Quién ve los nombres', 'Sobre la cabeza de cada jugador', 'visibility', ['Nadie', 'Solo equipo', 'Todos']], ['cmd', 'sw', 'Comando para mostrar u ocultar el tuyo', 'Cada jugador decide con un comando', 'toggle_command']] }
+};
+// Configuraciones entre mods: aparecen cuando tienes los dos
+const COMBO = [
+  ['journeymap', 'hidenames', 'hidemap', 'Ocultar jugadores en el mapa también', 'Si los nombres están ocultos, el mapa no delata a nadie (ideal para roleplay)'],
+  ['voicechat', 'hidenames', 'hidevoice', 'Ocultar el nombre de quien habla', 'El ícono de voz no revela quién es'],
+  ['tombstone', 'journeymap', 'gravewp', 'Marcar tu tumba en el mapa', 'Al morir se crea un punto en JourneyMap'],
+  ['waystones', 'journeymap', 'wsmap', 'Mostrar waystones en el mapa', 'Aparecen como puntos para viajar'],
+  ['ftbchunks', 'journeymap', 'claimmap', 'Ver terrenos reclamados en el mapa', 'Colorea los chunks de cada jugador'],
+  ['create', 'ftbchunks', 'createclaim', 'Las máquinas respetan los terrenos', 'Un taladro no rompe casas ajenas'],
+  ['sodium', 'iris', 'irisperf', 'Shaders con el rendimiento de Sodium', 'Iris usa la misma calidad que elijas en Sodium'],
+  ['xaero', 'hidenames', 'hidemap2', 'Ocultar jugadores en el minimapa', 'El minimapa tampoco muestra a nadie']
+];
+const KCOL = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
+const kOf = (it) => Object.keys(KB).filter((k) => (it.slug && KB[k].ids.includes(it.slug)) || KB[k].re.test(it.name || ''));
+const profKeys = (p) => { const m = new Map(); (p ? p.mods : []).forEach((it) => kOf(it).forEach((k) => m.set(k, it))); return m; };
+// Qué pasa si añado «it» al perfil
+function issuesFor(it, p) {
+  const mine = kOf(it), have = profKeys(p), out = { crash: [], soft: [], combos: [], cfg: mine.some((k) => CFG[k]) };
+  for (const [a, b, lv, msg] of CONF) for (const k of mine) {
+    const other = k === a ? b : k === b ? a : null;
+    if (other && have.has(other) && have.get(other).id !== it.id) out[lv].push({ with: have.get(other).name, msg });
+  }
+  for (const [a, b, key, t] of COMBO) for (const k of mine) {
+    const other = k === a ? b : k === b ? a : null;
+    if (other && have.has(other)) out.combos.push({ with: have.get(other).name, key, t });
+  }
+  return out;
+}
+// Choques dentro del perfil
+function profIssues(p) {
+  const have = profKeys(p), out = [];
+  for (const [a, b, lv, msg] of CONF) if (have.has(a) && have.has(b) && have.get(a).id !== have.get(b).id) out.push({ a: have.get(a), b: have.get(b), lv, msg });
+  return out;
+}
+const profCombos = (p) => { const have = profKeys(p); return COMBO.filter(([a, b]) => have.has(a) && have.has(b)).map(([a, b, key, t, d]) => ({ a: have.get(a), b: have.get(b), key, t, d })); };
+const profCfgs = (p) => [...profKeys(p).entries()].filter(([k]) => CFG[k]);
+function stHtml(st, checking) {
+  const h = [];
+  st.crash.forEach((c) => h.push(`<span class="crash" title="${esc(c.msg)}">⛔ Posible crash con ${esc(c.with)}</span>`));
+  st.soft.forEach((c) => h.push(`<span class="soft" title="${esc(c.msg)}">⚠ Choca con ${esc(c.with)}</span>`));
+  (st.mr || []).forEach((n) => h.push(`<span class="crash">⛔ Incompatible con ${esc(n)} (Modrinth)</span>`));
+  if (!st.crash.length && !st.soft.length && !(st.mr || []).length) h.push(checking ? '<span class="chk">· Revisando compatibilidad…</span>' : '<span class="ok">✓ Compatible con tu perfil</span>');
+  st.combos.forEach((c) => h.push(`<span class="cfg" title="${esc(c.t)}">⚙ Configuración disponible con ${esc(c.with)}</span>`));
+  if (st.cfg) h.push('<span class="cfg">⚙ Modo fácil</span>');
+  return h.join('');
+}
+
+// =====================================================================
 // PUENTE CON LA PC. En el .exe lo da el launcher; aquí se simula.
 // =====================================================================
 const SIM = {
@@ -292,6 +418,7 @@ const SIM = {
   },
   async writeConnect() { await sleep(300); return { ok: true }; },
   async writeOptions() { await sleep(200); return { ok: true }; },
+  async writeEasy() { await sleep(200); return { ok: true }; },
   async writeLauncherProfile() { await sleep(400); return { ok: true }; },
   async openLauncher(prof) { await sleep(300); showFakeLauncher(prof); return { ok: true }; },
   async openFolder() { toast('En tu PC se abriría la carpeta del perfil.'); },
@@ -381,16 +508,18 @@ const recRam = (mb) => mb >= 15000 ? 6144 : mb >= 11000 ? 5120 : mb >= 7000 ? 40
 function vProfiles() {
   if (EDIT) return vEdit();
   return `<div class="pg"><div class="h"><div><h1>Perfiles</h1><p class="mut">Cada perfil tiene su versión, sus mods y su RAM. Se guardan en tu cuenta.</p></div><button class="btn" data-act="newprof">${ic('plus')}Nuevo perfil</button></div>
-    <div class="pgrid">${PROFS.map((p) => `<div class="prof ${p.id === (cur() || {}).id ? 'sel' : ''}">
-      <div class="row" style="gap:12px;flex-wrap:nowrap"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}55">${PICONS[p.icon] || '🌱'}</span><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><small class="mut">${p.lastPlayed ? 'Jugado ' + ago(p.lastPlayed) : 'Sin jugar'}</small></div></div>
-      <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag ${READY_LOADERS.includes(p.loader) ? 'g' : 'w'}">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
-      <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button><button class="btn sm gh" data-act="sel" data-v="${p.id}" ${p.id === (cur() || {}).id ? 'disabled' : ''}>${p.id === (cur() || {}).id ? 'Elegido' : 'Elegir'}</button></div></div>`).join('')}
-      <button class="newp" data-act="newprof">${ic('plus')} Nuevo perfil</button></div></div>`;
+    <div class="pgrid">${PROFS.map((p) => { const sel = p.id === (cur() || {}).id, iss = profIssues(p), crash = iss.filter((x) => x.lv === 'crash').length; return `<div class="prof ${sel ? 'inuse' : ''}" style="--pc:${esc(p.color)}">
+      <div class="ban"><span class="pi">${PICONS[p.icon] || '🌱'}</span>${sel ? '<span class="selb">● En uso</span>' : ''}</div>
+      <div class="pb"><div><span class="nm">${esc(p.name)}</span><small class="mut">${p.lastPlayed ? 'Jugado ' + ago(p.lastPlayed) : 'Sin jugar todavía'}</small></div>
+        <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag ${READY_LOADERS.includes(p.loader) ? 'g' : 'w'}">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
+        ${crash ? `<div class="st" style="margin:0"><span class="crash">⛔ ${crash} posible${crash > 1 ? 's' : ''} crash</span></div>` : iss.length ? '<div class="st" style="margin:0"><span class="soft">⚠ Mods que chocan</span></div>' : ''}
+        <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button>${sel ? '' : `<button class="btn sm gh" data-act="sel" data-v="${p.id}">Usar</button>`}</div></div></div>`; }).join('')}
+      <button class="newp" data-act="newprof">${ic('plus')}<span>Nuevo perfil</span></button></div></div>`;
 }
 function vEdit() {
-  const p = EDIT, o = p.options || {}, max = SYS ? Math.min(32768, Math.floor(SYS.ramMB * 0.75 / 512) * 512) : 16384, rec = SYS ? recRam(SYS.ramMB) : 4096;
+  const p = EDIT, iss = profIssues(p), o = p.options || {}, max = SYS ? Math.min(32768, Math.floor(SYS.ramMB * 0.75 / 512) * 512) : 16384, rec = SYS ? recRam(SYS.ramMB) : 4096;
   const list = (k, t, empty) => `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t} <span class="mut" style="font-weight:500;font-size:15px">· ${(p[k] || []).length}</span></h2><button class="btn sm gh" data-act="addfrom" data-v="${k === 'mods' ? 'mod' : k === 'shaders' ? 'shader' : 'resourcepack'}">${ic('plus')}Añadir</button></div>
-    <div class="mlist">${(p[k] || []).map((m, i) => `<div class="mi">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${esc(m.version || 'Modrinth')}</small></div><button class="xbtn" data-act="rmitem" data-k="${k}" data-v="${i}" aria-label="Quitar ${esc(m.name)}">×</button></div>`).join('') || `<p class="mut" style="margin:6px 0 0">${empty}</p>`}</div></div>`;
+    <div class="mlist">${(p[k] || []).map((m, i) => { const bad = iss.filter((x) => x.a.id === m.id || x.b.id === m.id), cfg = k === 'mods' && kOf(m).some((x) => CFG[x]); return `<div class="mi">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${esc(m.version || 'Modrinth')}</small></div><span class="fl">${bad.map((x) => `<span style="background:${x.lv === 'crash' ? '#2B1716;color:#FF8A80' : '#2A2214;color:#FFB547'}" title="${esc(x.msg)}">${x.lv === 'crash' ? '⛔' : '⚠'}</span>`).join('')}${cfg ? '<span style="background:#14222B;color:#6EC8FF" title="Tiene modo fácil">⚙</span>' : ''}</span><button class="xbtn" data-act="rmitem" data-k="${k}" data-v="${i}" aria-label="Quitar ${esc(m.name)}">×</button></div>`; }).join('') || `<p class="mut" style="margin:6px 0 0">${empty}</p>`}</div></div>`;
   return `<div class="pg"><div class="h"><div><h1>${p.id ? 'Editar perfil' : 'Nuevo perfil'}</h1><p class="mut">Los cambios se guardan en tu cuenta.</p></div><div class="row"><button class="btn gh" data-act="canceledit">Cancelar</button><button class="btn" data-act="saveprof">Guardar</button></div></div>
     <div class="g2">
       <div class="card"><h2>General</h2>
@@ -414,27 +543,65 @@ function vEdit() {
         <div class="opt" style="margin-top:8px"><div><b>Limitar FPS a la pantalla</b><small>Menos calor y ruido del PC</small></div><button type="button" class="swt ${o.vsync ? 'on' : ''}" role="switch" aria-checked="${!!o.vsync}" data-act="evsync" aria-label="VSync"></button></div>
       </div>
     </div>
+    ${iss.length ? `<div style="margin-top:14px">${iss.map((x) => `<div class="warn ${x.lv === 'crash' ? 'bad' : 'am'}" style="align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${x.lv === 'crash' ? '⛔ <b>Posible crash:</b>' : '⚠ <b>Choque:</b>'} ${esc(x.a.name)} + ${esc(x.b.name)}. ${esc(x.msg)}</span><button class="btn sm gh" data-act="rmid" data-v="${esc(x.b.id)}">Quitar ${esc(x.b.name)}</button></div>`).join('')}</div>` : ''}
     ${list('mods', 'Mods', 'Sin mods. Toca Añadir para buscar en Modrinth.')}
+    ${cfgCards(p)}
     ${list('shaders', 'Shaders', 'Sin shaders. Necesitan Iris en Fabric.')}
     ${list('packs', 'Paquetes de texturas', 'Sin paquetes de texturas.')}
     ${p.id ? `<div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn bad" data-act="delprof">Borrar perfil</button><button class="btn gh" data-act="folder">${ic('folder')}Abrir carpeta</button></div>` : ''}
   </div>`;
 }
 
+// ---------------- Modo fácil y configuraciones entre mods ----------------
+let ADV = store.get('adv', false);
+function cfgVal(p, k, q) {
+  const c = (p.configs || {})[k] || {}, pre = CFG[k].presets.Recomendado;
+  return q in c ? c[q] : pre[q];
+}
+function cfgCards(p) {
+  const mods = profCfgs(p), combos = profCombos(p);
+  if (!mods.length && !combos.length) return '';
+  const ctl = (k, [key, type, t, d, raw, opt]) => {
+    const v = cfgVal(p, k, key);
+    const c = type === 'sw' ? `<button type="button" class="swt ${v ? 'on' : ''}" role="switch" aria-checked="${!!v}" aria-label="${esc(t)}" data-act="cfgsw" data-k="${k}" data-q="${key}"></button>`
+      : type === 'sel' ? `<div class="chips">${opt.map((x) => `<button type="button" class="${v === x ? 'on' : ''}" data-act="cfgsel" data-k="${k}" data-q="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
+      : `<div style="flex:1 1 200px;max-width:280px"><input type="range" class="rng cfgr" min="${opt[0]}" max="${opt[1]}" value="${v}" data-k="${k}" data-q="${key}" aria-label="${esc(t)}"><small style="text-align:right"><b id="cv-${k}-${key}">${v}</b> ${opt[2]}</small></div>`;
+    return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}${ADV ? `<span class="raw">${esc(raw)} = ${esc(String(v))}</span>` : ''}</div>${c}</div>`;
+  };
+  const cur = (k) => { const c = (p.configs || {})[k]; if (!c) return 'Recomendado'; return Object.keys(CFG[k].presets).find((n) => Object.entries(CFG[k].presets[n]).every(([q, v]) => c[q] === undefined ? CFG[k].presets.Recomendado[q] === v : c[q] === v)) || 'Personalizado'; };
+  return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚙ Configuración fácil</h2><div class="mode" role="group" aria-label="Modo"><button class="${ADV ? '' : 'on'}" data-act="mode" data-v="0">Fácil</button><button class="${ADV ? 'on' : ''}" data-act="mode" data-v="1">Avanzado</button></div></div>
+    <p class="mut" style="font-size:13px;margin:6px 0 4px">${ADV ? 'Modo avanzado: ves el archivo y la clave real de cada opción.' : 'Elige un estilo o ajusta cada opción sin tocar archivos.'}</p>
+    ${mods.map(([k, it]) => `<div class="cfgm"><h3>${esc(it.name)} <span class="tag g">${cur(k)}</span></h3>${ADV ? `<span class="raw">${esc(CFG[k].file)}</span>` : ''}
+      <div class="chips" style="margin:10px 0 2px">${Object.keys(CFG[k].presets).map((n) => `<button type="button" class="${cur(k) === n ? 'on' : ''}" data-act="cfgpre" data-k="${k}" data-v="${n}">${{ Recomendado: '⭐ ', Casual: '😌 ', Hardcore: '💀 ' }[n] || ''}${n}</button>`).join('')}</div>
+      ${CFG[k].q.map((q) => ctl(k, q)).join('')}</div>`).join('')}
+    ${combos.length ? `<div class="cfgm"><h3>🔗 Configuraciones entre mods</h3><p class="mut" style="font-size:13px;margin:4px 0 0">Aparecen porque tienes estos mods juntos.</p>
+      ${combos.map((c, i) => { const on = ((p.configs || {}).combos || {})[c.key] !== false; return `<div class="combo"><span class="ic2"><span style="background:${KCOL[i % 6]}">${esc(c.a.name[0])}</span><span style="background:${KCOL[(i + 2) % 6]}">${esc(c.b.name[0])}</span></span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.t)}</b><small class="mut" style="display:block">${esc(c.d)} · <i>Configuración disponible con ${esc(c.a.name)} + ${esc(c.b.name)}</i></small>${ADV ? `<span class="raw">combos.${esc(c.key)} = ${on}</span>` : ''}</div><button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(c.t)}" data-act="combosw" data-v="${c.key}"></button></div>`; }).join('')}</div>` : ''}
+    <p class="mut" style="font-size:12px;margin:12px 0 0">Beta: estas opciones se guardan en tu perfil y en <span class="mono">config/voxel-easy.json</span>. Escribirlas en el archivo propio de cada mod llega en la próxima versión.</p></div>`;
+}
+function setCfg(k, q, v) { EDIT.configs = EDIT.configs || {}; EDIT.configs[k] = Object.assign({}, EDIT.configs[k], { [q]: v }); }
+function rerenderEdit() { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+
 // ---------------- Explorar (Modrinth) ----------------
 const TYPES = [['mod', 'Mods'], ['shader', 'Shaders'], ['resourcepack', 'Texturas']];
-const CATS = { mod: [['', 'Todo'], ['roleplay', 'Roleplay'], ['optimization', 'Optimización'], ['adventure', 'Aventura'], ['decoration', 'Decoración'], ['technology', 'Tecnología'], ['magic', 'Magia'], ['mobs', 'Criaturas'], ['worldgen', 'Mundos'], ['equipment', 'Equipo'], ['food', 'Comida'], ['storage', 'Almacenamiento'], ['utility', 'Utilidad'], ['social', 'Social'], ['economy', 'Economía'], ['transportation', 'Transporte']],
+const CATS = { mod: [['', 'Todo'], ['rpg', '⚔️ RPG'], ['roleplay', '🎭 Roleplay'], ['ropa', '👕 Ropa y accesorios'], ['muebles', '🪑 Muebles y decoración'], ['mascotas', '🐾 Mascotas y criaturas'], ['armas', '🗡️ Armas'], ['magic', '✨ Magia'], ['technology', '⚙️ Tecnología'], ['aventura', '🗺️ Aventura y mazmorras'], ['construccion', '🧱 Construcción'], ['vehiculos', '🚗 Vehículos'], ['food', '🍞 Comida y granjas'], ['mapas', '🧭 Mapas'], ['optimization', '🚀 Optimización'], ['minijuegos', '🎲 Minijuegos'], ['social', '💬 Social y voz'], ['worldgen', '🌍 Mundos'], ['economy', '💰 Economía'], ['storage', '📦 Almacenamiento']],
   shader: [['', 'Todo'], ['realistic', 'Realista'], ['semi-realistic', 'Semi-realista'], ['vanilla-like', 'Como el original'], ['fantasy', 'Fantasía'], ['cartoon', 'Caricatura'], ['potato', 'PC modestas']],
   resourcepack: [['', 'Todo'], ['simplistic', 'Simple'], ['realistic', 'Realista'], ['decoration', 'Decoración'], ['tweaks', 'Retoques'], ['gui', 'Interfaz'], ['16x', '16x'], ['32x', '32x'], ['64x', '64x']] };
-// «Roleplay» no es categoría de Modrinth: se busca por varias palabras
-const THEMEQ = { roleplay: 'roleplay furniture clothes cosmetics emotes' };
+// Temas que no son categorías de Modrinth: se buscan con varias palabras (y una categoría si ayuda)
+const THEMEQ = {
+  rpg: { w: 'rpg classes skills quests leveling' }, roleplay: { w: 'roleplay furniture clothes emotes cosmetics' },
+  ropa: { w: 'clothes cosmetics backpack hats armor' }, muebles: { w: 'furniture decoration', c: 'decoration' },
+  mascotas: { w: 'pets animals creatures', c: 'mobs' }, armas: { w: 'weapons guns swords bows' },
+  aventura: { w: 'dungeons structures bosses', c: 'adventure' }, construccion: { w: 'building blocks architecture' },
+  vehiculos: { w: 'vehicles cars planes trains', c: 'transportation' }, mapas: { w: 'minimap map waypoints' },
+  minijuegos: { w: 'minigames games' }, social: { w: 'voice chat emotes', c: 'social' }
+};
 const PER = 12;
 function vExplore() {
   const p = cur();
   return `<div class="pg"><div class="h"><div><h1>Explorar</h1><p class="mut">${p ? `Mostrando lo que funciona con <b style="color:var(--ink)">${esc(p.name)}</b> (${esc(p.version)} · ${LDN[p.loader]})` : 'Crea un perfil para filtrar por versión'}</p></div>
       ${PROFS.length > 1 ? `<select class="sel" id="xprof" style="width:auto;min-width:200px" aria-label="Perfil">${PROFS.map((x) => `<option value="${x.id}" ${x.id === (p || {}).id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="chips" style="margin-bottom:12px">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
-    <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca mods: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><select class="sel" id="xsort" style="width:auto" aria-label="Orden">${[['relevance', 'Relevancia'], ['downloads', 'Más descargados'], ['follows', 'Más seguidos'], ['newest', 'Más nuevos'], ['updated', 'Actualizados']].map(([k, l]) => `<option value="${k}" ${EX.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn">Buscar</button></form>
+    <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><button class="btn">Buscar</button></form>
     <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
     <div id="xres">${resHtml()}</div></div>`;
 }
@@ -445,45 +612,65 @@ function resHtml() {
   const pages = Math.min(50, Math.ceil(EX.res.total_hits / PER));
   if (!EX.res.hits.length) return '<div class="empty"><div>🔍</div>No encontré nada con esos filtros.</div>';
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
-  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} resultados en Modrinth</p>
-    <div class="mgrid">${EX.res.hits.map((h, i) => `<div class="mod" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en Modrinth</p>
+    <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && EX.type === 'mod' ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
       <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
-      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div></div></div>`).join('')}</div>
+      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
     ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
 }
 async function search() {
   const p = cur(); EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
   const f = [[`project_type:${EX.type}`]];
   if (p) { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
-  const themed = THEMEQ[EX.cat];
-  if (EX.cat && !themed) f.push([`categories:${EX.cat}`]);
-  const q = [EX.q, themed && !EX.q ? '' : ''].join(' ').trim();
+  const th = THEMEQ[EX.cat];
+  const cat = th ? th.c : EX.cat;
+  if (cat) f.push([`categories:${cat}`]);
   try {
     let res;
-    if (themed && !EX.q) {
-      // búsqueda temática: une varias palabras y ordena por descargas
-      const words = themed.split(' ');
-      const all = await Promise.all(words.map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=20&index=downloads`)));
+    if (th && !EX.q) {
+      // tema: une varias búsquedas y ordena por descargas
+      const all = await Promise.all(th.w.split(' ').map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=25&index=downloads`)));
       const seen = new Map(); all.flatMap((r) => r.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
       const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
       res = { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
-    } else res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${EX.sort}`);
+    } else res = await mr(`/search?query=${encodeURIComponent(EX.q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${EX.q ? 'relevance' : 'downloads'}`);
     EX.res = res;
   } catch (e) { EX.res = { error: e.message }; }
   EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
+  deepCheck();
+}
+// Revisión a fondo con Modrinth: incompatibilidades que declara cada mod
+async function deepCheck() {
+  const p = cur(); if (!p || !EX.res || !EX.res.hits || EX.type !== 'mod') return;
+  const have = new Set(p.mods.map((m) => m.id));
+  await Promise.all(EX.res.hits.map(async (h) => {
+    const el = document.getElementById('st-' + h.project_id); if (!el) return;
+    const st = issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p);
+    try {
+      const v = await bestVersion(h.project_id, p, 'mod');
+      if (!v) { el.innerHTML = '<span class="crash">⛔ Sin versión para tu perfil</span>'; return; }
+      const bad = v.dependencies.filter((d) => d.dependency_type === 'incompatible' && have.has(d.project_id)).map((d) => (p.mods.find((m) => m.id === d.project_id) || {}).name || 'un mod tuyo');
+      st.mr = bad;
+    } catch (_) {}
+    if (document.getElementById('st-' + h.project_id)) { el.innerHTML = stHtml(st, false); el.closest('.mod')?.classList.toggle('bad', !!(st.crash.length || (st.mr || []).length)); el.closest('.mod')?.classList.toggle('warn', !!st.soft.length); }
+  }));
 }
 async function modSheet(id) {
   const p = cur(); openSheet('<p class="mut">Cargando…</p>');
   try {
     const [pr, chk] = await Promise.all([mr('/project/' + id), p ? checkMod(id, p, EX.type) : null]);
     const have = p && [...p.mods, ...p.shaders, ...p.packs].some((m) => m.id === id);
+    const kst = p ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : null;
+    const kbHtml = kst ? kst.crash.map((c) => `<div class="warn bad">⛔ <span><b>Advertencia de crash:</b> choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.soft.map((c) => `<div class="warn am">⚠ <span>Choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.combos.map((c) => `<div class="warn inf">⚙ <span><b>Configuración disponible con ${esc(c.with)}:</b> ${esc(c.t)}.</span></div>`).join('') + (kst.cfg ? '<div class="warn inf">⚙ <span>Tiene <b>modo fácil</b>: podrás configurarlo sin tocar archivos al editar el perfil.</span></div>' : '') : '';
+    const kcrash = kst && kst.crash.length;
     openSheet(`<div class="top">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="">` : '<span class="ph"></span>'}<div><h2 style="font-size:22px">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">⬇ ${fmtN(pr.downloads)} · ${esc(pr.categories.slice(0, 3).join(', '))}</div></div></div>
       <p style="color:#C9D3CE">${esc(pr.description)}</p>
       <div class="row" style="gap:6px">${pr.loaders.slice(0, 6).map((l) => `<span class="tag g">${esc(l)}</span>`).join('')}<span class="tag g">${esc(pr.game_versions[pr.game_versions.length - 1] || '')}</span></div>
-      ${chk ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
+      ${kbHtml}
+      ${chk && !(chk.ok && kcrash) ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
         : `<div class="warn bad">⛔ ${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil. Si los juntas, Minecraft se cerraría al iniciar.`}</div>`) : ''}
       ${pr.gallery && pr.gallery.length ? `<div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn" data-act="xadd" data-v="${esc(id)}" ${chk.ok ? '' : 'data-force="1"'}>${chk.ok ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="https://modrinth.com/${esc(pr.project_type)}/${esc(pr.slug)}" target="_blank" rel="noopener">${ic('ext')}Modrinth</a></div>
+      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="https://modrinth.com/${esc(pr.project_type)}/${esc(pr.slug)}" target="_blank" rel="noopener">${ic('ext')}Modrinth</a></div>
       <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de Modrinth. VOXEL no aloja los archivos: se descargan desde Modrinth.</p>`);
   } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
 }
@@ -495,19 +682,21 @@ async function addItem(id, force) {
   try {
     const chk = await checkMod(id, p, type);
     if (!chk.version) { toast(chk.reason); return; }
-    if (!chk.ok && !force) { modSheet(id); return; }
     const pr = await mr('/project/' + id);
-    const items = [{ id, name: pr.title, source: 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
-    if (type === 'mod') for (const r of chk.req) { const rp = await mr('/project/' + r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, source: 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
+    const kst = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : { crash: [] };
+    if ((!chk.ok || kst.crash.length) && !force) { modSheet(id); return; }
+    const items = [{ id, name: pr.title, slug: pr.slug, source: 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
+    if (type === 'mod') for (const r of chk.req) { const rp = await mr('/project/' + r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, slug: rp.slug, source: 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
     // Los shaders en Fabric necesitan Iris (y Sodium)
     let extra = [];
     if (type === 'shader' && ['fabric', 'quilt'].includes(p.loader) && !p.mods.some((m) => m.id === 'YL57xq9U')) extra = ['YL57xq9U', 'AANobbMI'];
-    for (const e of extra) { if (p.mods.some((m) => m.id === e)) continue; try { const ep = await mr('/project/' + e), ev = await bestVersion(e, p, 'mod'); if (ev) p.mods.push({ id: e, name: ep.title, source: 'modrinth', version: ev.version_number, icon: ep.icon_url || '' }); } catch (_) {} }
+    for (const e of extra) { if (p.mods.some((m) => m.id === e)) continue; try { const ep = await mr('/project/' + e), ev = await bestVersion(e, p, 'mod'); if (ev) p.mods.push({ id: e, name: ep.title, slug: ep.slug, source: 'modrinth', version: ev.version_number, icon: ep.icon_url || '' }); } catch (_) {} }
     const before = p[key].length + p.mods.length;
     for (const it of items) { const k = it.id === id ? key : 'mods'; if (!p[k].some((m) => m.id === it.id)) p[k].push(it); }
     await saveProfile(p);
     const added = p[key].length + p.mods.length - before;
-    toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''} a ${p.name}`);
+    const combos = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, { ...p, mods: p.mods.filter((m) => m.id !== id) }).combos : [];
+    toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''}${combos.length ? ` · ⚙ Configuración disponible con ${combos[0].with}` : ''}`, 4000);
     closeSheet(); if (VIEW === 'explorar' && $('#xres')) $('#xres').innerHTML = resHtml();
   } catch (e) { toast(e.message); }
 }
@@ -590,8 +779,17 @@ async function resolveFiles(p, log) {
   }
   return files;
 }
-async function play(p) {
+function crashGate(p) {
+  const iss = profIssues(p).filter((x) => x.lv === 'crash');
+  if (!iss.length) return false;
+  openSheet(`<h2 style="font-size:22px;margin-top:6px">⛔ Advertencia de crash</h2><p class="mut">«${esc(p.name)}» tiene mods que no deberían ir juntos:</p>
+    ${iss.map((x) => `<div class="warn bad"><span><b>${esc(x.a.name)} + ${esc(x.b.name)}</b>: ${esc(x.msg)}</span></div>`).join('')}
+    <div class="row" style="margin-top:18px"><button class="btn" data-act="fixprof" data-v="${p.id}">Revisar el perfil</button><button class="btn gh" data-act="playforce" data-v="${p.id}">Jugar de todas formas</button></div>`);
+  return true;
+}
+async function play(p, force) {
   if (TASK && !TASK.err) return;
+  if (!force && crashGate(p)) return;
   TASK = null;
   setTask({ title: `Preparando ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
   try {
@@ -615,6 +813,13 @@ async function play(p) {
     await sleep(300);
     setTask({ step: 5, pct: .86, detail: 'Idioma, distancia, FOV…' });
     await PC.writeOptions(p, p.options || {});
+    const nCfg = profCfgs(p).length + profCombos(p).length;
+    if (nCfg) {
+      const easy = { mods: Object.fromEntries(profCfgs(p).map(([k, it]) => [k, { mod: it.name, file: CFG[k].file, values: Object.fromEntries(CFG[k].q.map(([q, , , , raw]) => [raw, cfgVal(p, k, q)])) }])), combos: Object.fromEntries(profCombos(p).map((c) => [c.key, ((p.configs || {}).combos || {})[c.key] !== false])) };
+      if (PC.writeEasy) await PC.writeEasy(p, easy);
+      setTask({ detail: `${PC.desktop ? 'Guardada' : 'Se guardaría'} la configuración fácil de ${nCfg} mod(s) y combinaciones` });
+      await sleep(300);
+    }
     setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
     await PC.writeLauncherProfile(p, ld.versionId);
     await PC.openLauncher(p);
@@ -644,16 +849,16 @@ function showFakeLauncher(p) {
 
 // ---------------- Perfiles: guardar ----------------
 async function loadProfiles() { try { PROFS = (await call('/profiles')).profiles.map(normProf); } catch (_) { PROFS = []; } if (!PROFS.some((p) => p.id === SEL) && PROFS[0]) SEL = PROFS[0].id; }
-const normProf = (p) => Object.assign({ mods: [], shaders: [], packs: [], options: {}, ram: 4096, icon: 'grass', color: ACC[0], loader: 'fabric', version: '1.21.1' }, p);
+const normProf = (p) => Object.assign({ mods: [], shaders: [], packs: [], options: {}, configs: {}, ram: 4096, icon: 'grass', color: ACC[0], loader: 'fabric', version: '1.21.1' }, p);
 async function saveProfile(p) {
-  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {} });
+  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {}, configs: p.configs || {} });
   const np = normProf(out.profile);
   // el servidor no guarda los íconos: se conservan aquí
   ['mods', 'shaders', 'packs'].forEach((k) => np[k].forEach((m) => { const o = p[k].find((x) => x.id === m.id); if (o && o.icon) m.icon = o.icon; }));
   const i = PROFS.findIndex((x) => x.id === np.id); if (i >= 0) PROFS[i] = np; else PROFS.unshift(np);
   return np;
 }
-const stripItem = (m) => ({ id: m.id, name: m.name, source: m.source || 'modrinth', version: m.version || '' });
+const stripItem = (m) => ({ id: m.id, name: m.name, slug: m.slug || '', source: m.source || 'modrinth', version: m.version || '' });
 // Íconos de mods guardados (no van al servidor)
 async function fillIcons(p) {
   const ids = [...p.mods, ...p.shaders, ...p.packs].filter((m) => !m.icon).map((m) => m.id).slice(0, 80);
@@ -678,6 +883,14 @@ document.addEventListener('click', async (e) => {
     else if (a === 'wmin' || a === 'wmax' || a === 'wclose') PC.win(a);
     else if (a === 'play') { const p = cur(); if (p) play(p); }
     else if (a === 'selplay') { SEL = v; store.set('sel', v); VIEW = 'inicio'; render(); play(cur()); }
+    else if (a === 'playforce') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), true); }
+    else if (a === 'fixprof') { closeSheet(); EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); VIEW = 'perfiles'; render(); }
+    else if (a === 'rmid') { readEdit(); for (const k of ['mods', 'shaders', 'packs']) EDIT[k] = EDIT[k].filter((m) => m.id !== v); rerenderEdit(); toast('Quitado. Recuerda guardar.'); }
+    else if (a === 'mode') { ADV = v === '1'; store.set('adv', ADV); rerenderEdit(); }
+    else if (a === 'cfgpre') { EDIT.configs = EDIT.configs || {}; EDIT.configs[b.dataset.k] = Object.assign({}, CFG[b.dataset.k].presets[v]); rerenderEdit(); }
+    else if (a === 'cfgsw') { setCfg(b.dataset.k, b.dataset.q, !b.classList.contains('on')); rerenderEdit(); }
+    else if (a === 'cfgsel') { setCfg(b.dataset.k, b.dataset.q, v); rerenderEdit(); }
+    else if (a === 'combosw') { EDIT.configs = EDIT.configs || {}; EDIT.configs.combos = Object.assign({}, EDIT.configs.combos, { [v]: !b.classList.contains('on') }); rerenderEdit(); }
     else if (a === 'sel') { SEL = v; store.set('sel', v); render(); toast('Perfil elegido'); }
     else if (a === 'newprof') { EDIT = normProf({ name: '', ram: SYS ? recRam(SYS.ramMB) : 4096, options: { renderDistance: 12, fov: 70, lang: 'es_es', graphics: 'fancy' } }); VIEW = 'perfiles'; render(); $('#e-name')?.focus(); }
     else if (a === 'edit') { EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); fillIcons(EDIT).then(() => { if (EDIT) { readEdit(); $('#view').innerHTML = vEdit(); } }); }
@@ -717,11 +930,11 @@ document.addEventListener('input', (e) => {
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
+  if (t.classList && t.classList.contains('cfgr')) { setCfg(t.dataset.k, t.dataset.q, +t.value); const l = document.getElementById(`cv-${t.dataset.k}-${t.dataset.q}`); if (l) l.textContent = t.value; }
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'xprof') { SEL = t.value; store.set('sel', SEL); EX.page = 0; EX.res = null; render(); }
-  if (t.id === 'xsort') { EX.sort = t.value; EX.page = 0; search(); }
   if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); $('#fakeml')?.remove(); } });

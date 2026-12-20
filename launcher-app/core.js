@@ -151,6 +151,15 @@ async function writeOptions(prof, o = {}) {
   return { ok: true };
 }
 
+// Guarda la configuración fácil elegida en el launcher (config/voxel-easy.json)
+async function writeEasy(prof, easy) {
+  const inst = instanceDir(prof), dir = path.join(inst, 'config'); await fsp.mkdir(dir, { recursive: true });
+  const txt = JSON.stringify(easy || {}, null, 2);
+  if (txt.length > 20000) throw new Error('Configuración demasiado grande.');
+  await fsp.writeFile(path.join(dir, 'voxel-easy.json'), txt);
+  return { ok: true };
+}
+
 // Crea o actualiza el perfil «VOXEL · …» en el Minecraft Launcher oficial
 async function writeLauncherProfile(prof, versionId) {
   if (!/^[\w.\-+]+$/.test(String(versionId))) throw new Error('Versión no válida.');
@@ -187,4 +196,4 @@ function launcherCandidates(custom) {
     'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe')].filter(Boolean);
 }
 
-module.exports = { ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, writeLauncherProfile, launcherCandidates, SAFE_NAME };
+module.exports = { ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };
