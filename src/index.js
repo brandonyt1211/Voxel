@@ -31,7 +31,8 @@ export default {
       env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
       env.DB.prepare('DELETE FROM device_codes WHERE expires_at < ?').bind(now),
       env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now - DAY),
-      env.DB.prepare("DELETE FROM invites WHERE created_at < ?").bind(now - 7 * DAY)
+      env.DB.prepare("DELETE FROM invites WHERE created_at < ?").bind(now - 7 * DAY),
+      env.DB.prepare('DELETE FROM mc_challenges WHERE created_at < ?').bind(now - DAY)
     ]);
   }
 };
@@ -431,6 +432,36 @@ async function route(req, env, url, ctx) {
     if (!inv) fail(404, 'Esa invitación ya no existe.');
     await env.DB.prepare('UPDATE invites SET status = ? WHERE id = ?').bind(ia[2] === 'accept' ? 'accepted' : 'declined', inv.id).run();
     return json({ ok: true, address: ia[2] === 'accept' ? inv.address : '' });
+  }
+
+  // Verificar Minecraft premium desde el mod: el juego (con la sesión real del jugador) avisa a Mojang
+  // que «entra» a un servidor con un código de un solo uso, y aquí le preguntamos a Mojang si fue cierto.
+  if (p === '/api/mc/challenge' && m === 'POST') {
+    const s = await auth(req, env);
+    await limit(env, 'mcc:' + s.user.id, 30, 3600000);
+    const serverId = hex(rand(20));
+    await env.DB.prepare('INSERT OR REPLACE INTO mc_challenges (user_id, server_id, created_at) VALUES (?,?,?)').bind(s.user.id, serverId, Date.now()).run();
+    return json({ serverId });
+  }
+  if (p === '/api/mc/verify' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), name = str(b.name, 16);
+    if (!NAME_RE.test(name)) fail(400, 'Nombre de Minecraft no válido.');
+    const ch = await env.DB.prepare('SELECT server_id, created_at FROM mc_challenges WHERE user_id = ?').bind(s.user.id).first();
+    if (!ch || Date.now() - ch.created_at > 120000) fail(410, 'La verificación expiró. Inténtalo de nuevo.');
+    await env.DB.prepare('DELETE FROM mc_challenges WHERE user_id = ?').bind(s.user.id).run();
+    let r;
+    try { r = await fetch(`https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${ch.server_id}`, { headers: { 'User-Agent': 'VOXEL/1.0' } }); }
+    catch (e) { fail(502, 'Mojang no respondió. Inténtalo en un rato.'); }
+    if (r.status === 204 || r.status === 404) fail(403, 'Mojang no confirmó tu cuenta. ¿Entraste a Minecraft con tu cuenta de Microsoft?');
+    if (!r.ok) { console.log('hasJoined', r.status); fail(502, 'Mojang no respondió. Inténtalo en un rato.'); }
+    const pr = await r.json().catch(() => ({}));
+    if (!pr.id || !pr.name) fail(403, 'Mojang no confirmó tu cuenta.');
+    // La cuenta de Minecraft solo puede estar verificada en un usuario VOXEL a la vez
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET premium = 0, mc_name = NULL, mc_uuid = NULL WHERE mc_uuid = ? AND id != ?").bind(pr.id, s.user.id),
+      env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, mc_uuid = ?, premium_note = '' WHERE id = ?").bind(pr.name, pr.id, s.user.id)
+    ]);
+    return meResponse(env, s.user.id);
   }
 
   // Vincular launcher o mod: el dispositivo pide un código, la web lo aprueba

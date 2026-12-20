@@ -819,7 +819,7 @@ function premNote() {
   if (!USER || USER.premium) return '';
   if (!USER.premiumNote) return `<div style="margin-top:14px;padding:14px;border-radius:14px;background:#14222B;border:1px solid #23485A"><b style="color:var(--blue)">Verificar Minecraft premium</b><p style="margin:6px 0 0;font-size:14px">Entra con la cuenta de Microsoft donde compraste Minecraft Java y VOXEL comprobará que es premium.</p><a class="btn ghost" style="margin-top:10px;display:inline-flex" href="${api.oauthUrl('microsoft', true)}">Comprobar Minecraft premium</a></div>`;
   const M = {
-    'app-no-aprobada': ['Tu Microsoft está conectado, pero Mojang aún no autoriza a VOXEL a leer cuentas de Minecraft.', 'No es problema de tu cuenta: cuando Mojang apruebe la app, toca «Comprobar de nuevo».'],
+    'app-no-aprobada': ['Tu Microsoft está conectado, pero Mojang aún no autoriza a VOXEL a leer cuentas de Minecraft.', 'Mientras tanto, verifícalo desde el juego: instala VOXEL Connect, vincúlalo y escribe /voxel premium.'],
     'sin-minecraft': ['Esta cuenta de Microsoft no tiene Minecraft Java.', '¿Compraste Minecraft con otra cuenta de Microsoft? Desconecta esta y conecta esa.'],
     'sin-xbox': ['Tu cuenta de Microsoft aún no tiene perfil de Xbox.', 'Entra una vez a xbox.com con esa cuenta para crearlo y luego comprueba de nuevo.'],
     'menor': ['Tu cuenta es de menor de edad y necesita permiso familiar en Xbox.', 'Un adulto de tu familia Microsoft debe autorizarla.'],
