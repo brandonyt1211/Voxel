@@ -29,8 +29,26 @@ jobs:
       # Cada compilación es una versión nueva (0.2.N): los launchers instalados se actualizan solos
       - name: Número de versión
         run: npm version --no-git-tag-version "0.2.${{ github.run_number }}"
-      - name: Compilar el instalador y publicarlo en GitHub Releases
-        run: npx electron-builder --win nsis --publish always
+      - name: Compilar el instalador
+        run: npx electron-builder --win nsis --publish never
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Versión
+        id: v
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      # latest.yml es lo que leen los launchers instalados para actualizarse solos
+      - name: Publicar en GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.v.outputs.version }}
+          name: VOXEL Launcher ${{ steps.v.outputs.version }}
+          body: |
+            Instalador para Windows 10 y 11 (64 bits). Crea un acceso directo y se actualiza solo.
+            Como aún no tiene firma digital, Windows puede mostrar «Windows protegió tu PC»: toca «Más información» → «Ejecutar de todas formas».
+            No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.
+          files: |
+            launcher-app/dist/VOXEL-Launcher-Setup.exe
+            launcher-app/dist/VOXEL-Launcher-Setup.exe.blockmap
+            launcher-app/dist/latest.yml
+          make_latest: true
+          fail_on_unmatched_files: true
