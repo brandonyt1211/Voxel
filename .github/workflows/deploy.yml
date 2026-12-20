@@ -46,3 +46,25 @@ jobs:
 
       - name: Publicar la web y la API
         run: npx wrangler deploy
+
+      - name: Pasar las claves de Microsoft, Google y Discord a Cloudflare
+        env:
+          MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
+          DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
+        run: |
+          node -e '
+            const keys = ["MICROSOFT","GOOGLE","DISCORD"].flatMap(p => [p + "_CLIENT_ID", p + "_CLIENT_SECRET"]);
+            const out = {};
+            for (const k of keys) { const v = (process.env[k] || "").trim(); if (v) out[k] = v; }
+            for (const p of ["MICROSOFT","GOOGLE","DISCORD"]) {
+              const a = !!out[p + "_CLIENT_ID"], b = !!out[p + "_CLIENT_SECRET"];
+              console.log(p + ": " + (a && b ? "listo" : a || b ? "FALTA " + (a ? p + "_CLIENT_SECRET" : p + "_CLIENT_ID") : "sin configurar"));
+            }
+            require("fs").writeFileSync("/tmp/oauth.json", JSON.stringify(out));
+          '
+          if [ "$(cat /tmp/oauth.json)" != "{}" ]; then npx wrangler secret bulk /tmp/oauth.json; fi
+          rm -f /tmp/oauth.json
