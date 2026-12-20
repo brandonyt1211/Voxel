@@ -25,6 +25,8 @@ body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-ra
 .tb b,.tb .beta,.tb .sim{white-space:nowrap}.tb b{font:700 13px 'Space Grotesk',system-ui,sans-serif}.tb .beta{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2A2214;color:var(--acc2)}
 .tb .sim{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#14222B;color:var(--blue)}
 .tb .sp{flex:1}
+.updb{-webkit-app-region:no-drag;height:26px;padding:0 12px;border-radius:99px;border:0;background:var(--acc);color:#0B0E0D;font-weight:700;font-size:12px;margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(140,255,110,.15)}}
 .tb .wc{display:flex;height:100%;-webkit-app-region:no-drag}
 .tb .wc button{width:46px;height:100%;border:0;background:none;color:var(--mut);display:grid;place-items:center}
 .tb .wc button:hover{background:#1A211E;color:var(--ink)}.tb .wc button.x:hover{background:#C42B1C;color:#fff}
@@ -115,6 +117,9 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .st .ok{background:#14221A;color:#8CFF6E}.st .crash{background:#2B1716;color:#FF8A80}.st .soft{background:#2A2214;color:#FFB547}.st .cfg{background:#14222B;color:#6EC8FF}.st .chk{background:#1A211E;color:var(--mut)}
 .mod.bad{border-color:#4A2422}.mod.warn{border-color:#4A3A1E}
 .mi .fl{display:flex;gap:4px;flex:none}.mi .fl span{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px}
+.sugr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.sg{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;border:1px solid #23485A;background:linear-gradient(160deg,#14222B,var(--p1) 60%);min-height:170px;animation:fin .35s both}
+.sg img,.sg .ph{width:44px;height:44px;border-radius:11px;background:#1A211E}.sg b{font-size:15px}.sg small{font-size:12.5px;color:#9FC3D6;line-height:1.35}
 /* modo fácil */
 .mode{display:inline-flex;padding:4px;border-radius:12px;background:#0E1210;border:1px solid var(--ln)}
 .mode button{height:32px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--mut);font-weight:700;font-size:13px}
@@ -206,6 +211,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 <body>
 <div class="desk"><div class="win" id="win">
   <div class="tb"><span class="lg" aria-hidden="true"></span><b>VOXEL Launcher</b><span class="beta">BETA</span><span class="sim" id="simTag" title="En el celular se simulan las partes que ocurren en tu PC">SIMULACIÓN DE PC</span><span class="sp"></span>
+ <button class="updb" id="updBtn" data-act="upd" hidden>⬆ Actualizar</button>
     <span class="mut hidem" id="tbInfo" style="font-size:12px;margin-right:8px"></span>
     <div class="wc"><button data-act="wmin" aria-label="Minimizar"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button><button data-act="wmax" aria-label="Maximizar"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="x" data-act="wclose" aria-label="Cerrar"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
   </div>
@@ -331,35 +337,29 @@ const CONF = [
   ['xaero', 'voxelmap', 'soft', 'Tendrías dos minimapas a la vez. No crashea, pero estorba.'],
   ['lithium', 'canary', 'soft', 'Hacen lo mismo: con uno basta y juntos pueden dar errores raros.']
 ];
-// Configuración fácil por mod. [clave, tipo, título, explicación, clave real, opciones]
+// Configuración fácil por mod: solo opciones REALES, verificadas en el código o registro de cambios de cada mod.
+// [clave, tipo, título, explicación, clave real en el archivo, opciones, {valor elegido: valor escrito}]
+// fmt: cómo es el archivo · create: si VOXEL puede crearlo antes de que el mod lo genere
 const CFG = {
-  tombstone: { file: 'config/tombstone-server.toml', presets: { Recomendado: { key: true, owner: true, touch: true, prot: 'Siempre' }, Casual: { key: true, owner: false, touch: true, prot: 'Siempre' }, Hardcore: { key: false, owner: true, touch: false, prot: '10 min' } },
-    q: [['key', 'sw', 'Llave de tumba encantada siempre', 'Al morir recibes la llave encantada y no se pierde', 'enchanted_grave_key'], ['owner', 'sw', 'Solo el dueño abre su tumba', 'Nadie más puede saquear tus cosas', 'owner_only'], ['touch', 'sw', 'Recuperar todo con solo tocar la tumba', 'Sin tener que romperla', 'restore_on_click'], ['prot', 'sel', 'Protección de la tumba', 'Cuánto tiempo queda protegida', 'protection_time', ['Siempre', '30 min', '10 min']]] },
-  voicechat: { file: 'config/voicechat/voicechat-server.properties', presets: { Recomendado: { dist: 48, ptt: true, groups: true }, Casual: { dist: 64, ptt: false, groups: true }, Hardcore: { dist: 24, ptt: true, groups: false } },
-    q: [['dist', 'rng', 'Distancia de voz', 'Hasta dónde se te oye', 'max_voice_distance', [8, 96, 'bloques']], ['ptt', 'sw', 'Pulsar para hablar por defecto', 'Evita que se oiga el ruido de fondo', 'default_push_to_talk'], ['groups', 'sw', 'Permitir grupos de voz', 'Hablar con tu equipo desde lejos', 'enable_groups']] },
-  waystones: { file: 'config/waystones-common.toml', presets: { Recomendado: { cost: 'Poca XP', brk: true, vil: true }, Casual: { cost: 'Gratis', brk: true, vil: true }, Hardcore: { cost: 'Mucha XP', brk: true, vil: false } },
-    q: [['cost', 'sel', 'Costo de teletransporte', 'Lo que se paga por viajar', 'xp_cost', ['Gratis', 'Poca XP', 'Mucha XP']], ['brk', 'sw', 'Solo el dueño puede romper su waystone', 'Evita robos y bromas pesadas', 'restrict_break'], ['vil', 'sw', 'Waystones en las aldeas', 'Aparecen solas al explorar', 'spawn_in_villages']] },
-  journeymap: { file: 'config/journeymap/core.properties', presets: { Recomendado: { players: true, caves: true, size: 'Mediano' }, Casual: { players: true, caves: true, size: 'Grande' }, Hardcore: { players: false, caves: false, size: 'Pequeño' } },
-    q: [['players', 'sw', 'Ver a otros jugadores en el mapa', 'Útil para encontrarse', 'show_players'], ['caves', 'sw', 'Mapa de cuevas', 'Muestra túneles bajo tierra', 'cave_mapping'], ['size', 'sel', 'Tamaño del minimapa', '', 'minimap_size', ['Pequeño', 'Mediano', 'Grande']]] },
-  sodium: { file: 'config/sodium-options.json', presets: { Recomendado: { q: 'Equilibrado', rd: 12, vs: true }, Casual: { q: 'Calidad', rd: 16, vs: true }, Hardcore: { q: 'Rendimiento', rd: 8, vs: false } },
-    q: [['q', 'sel', 'Calidad gráfica', 'Ajusta todo de una vez', 'quality_preset', ['Rendimiento', 'Equilibrado', 'Calidad']], ['rd', 'rng', 'Distancia de renderizado', 'Más lejos = más bonito pero más lento', 'render_distance', [4, 32, 'chunks']], ['vs', 'sw', 'Limitar FPS a tu pantalla', 'Menos calor y ruido', 'vsync']] },
-  ftbchunks: { file: 'config/ftbchunks-world.snbt', presets: { Recomendado: { claim: 60, force: 4, boom: true }, Casual: { claim: 150, force: 10, boom: true }, Hardcore: { claim: 20, force: 0, boom: false } },
-    q: [['claim', 'rng', 'Terreno por jugador', 'Chunks que cada uno puede reclamar', 'max_claimed_chunks', [0, 200, 'chunks']], ['force', 'rng', 'Chunks siempre cargados', 'Granjas que funcionan sin ti', 'max_force_loaded_chunks', [0, 20, 'chunks']], ['boom', 'sw', 'Proteger contra explosiones', 'Creepers y TNT no rompen lo reclamado', 'disable_explosions']] },
-  create: { file: 'config/create-server.toml', presets: { Recomendado: { grief: false, stress: 'Normal' }, Casual: { grief: false, stress: 'Relajado' }, Hardcore: { grief: true, stress: 'Normal' } },
-    q: [['grief', 'sw', 'Máquinas pueden romper bloques ajenos', 'Desactívalo para evitar griefing', 'allow_machine_grief'], ['stress', 'sel', 'Estrés de los engranajes', 'Relajado = construcciones más fáciles', 'stress_multiplier', ['Normal', 'Relajado']]] },
-  hidenames: { file: 'config/hidenames.json', presets: { Recomendado: { vis: 'Nadie', cmd: true }, Casual: { vis: 'Solo equipo', cmd: true }, Hardcore: { vis: 'Nadie', cmd: false } },
-    q: [['vis', 'sel', 'Quién ve los nombres', 'Sobre la cabeza de cada jugador', 'visibility', ['Nadie', 'Solo equipo', 'Todos']], ['cmd', 'sw', 'Comando para mostrar u ocultar el tuyo', 'Cada jugador decide con un comando', 'toggle_command']] }
+  voicechat: { file: 'config/voicechat/voicechat-server.properties', fmt: 'properties', create: true,
+    presets: { Recomendado: { dist: 48, whisper: 24, groups: true, rec: true }, Casual: { dist: 64, whisper: 32, groups: true, rec: true }, Hardcore: { dist: 24, whisper: 12, groups: false, rec: false } },
+    q: [['dist', 'rng', 'Distancia de voz', 'Hasta dónde se te oye', 'max_voice_distance', [8, 96, 'bloques']], ['whisper', 'rng', 'Distancia al susurrar', 'Para hablar bajito con quien está al lado', 'whisper_distance', [4, 48, 'bloques']],
+      ['groups', 'sw', 'Permitir grupos de voz', 'Hablar con tu equipo desde lejos', 'enable_groups'], ['rec', 'sw', 'Permitir grabar la voz', 'Algunos jugadores graban con mods de grabación', 'allow_recording']] },
+  sodium: { file: 'config/sodium-options.json', fmt: 'json', create: true,
+    presets: { Recomendado: { q: 'Equilibrado', vig: true, cull: true }, Casual: { q: 'Calidad', vig: true, cull: true }, Hardcore: { q: 'Rendimiento', vig: false, cull: true } },
+    q: [['q', 'sel', 'Calidad del clima y las hojas', 'Rendimiento = más FPS', ['quality.weather_quality', 'quality.leaves_quality'], ['Rendimiento', 'Equilibrado', 'Calidad'], { Rendimiento: 'FAST', Equilibrado: 'DEFAULT', Calidad: 'FANCY' }],
+      ['vig', 'sw', 'Viñeta oscura en los bordes', 'El sombreado suave de la pantalla', 'quality.enable_vignette'], ['cull', 'sw', 'No dibujar lo que no ves', 'Más FPS en lugares con muchas entidades', 'performance.use_entity_culling']] },
+  tombstone: { file: 'tombstone-server.toml', fmt: 'toml', create: false,
+    presets: { Recomendado: { key: true, xp: false, water: true }, Casual: { key: true, xp: true, water: true }, Hardcore: { key: false, xp: false, water: false } },
+    q: [['key', 'sw', 'Llave de tumba encantada siempre', 'Al morir recibes la llave encantada para volver a tu tumba', 'always_enchant_grave_key'], ['xp', 'sw', 'Conservar la experiencia al morir', 'No pierdes tus niveles', 'always_keep_xp_on_death'], ['water', 'sw', 'Tumbas en el agua', 'Si mueres en el agua, la tumba aparece ahí mismo', 'grave_in_water']] },
+  waystones: { file: 'waystones-common.toml', fmt: 'toml', create: false,
+    presets: { Recomendado: { cost: 'Cuesta XP', cool: true, vil: 'Algunas', wild: 25 }, Casual: { cost: 'Gratis', cool: false, vil: 'Muchas', wild: 15 }, Hardcore: { cost: 'Cuesta XP', cool: true, vil: 'Ninguna', wild: 50 } },
+    q: [['cost', 'sel', 'Costo de teletransporte', 'Viajar gasta experiencia o es gratis', 'enableCosts', ['Gratis', 'Cuesta XP'], { Gratis: false, 'Cuesta XP': true }], ['cool', 'sw', 'Tiempo de espera entre viajes', 'Evita viajar sin parar', 'enableCooldowns'],
+      ['vil', 'sel', 'Waystones en las aldeas', '', 'spawnInVillages', ['Ninguna', 'Algunas', 'Muchas'], { Ninguna: 'DISABLED', Algunas: 'REGULAR', Muchas: 'FREQUENT' }], ['wild', 'rng', 'Distancia entre waystones salvajes', '0 = no aparecen en el mundo', 'chunksBetweenWildWaystones', [0, 100, 'chunks']]] }
 };
-// Configuraciones entre mods: aparecen cuando tienes los dos
+// Configuraciones entre mods (también reales): aparecen cuando tienes los dos
 const COMBO = [
-  ['journeymap', 'hidenames', 'hidemap', 'Ocultar jugadores en el mapa también', 'Si los nombres están ocultos, el mapa no delata a nadie (ideal para roleplay)'],
-  ['voicechat', 'hidenames', 'hidevoice', 'Ocultar el nombre de quien habla', 'El ícono de voz no revela quién es'],
-  ['tombstone', 'journeymap', 'gravewp', 'Marcar tu tumba en el mapa', 'Al morir se crea un punto en JourneyMap'],
-  ['waystones', 'journeymap', 'wsmap', 'Mostrar waystones en el mapa', 'Aparecen como puntos para viajar'],
-  ['ftbchunks', 'journeymap', 'claimmap', 'Ver terrenos reclamados en el mapa', 'Colorea los chunks de cada jugador'],
-  ['create', 'ftbchunks', 'createclaim', 'Las máquinas respetan los terrenos', 'Un taladro no rompe casas ajenas'],
-  ['sodium', 'iris', 'irisperf', 'Shaders con el rendimiento de Sodium', 'Iris usa la misma calidad que elijas en Sodium'],
-  ['xaero', 'hidenames', 'hidemap2', 'Ocultar jugadores en el minimapa', 'El minimapa tampoco muestra a nadie']
+  ['waystones', 'journeymap', 'wsmap', 'Mostrar waystones en el mapa', 'Cada waystone que actives aparece como punto en JourneyMap', { file: 'waystones-common.toml', fmt: 'toml', key: 'journeyMap' }]
 ];
 const KCOL = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
 const kOf = (it) => Object.keys(KB).filter((k) => (it.slug && KB[k].ids.includes(it.slug)) || KB[k].re.test(it.name || ''));
@@ -383,7 +383,7 @@ function profIssues(p) {
   for (const [a, b, lv, msg] of CONF) if (have.has(a) && have.has(b) && have.get(a).id !== have.get(b).id) out.push({ a: have.get(a), b: have.get(b), lv, msg });
   return out;
 }
-const profCombos = (p) => { const have = profKeys(p); return COMBO.filter(([a, b]) => have.has(a) && have.has(b)).map(([a, b, key, t, d]) => ({ a: have.get(a), b: have.get(b), key, t, d })); };
+const profCombos = (p) => { const have = profKeys(p); return COMBO.filter(([a, b]) => have.has(a) && have.has(b)).map(([a, b, key, t, d, w]) => ({ a: have.get(a), b: have.get(b), key, t, d, w })); };
 const profCfgs = (p) => [...profKeys(p).entries()].filter(([k]) => CFG[k]);
 function stHtml(st, checking) {
   const h = [];
@@ -400,12 +400,13 @@ function stHtml(st, checking) {
 // PUENTE CON LA PC. En el .exe lo da el launcher; aquí se simula.
 // =====================================================================
 const SIM = {
-  desktop: false,
+  desktop: false, forge: true,
   async system() { const gb = navigator.deviceMemory ? Math.max(8, navigator.deviceMemory * 2) : 16; return { ramMB: gb * 1024, os: 'Windows 11 (simulado)', cpus: navigator.hardwareConcurrency || 8, simulated: true }; },
   async settings() { return store.get('simset', { launcherPath: '', closeOnPlay: false, keepOpen: true }); },
   async saveSettings(s) { store.set('simset', s); return s; },
   async installLoader(prof, log) {
     if (prof.loader === 'vanilla') { log('Vanilla: no necesita cargador.'); return { versionId: prof.version }; }
+    if (prof.loader === 'forge' || prof.loader === 'neoforge') { await sleep(900); log(`Se descargaría Java y el instalador oficial de ${LDN[prof.loader]} para ${prof.version}, y se instalaría solo.`); return { versionId: `${prof.loader}-${prof.version}` }; }
     let lv = '0.16.x';
     try { const r = await fetch(`https://meta.${prof.loader === 'quilt' ? 'quiltmc.org/v3' : 'fabricmc.net/v2'}/versions/loader/${prof.version}`); const j = await r.json(); lv = j[0].loader.version; } catch (_) {}
     await sleep(700); log(`Se instalaría ${LDN[prof.loader]} ${lv} para Minecraft ${prof.version}.`);
@@ -419,6 +420,7 @@ const SIM = {
   async writeConnect() { await sleep(300); return { ok: true }; },
   async writeOptions() { await sleep(200); return { ok: true }; },
   async writeEasy() { await sleep(200); return { ok: true }; },
+  async applyModConfigs(p, writes) { await sleep(400); return { applied: writes.filter((w) => w.create).map((w) => w.file), pending: writes.filter((w) => !w.create).map((w) => w.file) }; },
   async writeLauncherProfile() { await sleep(400); return { ok: true }; },
   async openLauncher(prof) { await sleep(300); showFakeLauncher(prof); return { ok: true }; },
   async openFolder() { toast('En tu PC se abriría la carpeta del perfil.'); },
@@ -432,6 +434,9 @@ if (PC.desktop) document.body.classList.add('desktop');
 // =====================================================================
 // ESTADO
 // =====================================================================
+let UPD = '';
+function showUpd(v) { UPD = v; const b = $('#updBtn'); if (b) { b.hidden = false; b.textContent = `⬆ Actualizar a ${v}`; } toast(`Nueva versión de VOXEL lista (${v}). Toca «Actualizar» cuando quieras.`, 5000); }
+let LCFG = { maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] };
 let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
 let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false };
 const cur = () => PROFS.find((p) => p.id === SEL) || PROFS[0] || null;
@@ -457,6 +462,7 @@ function render() {
   if (!USER) { v.innerHTML = vLogin(); return; }
   v.innerHTML = ({ inicio: vHome, perfiles: vProfiles, explorar: vExplore, amigos: vFriends, ajustes: vSettings }[VIEW] || vHome)();
   if (VIEW === 'explorar' && !EX.res && !EX.loading) search();
+  if (VIEW === 'explorar') loadSuggestions();
   $('#main').scrollTop = 0;
 }
 
@@ -478,6 +484,8 @@ function vHome() {
   const p = cur(), on = FR ? FR.friends.filter((f) => f.online) : [];
   const h = new Date().getHours(), hi = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
   return `<div class="pg">
+    ${LCFG.maintenance.on ? `<div class="ann" style="background:linear-gradient(90deg,#2A2214,#2A1A14);border-color:#4A3A1E">🛠️ <span><b>Mantenimiento:</b> ${esc(LCFG.maintenance.msg || 'Volvemos pronto.')}${USER.admin ? ' <span class="mut">(como admin puedes jugar igual)</span>' : ''}</span></div>` : ''}
+    ${PC.desktop && LCFG.minVersion && vnum(PC.version) < vnum(LCFG.minVersion) ? `<div class="ann" style="background:linear-gradient(90deg,#2B1716,#2A1A14);border-color:#4A2422">⬆️ <span>Hay una versión obligatoria del launcher (${esc(LCFG.minVersion)}). ${UPD ? '<button class="btn sm" data-act="upd">Reiniciar y actualizar</button>' : 'Se está descargando…'}</span></div>` : ''}
     ${ANN ? `<div class="ann">${ANN.level === 'evento' ? '🎉' : ANN.level === 'aviso' ? '⚠️' : '📢'} ${esc(ANN.text)}</div>` : ''}
     <section class="hero" style="--hbg:linear-gradient(135deg,${p ? esc(p.color) + '33' : '#16341A'},#0E1A12 70%)">
       <div class="cubes" aria-hidden="true">${CUBES.map(([x, y, s, d], i) => `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-duration:${d}s;animation-delay:-${i * 1.3}s;background:${p ? esc(p.color) : 'var(--acc)'}"></i>`).join('')}</div>
@@ -511,7 +519,7 @@ function vProfiles() {
     <div class="pgrid">${PROFS.map((p) => { const sel = p.id === (cur() || {}).id, iss = profIssues(p), crash = iss.filter((x) => x.lv === 'crash').length; return `<div class="prof ${sel ? 'inuse' : ''}" style="--pc:${esc(p.color)}">
       <div class="ban"><span class="pi">${PICONS[p.icon] || '🌱'}</span>${sel ? '<span class="selb">● En uso</span>' : ''}</div>
       <div class="pb"><div><span class="nm">${esc(p.name)}</span><small class="mut">${p.lastPlayed ? 'Jugado ' + ago(p.lastPlayed) : 'Sin jugar todavía'}</small></div>
-        <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag ${READY_LOADERS.includes(p.loader) ? 'g' : 'w'}">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
+        <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag g">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
         ${crash ? `<div class="st" style="margin:0"><span class="crash">⛔ ${crash} posible${crash > 1 ? 's' : ''} crash</span></div>` : iss.length ? '<div class="st" style="margin:0"><span class="soft">⚠ Mods que chocan</span></div>' : ''}
         <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button>${sel ? '' : `<button class="btn sm gh" data-act="sel" data-v="${p.id}">Usar</button>`}</div></div></div>`; }).join('')}
       <button class="newp" data-act="newprof">${ic('plus')}<span>Nuevo perfil</span></button></div></div>`;
@@ -525,8 +533,8 @@ function vEdit() {
       <div class="card"><h2>General</h2>
         <label class="l" for="e-name">Nombre</label><input class="in" id="e-name" maxlength="40" value="${esc(p.name || '')}" placeholder="Survival con amigos">
         <div class="g2" style="gap:10px"><div><label class="l" for="e-ver">Versión</label><select class="sel" id="e-ver">${MCV.map((v) => `<option ${p.version === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label class="l" for="e-ld">Cargador</label><select class="sel" id="e-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${p.loader === k ? 'selected' : ''}>${l}${READY_LOADERS.includes(k) ? '' : ' (pronto)'}</option>`).join('')}</select></div></div>
-        ${READY_LOADERS.includes(p.loader) ? '' : '<div class="warn am">⚠️ En esta beta, Forge y NeoForge se guardan pero aún no se instalan solos. Usa Fabric o Quilt para probar todo.</div>'}
+        <div><label class="l" for="e-ld">Cargador</label><select class="sel" id="e-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${p.loader === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+        ${READY_LOADERS.includes(p.loader) ? '' : `<div class="warn inf">ℹ️ ${LDN[p.loader]} se instala solo con su instalador oficial. La primera vez tarda un poco más porque VOXEL descarga Java.${p.loader === 'neoforge' && p.version === '1.20.1' ? ' Para 1.20.1 usa Forge: NeoForge empieza en 1.20.2.' : ''}</div>`}
         <label class="l">Ícono</label><div class="chips">${Object.entries(PICONS).map(([k, e]) => `<button type="button" class="${p.icon === k ? 'on' : ''}" data-act="eicon" data-v="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
         <label class="l">Color</label><div class="chips">${ACC.map((c) => `<button type="button" class="${p.color === c ? 'on' : ''}" data-act="ecolor" data-v="${c}" style="width:36px;padding:0;background:${c};border-color:${p.color === c ? '#fff' : c}" aria-label="Color ${c}"></button>`).join('')}</div>
         <label class="l" for="e-srv">Entrar directo a un servidor <span class="mut" style="font-weight:500">(opcional)</span></label><input class="in" id="e-srv" maxlength="120" value="${esc(p.server || '')}" placeholder="play.miservidor.cl">
@@ -561,12 +569,12 @@ function cfgVal(p, k, q) {
 function cfgCards(p) {
   const mods = profCfgs(p), combos = profCombos(p);
   if (!mods.length && !combos.length) return '';
-  const ctl = (k, [key, type, t, d, raw, opt]) => {
+  const ctl = (k, [key, type, t, d, raw, opt, map]) => {
     const v = cfgVal(p, k, key);
     const c = type === 'sw' ? `<button type="button" class="swt ${v ? 'on' : ''}" role="switch" aria-checked="${!!v}" aria-label="${esc(t)}" data-act="cfgsw" data-k="${k}" data-q="${key}"></button>`
       : type === 'sel' ? `<div class="chips">${opt.map((x) => `<button type="button" class="${v === x ? 'on' : ''}" data-act="cfgsel" data-k="${k}" data-q="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
       : `<div style="flex:1 1 200px;max-width:280px"><input type="range" class="rng cfgr" min="${opt[0]}" max="${opt[1]}" value="${v}" data-k="${k}" data-q="${key}" aria-label="${esc(t)}"><small style="text-align:right"><b id="cv-${k}-${key}">${v}</b> ${opt[2]}</small></div>`;
-    return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}${ADV ? `<span class="raw">${esc(raw)} = ${esc(String(v))}</span>` : ''}</div>${c}</div>`;
+    return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}${ADV ? `<span class="raw">${esc([].concat(raw).join(', '))} = ${esc(String(map && v in map ? map[v] : v))}</span>` : ''}</div>${c}</div>`;
   };
   const cur = (k) => { const c = (p.configs || {})[k]; if (!c) return 'Recomendado'; return Object.keys(CFG[k].presets).find((n) => Object.entries(CFG[k].presets[n]).every(([q, v]) => c[q] === undefined ? CFG[k].presets.Recomendado[q] === v : c[q] === v)) || 'Personalizado'; };
   return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚙ Configuración fácil</h2><div class="mode" role="group" aria-label="Modo"><button class="${ADV ? '' : 'on'}" data-act="mode" data-v="0">Fácil</button><button class="${ADV ? 'on' : ''}" data-act="mode" data-v="1">Avanzado</button></div></div>
@@ -575,11 +583,58 @@ function cfgCards(p) {
       <div class="chips" style="margin:10px 0 2px">${Object.keys(CFG[k].presets).map((n) => `<button type="button" class="${cur(k) === n ? 'on' : ''}" data-act="cfgpre" data-k="${k}" data-v="${n}">${{ Recomendado: '⭐ ', Casual: '😌 ', Hardcore: '💀 ' }[n] || ''}${n}</button>`).join('')}</div>
       ${CFG[k].q.map((q) => ctl(k, q)).join('')}</div>`).join('')}
     ${combos.length ? `<div class="cfgm"><h3>🔗 Configuraciones entre mods</h3><p class="mut" style="font-size:13px;margin:4px 0 0">Aparecen porque tienes estos mods juntos.</p>
-      ${combos.map((c, i) => { const on = ((p.configs || {}).combos || {})[c.key] !== false; return `<div class="combo"><span class="ic2"><span style="background:${KCOL[i % 6]}">${esc(c.a.name[0])}</span><span style="background:${KCOL[(i + 2) % 6]}">${esc(c.b.name[0])}</span></span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.t)}</b><small class="mut" style="display:block">${esc(c.d)} · <i>Configuración disponible con ${esc(c.a.name)} + ${esc(c.b.name)}</i></small>${ADV ? `<span class="raw">combos.${esc(c.key)} = ${on}</span>` : ''}</div><button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(c.t)}" data-act="combosw" data-v="${c.key}"></button></div>`; }).join('')}</div>` : ''}
-    <p class="mut" style="font-size:12px;margin:12px 0 0">Beta: estas opciones se guardan en tu perfil y en <span class="mono">config/voxel-easy.json</span>. Escribirlas en el archivo propio de cada mod llega en la próxima versión.</p></div>`;
+      ${combos.map((c, i) => { const on = ((p.configs || {}).combos || {})[c.key] !== false; return `<div class="combo"><span class="ic2"><span style="background:${KCOL[i % 6]}">${esc(c.a.name[0])}</span><span style="background:${KCOL[(i + 2) % 6]}">${esc(c.b.name[0])}</span></span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.t)}</b><small class="mut" style="display:block">${esc(c.d)} · <i>Configuración disponible con ${esc(c.a.name)} + ${esc(c.b.name)}</i></small>${ADV ? `<span class="raw">${esc(c.w.file)} · ${esc(c.w.key)} = ${on}</span>` : ''}</div><button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(c.t)}" data-act="combosw" data-v="${c.key}"></button></div>`; }).join('')}</div>` : ''}
+    <p class="mut" style="font-size:12px;margin:12px 0 0">Al tocar JUGAR, VOXEL escribe cada opción en el archivo del mod. Algunos mods (Tombstone, Waystones) crean su archivo la primera vez que abres el juego: en ese caso la opción se aplica desde la siguiente vez que juegues.</p></div>`;
+}
+// Lo que hay que escribir en los archivos de cada mod
+function modWrites(p) {
+  const files = new Map();
+  const put = (file, fmt, create, key, val) => { if (!files.has(file)) files.set(file, { file, fmt, create, values: {} }); files.get(file).values[key] = val; };
+  for (const [k] of profCfgs(p)) for (const [q, , , , raw, , map] of CFG[k].q) { let v = cfgVal(p, k, q); if (map) v = map[v]; for (const key of [].concat(raw)) put(CFG[k].file, CFG[k].fmt, CFG[k].create, key, v); }
+  for (const c of profCombos(p)) put(c.w.file, c.w.fmt, false, c.w.key, ((p.configs || {}).combos || {})[c.key] !== false);
+  return [...files.values()];
 }
 function setCfg(k, q, v) { EDIT.configs = EDIT.configs || {}; EDIT.configs[k] = Object.assign({}, EDIT.configs[k], { [q]: v }); }
 function rerenderEdit() { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+
+// ---------------- Sugerencias: mods que combinan con los tuyos ----------------
+const COMPANIONS = {
+  sodium: [['lithium', 'Más rendimiento, junto a Sodium'], ['iris', 'Shaders que usan Sodium'], ['ferrite-core', 'Gasta menos RAM'], ['sodium-extra', 'Más opciones gráficas para Sodium'], ['modmenu', 'Menú para configurar tus mods']],
+  iris: [['complementary-reimagined', 'Shader popular para Iris']],
+  journeymap: [['waystones', 'Viajes rápidos marcados en tu mapa']],
+  create: [['jei', 'Ver las recetas de Create'], ['ftb-chunks-forge', 'Proteger tus máquinas']],
+  voicechat: [['hidden-names', 'Roleplay sin nombres visibles']],
+  tombstone: [['journeymap', 'Marca tu tumba en el mapa']],
+  waystones: [['journeymap', 'Ver los waystones en el mapa']],
+  hidenames: [['simple-voice-chat', 'Voz por proximidad para roleplay']]
+};
+const STARTER = [['sodium', 'El mod de rendimiento más usado'], ['lithium', 'Optimiza la lógica del juego'], ['journeymap', 'Mapa y minimapa'], ['modmenu', 'Menú de mods'], ['jei', 'Ver recetas']];
+let SUG = { key: '', items: null };
+async function loadSuggestions() {
+  const p = cur(); if (!p || EX.type !== 'mod') return;
+  const key = p.id + ':' + p.mods.map((m) => m.id).join(',');
+  if (SUG.key === key && SUG.items) return paintSug();
+  SUG = { key, items: null }; paintSug();
+  const have = profKeys(p), haveIds = new Set(p.mods.map((m) => m.id)), haveSlugs = new Set(p.mods.map((m) => m.slug).filter(Boolean)), cand = new Map();
+  for (const [k, it] of have) {
+    for (const [a, b, ck, t] of COMBO) { const o = k === a ? b : k === b ? a : null; if (o && !have.has(o) && !cand.has(KB[o].ids[0])) cand.set(KB[o].ids[0], { why: `⚙ Configuración disponible con ${it.name}: ${t.toLowerCase()}`, cfg: true }); }
+    for (const [slug, why] of COMPANIONS[k] || []) if (!cand.has(slug)) cand.set(slug, { why: `Combina con ${it.name}: ${why.toLowerCase()}` });
+  }
+  if (!cand.size || cand.size < 3) for (const [slug, why] of STARTER) if (!cand.has(slug)) cand.set(slug, { why });
+  try {
+    const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify([...cand.keys()].slice(0, 20)))}`);
+    const ok = ps.filter((x) => !haveIds.has(x.id) && !haveSlugs.has(x.slug) && !isBlocked(x.id) && x.game_versions.includes(p.version) && (p.loader === 'vanilla' || x.loaders.includes(p.loader) || (p.loader === 'quilt' && x.loaders.includes('fabric'))))
+      .map((x) => ({ x, why: cand.get(x.slug).why, cfg: cand.get(x.slug).cfg, st: issuesFor({ id: x.id, slug: x.slug, name: x.title }, p) }))
+      .filter((o) => !o.st.crash.length).sort((a, b) => (b.cfg ? 1 : 0) - (a.cfg ? 1 : 0) || b.x.downloads - a.x.downloads).slice(0, 8);
+    if (SUG.key === key) { SUG.items = ok; paintSug(); }
+  } catch (_) { SUG.items = []; paintSug(); }
+}
+function paintSug() {
+  const el = $('#sug'); if (!el) return;
+  if (SUG.items && !SUG.items.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:18px 0 10px"><h2 style="font-size:18px">✨ Sugerencias para tu perfil</h2><span class="mut" style="font-size:12px">Según los mods que ya tienes</span></div>
+    <div class="sugr">${SUG.items ? SUG.items.map((o) => `<div class="sg">${o.x.icon_url ? `<img src="${esc(o.x.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<b>${esc(o.x.title)}</b><small>${esc(o.why)}</small><div class="row" style="gap:6px;margin-top:auto"><button class="btn sm gh" data-act="xinfo" data-v="${esc(o.x.id)}">Ver</button><button class="btn sm" data-act="xadd" data-v="${esc(o.x.id)}">Añadir</button></div></div>`).join('') : Array.from({ length: 4 }, () => '<div class="sg skel" style="height:170px"></div>').join('')}</div>`;
+}
 
 // ---------------- Explorar (Modrinth) ----------------
 const TYPES = [['mod', 'Mods'], ['shader', 'Shaders'], ['resourcepack', 'Texturas']];
@@ -603,6 +658,7 @@ function vExplore() {
     <div class="chips" style="margin-bottom:12px">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
     <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><button class="btn">Buscar</button></form>
     <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
+    ${EX.type === 'mod' && !EX.q && !EX.cat ? '<div id="sug"></div>' : ''}
     <div id="xres">${resHtml()}</div></div>`;
 }
 function resHtml() {
@@ -615,7 +671,7 @@ function resHtml() {
   return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en Modrinth</p>
     <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && EX.type === 'mod' ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
       <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
-      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
+      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${isBlocked(h.project_id) ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${isBlocked(h.project_id) ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(isBlocked(h.project_id).reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
     ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
 }
 async function search() {
@@ -666,7 +722,7 @@ async function modSheet(id) {
     openSheet(`<div class="top">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="">` : '<span class="ph"></span>'}<div><h2 style="font-size:22px">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">⬇ ${fmtN(pr.downloads)} · ${esc(pr.categories.slice(0, 3).join(', '))}</div></div></div>
       <p style="color:#C9D3CE">${esc(pr.description)}</p>
       <div class="row" style="gap:6px">${pr.loaders.slice(0, 6).map((l) => `<span class="tag g">${esc(l)}</span>`).join('')}<span class="tag g">${esc(pr.game_versions[pr.game_versions.length - 1] || '')}</span></div>
-      ${kbHtml}
+      ${isBlocked(id) ? `<div class="warn bad">🚫 <span><b>Bloqueado por VOXEL:</b> ${esc(isBlocked(id).reason || 'sin motivo')}. No se puede instalar.</span></div>` : kbHtml}
       ${chk && !(chk.ok && kcrash) ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
         : `<div class="warn bad">⛔ ${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil. Si los juntas, Minecraft se cerraría al iniciar.`}</div>`) : ''}
       ${pr.gallery && pr.gallery.length ? `<div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div>` : ''}
@@ -678,6 +734,7 @@ function openSheet(html) { closeSheet(); const s = document.createElement('div')
 function closeSheet() { $('#sheetw')?.remove(); }
 async function addItem(id, force) {
   const p = cur(); if (!p) return;
+  if (isBlocked(id)) { toast('🚫 Este mod está bloqueado por VOXEL: ' + (isBlocked(id).reason || 'sin motivo')); return; }
   const type = EX.type, key = type === 'mod' ? 'mods' : type === 'shader' ? 'shaders' : 'packs';
   try {
     const chk = await checkMod(id, p, type);
@@ -697,7 +754,7 @@ async function addItem(id, force) {
     const added = p[key].length + p.mods.length - before;
     const combos = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, { ...p, mods: p.mods.filter((m) => m.id !== id) }).combos : [];
     toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''}${combos.length ? ` · ⚙ Configuración disponible con ${combos[0].with}` : ''}`, 4000);
-    closeSheet(); if (VIEW === 'explorar' && $('#xres')) $('#xres').innerHTML = resHtml();
+    closeSheet(); if (VIEW === 'explorar' && $('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); loadSuggestions(); }
   } catch (e) { toast(e.message); }
 }
 
@@ -706,7 +763,7 @@ function vFriends() {
   if (!FR) { loadFriends(); return '<div class="pg"><p class="mut">Cargando amigos…</p></div>'; }
   const p = cur();
   const person = (f, mode) => `<div class="fr" style="padding:11px 0">${avatar(f, 40)}<div style="flex:1;min-width:0"><b>${esc(f.name)}</b>${f.badge === 'premium' || f.premium ? ' <span class="tag b">✓</span>' : ''}<div class="mut" style="font-size:13px">${f.online ? esc(f.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:11px">${esc(f.code)}</span></div></div>
-    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && p && p.server ? `<button class="btn sm" data-act="finv" data-v="${f.id}" title="Invitar a ${esc(p.server)}">Invitar</button>` : '') + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
+    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && p && p.server ? `<button class="btn sm" data-act="finv" data-v="${f.id}" title="Invitar a ${esc(p.server)}">Invitar</button>` : '') + `<button class="xbtn" data-act="frep" data-v="${f.id}" data-n="${esc(f.name)}" title="Reportar" aria-label="Reportar a ${esc(f.name)}" style="font-size:14px">🚩</button>` + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
   return `<div class="pg"><div class="h"><div><h1>Amigos</h1><p class="mut">Tu código: <b class="mono" style="color:var(--acc)">${esc(USER.code)}</b></p></div></div>
     <form class="row card" id="addf" style="margin-bottom:14px"><input class="in" id="addq" placeholder="Código (VX-AB12) o nombre" style="flex:1 1 200px" aria-label="Código o nombre"><button class="btn">Agregar</button></form>
     <div class="g2">
@@ -741,7 +798,7 @@ function vSettings() {
       <div class="card"><h2>Cuenta</h2>
         <div class="row">${avatar(USER, 48)}<div><b>${esc(USER.name)}</b><div class="mut" style="font-size:13px">${esc(USER.email || 'Entró con un servicio externo')}</div></div></div>
         <div class="row" style="margin-top:14px"><a class="btn sm gh" href="/#cuenta" target="${PC.desktop ? '_blank' : '_self'}">${ic('ext')}Editar en la web</a><button class="btn sm bad" data-act="logout">Cerrar sesión</button></div></div>
-      <div class="card"><h2>Acerca de</h2><p style="margin:0">VOXEL Launcher <b>beta 0.1</b>${PC.desktop ? ' · ' + esc(PC.version || '') : ' · versión de prueba en el navegador'}</p>
+      <div class="card"><h2>Acerca de</h2><p style="margin:0">VOXEL Launcher <b>${PC.desktop ? 'v' + esc(PC.version || '') : 'beta'}</b>${PC.desktop ? (UPD ? ` · <button class="btn sm" data-act="upd">Actualizar a ${esc(UPD)}</button>` : ' · se actualiza solo') : ' · versión de prueba en el navegador'}</p>
         <p class="mut" style="font-size:13px">Los mods vienen de Modrinth y el juego desde los servidores oficiales de Mojang, a través del Minecraft Launcher.</p>
         <p class="mut" style="font-size:12px;margin:0">No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.</p></div>
     </div></div>`;
@@ -793,7 +850,12 @@ async function play(p, force) {
   TASK = null;
   setTask({ title: `Preparando ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
   try {
-    if (!READY_LOADERS.includes(p.loader)) throw new Error(`${LDN[p.loader]} aún no se instala solo en la beta. Cambia el perfil a Fabric o Quilt.`);
+    await loadLcfg();
+    if (LCFG.maintenance.on && !USER.admin) throw new Error('🛠️ VOXEL está en mantenimiento: ' + (LCFG.maintenance.msg || 'vuelve en un rato.'));
+    if (PC.desktop && LCFG.minVersion && vnum(PC.version) < vnum(LCFG.minVersion)) throw new Error(`Actualiza VOXEL a la versión ${LCFG.minVersion} para seguir jugando.`);
+    const blk = [...p.mods, ...p.shaders, ...p.packs].filter((m) => isBlocked(m.id));
+    if (blk.length) throw new Error('🚫 Este perfil tiene mods bloqueados por VOXEL: ' + blk.map((m) => `${m.name} (${isBlocked(m.id).reason || 'sin motivo'})`).join(', ') + '. Quítalos para jugar.');
+    if (!READY_LOADERS.includes(p.loader) && !PC.forge) throw new Error(`${LDN[p.loader]} se instala solo en el launcher para Windows. En esta simulación usa Fabric o Quilt.`);
     await sleep(250);
     setTask({ step: 1, pct: .08, detail: `Preparando ${LDN[p.loader]}…` });
     const ld = await PC.installLoader(p, (d) => setTask({ detail: d }));
@@ -813,12 +875,11 @@ async function play(p, force) {
     await sleep(300);
     setTask({ step: 5, pct: .86, detail: 'Idioma, distancia, FOV…' });
     await PC.writeOptions(p, p.options || {});
-    const nCfg = profCfgs(p).length + profCombos(p).length;
-    if (nCfg) {
-      const easy = { mods: Object.fromEntries(profCfgs(p).map(([k, it]) => [k, { mod: it.name, file: CFG[k].file, values: Object.fromEntries(CFG[k].q.map(([q, , , , raw]) => [raw, cfgVal(p, k, q)])) }])), combos: Object.fromEntries(profCombos(p).map((c) => [c.key, ((p.configs || {}).combos || {})[c.key] !== false])) };
-      if (PC.writeEasy) await PC.writeEasy(p, easy);
-      setTask({ detail: `${PC.desktop ? 'Guardada' : 'Se guardaría'} la configuración fácil de ${nCfg} mod(s) y combinaciones` });
-      await sleep(300);
+    const writes = modWrites(p);
+    if (writes.length) {
+      const res = await (PC.applyModConfigs ? PC.applyModConfigs(p, writes) : PC.writeEasy(p, { writes }).then(() => ({ applied: [], pending: writes.map((w) => w.file) })));
+      setTask({ detail: `${PC.desktop ? 'Configuración aplicada' : 'Se aplicaría la configuración'} en ${res.applied.length} archivo(s)${res.pending.length ? ` · ${res.pending.length} se aplica(n) desde la próxima vez (el mod aún no crea su archivo)` : ''}` });
+      await sleep(600);
     }
     setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
     await PC.writeLauncherProfile(p, ld.versionId);
@@ -915,6 +976,12 @@ document.addEventListener('click', async (e) => {
     else if (a === 'facc') { await call('/friends/accept', { id: v }); toast('Ahora son amigos'); loadFriends(); }
     else if (a === 'frem') { await call('/friends/remove', { id: v }); loadFriends(); }
     else if (a === 'finv') { const p = cur(); await call('/invites', { to: v, address: p.server, world: p.name }); toast('Invitación enviada'); }
+    else if (a === 'frep') openSheet(`<h2 style="font-size:22px;margin-top:6px">Reportar a ${esc(b.dataset.n)}</h2><p class="mut">El equipo de VOXEL lo revisa. No sabrá quién lo reportó.</p>
+      <div class="chips" id="rpr">${[['acoso', '😠 Acoso'], ['trampas', '🎯 Trampas'], ['nombre o foto inapropiada', '🖼️ Nombre o foto'], ['spam', '📨 Spam'], ['estafa', '💸 Estafa'], ['otro', '❓ Otro']].map(([k, l], i) => `<button type="button" class="${i ? '' : 'on'}" data-act="rpr" data-v="${esc(k)}">${l}</button>`).join('')}</div>
+      <label class="l" for="rpd">¿Qué pasó? (opcional)</label><textarea class="tx" id="rpd" maxlength="500"></textarea><button class="btn" style="margin-top:14px" data-act="rpsend" data-v="${esc(v)}">Enviar reporte</button>`);
+    else if (a === 'rpr') b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    else if (a === 'rpsend') { await call('/reports', { target: v, reason: $('#rpr .on').dataset.v, details: $('#rpd').value }); closeSheet(); toast('Reporte enviado. Gracias por avisar 💚'); }
+    else if (a === 'upd') { if (PC.installUpdate) { toast('Actualizando VOXEL…'); PC.installUpdate(); } }
     else if (a === 'nclear') { await call('/notifications/clear', {}); NOTIF = { items: [], unread: 0 }; render(); }
     else if (a === 'setsw') { SET[b.dataset.k] = !b.classList.contains('on'); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); await PC.saveSettings(SET); }
     else if (a === 'savepath') { SET.launcherPath = $('#lpath').value.trim(); await PC.saveSettings(SET); toast('Ruta guardada'); }
@@ -925,8 +992,10 @@ document.addEventListener('click', async (e) => {
     else if (a === 'mlclose') $('#fakeml')?.remove();
   } catch (err) { toast(err.message || 'Algo falló'); if (b.disabled) b.disabled = false; }
 });
+let XQT;
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'xq') { clearTimeout(XQT); XQT = setTimeout(() => { if (EX.q === t.value.trim()) return; EX.q = t.value.trim(); EX.page = 0; const hadSug = !!$('#sug'); if (hadSug && EX.q) $('#sug').remove(); search(); }, 380); }
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
@@ -952,14 +1021,18 @@ document.addEventListener('submit', async (e) => {
 // =====================================================================
 // INICIO
 // =====================================================================
+const vnum = (v) => String(v || '0').replace(/[^\d.]/g, '').split('.').map((x) => +x || 0).reduce((a, x, i) => a + x * [1e6, 1e3, 1][i], 0);
+const isBlocked = (id) => LCFG.blockedMods.find((m) => m.id === id);
+async function loadLcfg() { try { LCFG = await call('/launcher/config'); } catch (_) {} }
 async function boot() {
   VIEW = 'inicio';
-  await Promise.all([loadProfiles(), loadNotifs()]);
+  await Promise.all([loadProfiles(), loadNotifs(), loadLcfg()]);
   render(); loadFriends();
   call('/presence', { status: 'En el launcher' }).catch(() => {});
 }
 (async () => {
   [SYS, SET] = await Promise.all([PC.system(), PC.settings()]);
+  if (PC.onUpdate) { PC.onUpdate(showUpd); PC.updateState().then((v) => { if (v) showUpd(v); }).catch(() => {}); }
   if (SET.connect === undefined) SET.connect = true;
   const qs = new URLSearchParams(location.search);
   if (qs.get('oauth_error') || qs.get('oauth_ok')) history.replaceState(null, '', location.pathname + (PC.desktop ? '?desktop=1' : ''));

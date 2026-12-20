@@ -44,6 +44,7 @@ export default {
       env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now),
       env.DB.prepare('DELETE FROM device_codes WHERE expires_at < ?').bind(now),
       env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now - DAY),
+      env.DB.prepare('DELETE FROM activity WHERE day < ?').bind(Math.floor(now / DAY) - 120),
       env.DB.prepare("DELETE FROM invites WHERE created_at < ?").bind(now - 7 * DAY),
       env.DB.prepare('DELETE FROM mc_challenges WHERE created_at < ?').bind(now - DAY)
     ]);
@@ -129,7 +130,7 @@ async function auth(req, env, required = true) {
   if (!row || row.expires_at < now) { if (required) fail(401, 'Tu sesión expiró. Vuelve a entrar.'); return null; }
   const user = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
   if (!user) { if (required) fail(401, 'Inicia sesión.'); return null; }
-  if (user.banned) fail(403, 'Tu cuenta está suspendida' + (user.ban_reason ? ': ' + user.ban_reason : '.'));
+  if (user.banned) await checkBan(env, user);
   if (now - row.last_used > 3600000) await env.DB.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?').bind(now, th).run();
   return { user, tokenHash: th, kind: row.kind, token };
 }
@@ -227,7 +228,7 @@ async function route(req, env, url, ctx) {
     const h = await hashPassword(pass, u && u.pass_hash ? u.pass_salt : null, u && u.pass_hash ? u.pass_iter : PBKDF2_ITER);
     if (u && !u.pass_hash) fail(401, 'Esta cuenta entra con Microsoft, Google o Discord. Usa ese botón, o crea una contraseña en Seguridad.');
     if (!u || !safeEqual(h.hash, u.pass_hash)) fail(401, 'Correo o contraseña incorrectos.');
-    if (u.banned) fail(403, 'Tu cuenta está suspendida' + (u.ban_reason ? ': ' + u.ban_reason : '.'));
+    if (u.banned) await checkBan(env, u);
     const token = await createSession(env, u.id, b.device ? 'device' : 'web', str(b.device, 60));
     return json({ user: pub(u, { self: true }), ...(b.device ? { token } : {}) }, 200, b.device ? {} : { 'Set-Cookie': sessionCookie(token, WEB_SESSION_DAYS, secure) });
   }
@@ -265,6 +266,7 @@ async function route(req, env, url, ctx) {
   if (p === '/api/me' && m === 'GET') {
     const s = await auth(req, env, false);
     if (!s) return json({ user: null });
+    await markActive(env, s.user.id);
     const k = await avatarKinds(env, [s.user.id]);
     return json({ user: pub(s.user, { self: true, avatarKind: k[s.user.id] }) });
   }
@@ -368,6 +370,7 @@ async function route(req, env, url, ctx) {
   if (p === '/api/presence' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
     await env.DB.prepare('UPDATE users SET last_seen = ?, status = ? WHERE id = ?').bind(Date.now(), str(b.status, 60) || 'En el launcher', s.user.id).run();
+    await markActive(env, s.user.id);
     const inv = await pendingInvites(env, s.user.id);
     const un = await env.DB.prepare('SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read = 0').bind(s.user.id).first();
     return json({ ok: true, invites: inv, unread: un.c, announcement: await activeAnnouncement(env) });
@@ -517,6 +520,23 @@ async function route(req, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // ---------- Reportes de jugadores ----------
+  if (p === '/api/reports' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    await limit(env, 'rep:' + s.user.id, 10, DAY);
+    const q = str(b.target, 40).replace(/^@/, '');
+    const t = await env.DB.prepare('SELECT id, name FROM users WHERE id = ? OR name = ? OR code = ?').bind(q, q, q.toUpperCase()).first();
+    if (!t) fail(404, 'No encontré a ese jugador.');
+    if (t.id === s.user.id) fail(400, 'No puedes reportarte a ti mismo.');
+    const REASONS = ['acoso', 'trampas', 'nombre o foto inapropiada', 'spam', 'estafa', 'otro'];
+    const reason = REASONS.includes(b.reason) ? b.reason : 'otro';
+    const dup = await env.DB.prepare("SELECT 1 FROM reports WHERE reporter_id = ? AND target_id = ? AND status = 'abierto'").bind(s.user.id, t.id).first();
+    if (dup) fail(409, `Ya tienes un reporte abierto sobre ${t.name}. El equipo lo está revisando.`);
+    await env.DB.prepare('INSERT INTO reports (id, reporter_id, target_id, reason, details, created_at) VALUES (?,?,?,?,?,?)').bind(newId(), s.user.id, t.id, reason, str(b.details, 500), Date.now()).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/launcher/config' && m === 'GET') return json(await launcherConfig(env));
+
   // ---------- Administración (solo cuentas admin) ----------
   if (p.startsWith('/api/admin/')) {
     const s = await auth(req, env);
@@ -529,7 +549,18 @@ async function route(req, env, url, ctx) {
         one("SELECT COUNT(*) AS c FROM sessions WHERE kind = 'device' AND expires_at > ?", now), one('SELECT COUNT(*) AS c FROM users WHERE banned = 1'),
         one('SELECT COUNT(*) AS c FROM profiles'), one('SELECT COUNT(*) AS c FROM invites WHERE created_at > ?', now - DAY)]);
       const days = await env.DB.prepare('SELECT CAST((created_at / 86400000) AS INTEGER) AS d, COUNT(*) AS c FROM users WHERE created_at > ? GROUP BY d ORDER BY d').bind(now - 14 * DAY).all();
-      return json({ users, online, premium, week, devices, banned, profiles, invites, signups: days.results.map((r) => ({ day: r.d * DAY, count: r.c })) });
+      const dau = await env.DB.prepare('SELECT day AS d, COUNT(*) AS c FROM activity WHERE day > ? GROUP BY day ORDER BY day').bind(Math.floor(now / DAY) - 14).all();
+      const topMods = await env.DB.prepare(`SELECT json_extract(j.value, '$.id') AS mid, MAX(json_extract(j.value, '$.name')) AS name, COUNT(DISTINCT p.user_id) AS users, COUNT(*) AS c
+        FROM profiles p, json_each(p.data, '$.mods') j GROUP BY mid ORDER BY users DESC, c DESC LIMIT 12`).all();
+      const loaders = await env.DB.prepare(`SELECT json_extract(data, '$.loader') AS k, COUNT(*) AS c FROM profiles GROUP BY k ORDER BY c DESC`).all();
+      const versions = await env.DB.prepare(`SELECT json_extract(data, '$.version') AS k, COUNT(*) AS c FROM profiles GROUP BY k ORDER BY c DESC LIMIT 8`).all();
+      const [launchers7, reportsOpen, active7] = await Promise.all([
+        one("SELECT COUNT(DISTINCT user_id) AS c FROM sessions WHERE kind = 'device' AND last_used > ?", now - 7 * DAY),
+        one("SELECT COUNT(*) AS c FROM reports WHERE status = 'abierto'"),
+        one('SELECT COUNT(DISTINCT user_id) AS c FROM activity WHERE day > ?', Math.floor(now / DAY) - 7)]);
+      return json({ users, online, premium, week, devices, banned, profiles, invites, launchers7, reportsOpen, active7,
+        signups: days.results.map((r) => ({ day: r.d * DAY, count: r.c })), dau: dau.results.map((r) => ({ day: r.d * DAY, count: r.c })),
+        topMods: topMods.results, loaders: loaders.results, versions: versions.results });
     }
     if (p === '/api/admin/users' && m === 'GET') {
       const q = str(url.searchParams.get('q') || '', 60), page = Math.max(0, parseInt(url.searchParams.get('page') || '0', 10) || 0);
@@ -544,30 +575,93 @@ async function route(req, env, url, ctx) {
       const rows = await env.DB.prepare(`SELECT * FROM users WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 20 OFFSET ?`).bind(...args, page * 20).all();
       return json({ total: tot.c, page, users: rows.results.map((u) => ({ ...pub(u), email: /@oauth\.voxel$/.test(u.email) ? '(servicio externo)' : u.email, mcName: u.mc_name || '', createdAt: u.created_at, lastSeen: u.last_seen, banned: !!u.banned, banReason: u.ban_reason, role: u.role, admin: isAdmin(u) })) });
     }
+    const ad = p.match(/^\/api\/admin\/users\/([a-f0-9]{24})\/detail$/);
+    if (ad && m === 'GET') {
+      const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(ad[1]).first();
+      if (!u) fail(404, 'Ese usuario no existe.');
+      const [sanc, reps, made, profs, devs, conns] = await Promise.all([
+        env.DB.prepare('SELECT s.*, a.name AS by_name FROM sanctions s LEFT JOIN users a ON a.id = s.by_id WHERE s.user_id = ? ORDER BY s.created_at DESC LIMIT 50').bind(u.id).all(),
+        env.DB.prepare('SELECT r.*, a.name AS reporter FROM reports r LEFT JOIN users a ON a.id = r.reporter_id WHERE r.target_id = ? ORDER BY r.created_at DESC LIMIT 30').bind(u.id).all(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM reports WHERE reporter_id = ?').bind(u.id).first(),
+        env.DB.prepare('SELECT COUNT(*) AS c FROM profiles WHERE user_id = ?').bind(u.id).first(),
+        env.DB.prepare("SELECT device_name, last_used FROM sessions WHERE user_id = ? AND kind = 'device' AND expires_at > ? ORDER BY last_used DESC LIMIT 10").bind(u.id, Date.now()).all(),
+        env.DB.prepare('SELECT provider FROM oauth_accounts WHERE user_id = ?').bind(u.id).all()]);
+      return json({
+        user: { ...pub(u), email: /@oauth\.voxel$/.test(u.email) ? '(servicio externo)' : u.email, mcName: u.mc_name || '', createdAt: u.created_at, lastSeen: u.last_seen, banned: !!u.banned, banUntil: u.banned_until, banReason: u.ban_reason, role: u.role, admin: isAdmin(u) },
+        sanctions: sanc.results.map((x) => ({ kind: x.kind, reason: x.reason, until: x.until, by: x.by_name || '', at: x.created_at })),
+        reports: reps.results.map((x) => ({ id: x.id, reason: x.reason, details: x.details, status: x.status, reporter: x.reporter || '', at: x.created_at })),
+        reportsMade: made.c, profiles: profs.c, devices: devs.results.map((d) => ({ name: d.device_name, lastUsed: d.last_used })), connections: conns.results.map((c) => c.provider)
+      });
+    }
     const au = p.match(/^\/api\/admin\/users\/([a-f0-9]{24})$/);
     if (au && m === 'POST') {
-      const b = await body(req), id = au[1];
+      const b = await body(req), id = au[1], now = Date.now();
       if (id === s.user.id && ('banned' in b || 'role' in b)) fail(400, 'No puedes suspenderte ni quitarte el admin a ti mismo.');
       const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
       if (!u) fail(404, 'Ese usuario no existe.');
-      const st = [];
+      const st = [], log = [], reason = str(b.reason, 140);
       if ('banned' in b) {
-        st.push(env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?').bind(b.banned ? 1 : 0, b.banned ? str(b.reason, 140) : '', id));
+        const days = Math.max(0, Math.min(3650, parseInt(b.days, 10) || 0)), until = b.banned && days ? now + days * DAY : 0;
+        st.push(env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ?, banned_until = ? WHERE id = ?').bind(b.banned ? 1 : 0, b.banned ? reason : '', until, id));
         if (b.banned) st.push(env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id));
+        st.push(sanction(env, id, b.banned ? 'suspension' : 'reactivacion', reason, until, s.user.id));
+        log.push([b.banned ? 'suspender' : 'reactivar', b.banned ? (days ? `${days} día(s)` : 'permanente') + (reason ? ' · ' + reason : '') : '']);
       }
-      if ('role' in b) st.push(env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(b.role === 'admin' ? 'admin' : '', id));
-      if (b.resetPremium) st.push(env.DB.prepare("UPDATE users SET premium = 0, mc_name = NULL, mc_uuid = NULL WHERE id = ?").bind(id));
-      if (b.resetAvatar) st.push(env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(id), env.DB.prepare('UPDATE users SET avatar_ver = 0 WHERE id = ?').bind(id));
-      if (b.resetProfile) st.push(env.DB.prepare("UPDATE users SET bio = '', custom_status = '' WHERE id = ?").bind(id));
+      if (b.warn) { st.push(sanction(env, id, 'aviso', reason, 0, s.user.id)); log.push(['aviso', reason]); }
+      if (str(b.note, 300)) { st.push(sanction(env, id, 'nota', str(b.note, 300), 0, s.user.id)); log.push(['nota', str(b.note, 300)]); }
+      if ('role' in b) { st.push(env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(b.role === 'admin' ? 'admin' : '', id)); log.push([b.role === 'admin' ? 'dar admin' : 'quitar admin', '']); }
+      if (b.resetPremium) { st.push(env.DB.prepare("UPDATE users SET premium = 0, mc_name = NULL, mc_uuid = NULL WHERE id = ?").bind(id)); log.push(['restablecer premium', '']); }
+      if (b.resetAvatar) { st.push(env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(id), env.DB.prepare('UPDATE users SET avatar_ver = 0 WHERE id = ?').bind(id)); log.push(['quitar foto', '']); }
+      if (b.resetProfile) { st.push(env.DB.prepare("UPDATE users SET bio = '', custom_status = '' WHERE id = ?").bind(id)); log.push(['borrar descripción', '']); }
+      if (b.logout) { st.push(env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id)); log.push(['cerrar sesiones', '']); }
+      if (str(b.message, 200)) log.push(['mensaje', str(b.message, 200)]);
+      for (const [a2, d2] of log) st.push(auditStmt(env, s.user.id, a2, id, `${u.name}${d2 ? ' · ' + d2 : ''}`));
       if (st.length) await env.DB.batch(st);
       if (str(b.message, 200)) await notify(env, id, 'admin', 'Mensaje del equipo VOXEL: ' + str(b.message, 200), {});
+      if (b.warn) await notify(env, id, 'admin', 'Aviso del equipo VOXEL' + (reason ? ': ' + reason : '') + '. Si se repite, la cuenta puede ser suspendida.', {});
       return json({ ok: true });
+    }
+    if (p === '/api/admin/reports' && m === 'GET') {
+      const status = ['abierto', 'resuelto', 'descartado'].includes(url.searchParams.get('status')) ? url.searchParams.get('status') : 'abierto';
+      const rows = await env.DB.prepare(`SELECT r.*, a.name AS reporter, t.name AS target, t.banned AS tbanned, (SELECT COUNT(*) FROM reports x WHERE x.target_id = r.target_id) AS total
+        FROM reports r LEFT JOIN users a ON a.id = r.reporter_id LEFT JOIN users t ON t.id = r.target_id WHERE r.status = ? ORDER BY r.created_at DESC LIMIT 50`).bind(status).all();
+      return json({ reports: rows.results.map((x) => ({ id: x.id, reason: x.reason, details: x.details, status: x.status, note: x.note, reporter: x.reporter || '(borrado)', target: x.target || '(borrado)', targetId: x.target_id, targetBanned: !!x.tbanned, totalAgainst: x.total, at: x.created_at })) });
+    }
+    const ar = p.match(/^\/api\/admin\/reports\/([a-f0-9]{24})$/);
+    if (ar && m === 'POST') {
+      const b = await body(req), st2 = ['resuelto', 'descartado', 'abierto'].includes(b.status) ? b.status : 'resuelto';
+      const rep = await env.DB.prepare('SELECT r.*, t.name AS target FROM reports r LEFT JOIN users t ON t.id = r.target_id WHERE r.id = ?').bind(ar[1]).first();
+      if (!rep) fail(404, 'Ese reporte no existe.');
+      await env.DB.batch([
+        env.DB.prepare('UPDATE reports SET status = ?, note = ?, handled_by = ?, handled_at = ? WHERE id = ?').bind(st2, str(b.note, 300), s.user.id, Date.now(), rep.id),
+        auditStmt(env, s.user.id, 'reporte ' + st2, rep.target_id, `${rep.target || ''} · ${rep.reason}${str(b.note, 300) ? ' · ' + str(b.note, 300) : ''}`)]);
+      if (st2 === 'resuelto') await notify(env, rep.reporter_id, 'admin', `Revisamos tu reporte sobre ${rep.target || 'un jugador'} y tomamos medidas. ¡Gracias!`, {});
+      return json({ ok: true });
+    }
+    if (p === '/api/admin/launcher' && m === 'GET') return json(await launcherConfig(env));
+    if (p === '/api/admin/launcher' && m === 'POST') {
+      const b = await body(req), cfg = await launcherConfig(env), changes = [];
+      if (b.maintenance) { cfg.maintenance = { on: !!b.maintenance.on, msg: str(b.maintenance.msg, 200) }; changes.push('mantenimiento ' + (cfg.maintenance.on ? 'activado' : 'desactivado')); }
+      if ('minVersion' in b) { const v = str(b.minVersion, 20); if (v && !/^\d+\.\d+\.\d+$/.test(v)) fail(400, 'Versión no válida (ej.: 0.2.0).'); cfg.minVersion = v; changes.push('versión mínima ' + (v || 'ninguna')); }
+      if (b.blockMod) { const x = b.blockMod; if (!str(x.id, 40)) fail(400, 'Falta el mod.'); cfg.blockedMods = cfg.blockedMods.filter((m2) => m2.id !== x.id); cfg.blockedMods.unshift({ id: str(x.id, 40), name: str(x.name, 80) || str(x.id, 40), reason: str(x.reason, 140) }); cfg.blockedMods = cfg.blockedMods.slice(0, 100); changes.push('bloquear mod ' + (str(x.name, 80) || x.id)); }
+      if (b.unblockMod) { cfg.blockedMods = cfg.blockedMods.filter((m2) => m2.id !== b.unblockMod); changes.push('desbloquear mod ' + str(b.unblockMod, 40)); }
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind('launcher', JSON.stringify(cfg)),
+        ...changes.map((c) => auditStmt(env, s.user.id, 'launcher', null, c))]);
+      return json(cfg);
+    }
+    if (p === '/api/admin/audit' && m === 'GET') {
+      const page = Math.max(0, parseInt(url.searchParams.get('page') || '0', 10) || 0);
+      const rows = await env.DB.prepare('SELECT a.*, u.name AS admin FROM audit a LEFT JOIN users u ON u.id = a.admin_id ORDER BY a.created_at DESC LIMIT 30 OFFSET ?').bind(page * 30).all();
+      const tot = await env.DB.prepare('SELECT COUNT(*) AS c FROM audit').first();
+      return json({ total: tot.c, page, items: rows.results.map((x) => ({ admin: x.admin || '?', action: x.action, detail: x.detail, at: x.created_at })) });
     }
     if (p === '/api/admin/announce' && m === 'POST') {
       const b = await body(req), text = str(b.text, 240);
       await env.DB.prepare('UPDATE announcements SET active = 0').run();
       if (text) await env.DB.prepare('INSERT INTO announcements (id, text, level, active, created_by, created_at) VALUES (?,?,?,?,?,?)')
         .bind(newId(), text, ['info', 'aviso', 'evento'].includes(b.level) ? b.level : 'info', 1, s.user.id, Date.now()).run();
+      await auditStmt(env, s.user.id, text ? 'anuncio' : 'quitar anuncio', null, text).run();
       return json({ announcement: await activeAnnouncement(env) });
     }
     fail(404, 'No encontrado.');
@@ -812,3 +906,22 @@ function cleanOptions(o) {
   };
 }
 function profileOut(r) { return { id: r.id, ...JSON.parse(r.data), createdAt: r.created_at, updatedAt: r.updated_at, lastPlayed: r.last_played }; }
+
+
+// ---------- Moderación ----------
+async function checkBan(env, u) {
+  if (u.banned_until && u.banned_until <= Date.now()) {
+    await env.DB.prepare("UPDATE users SET banned = 0, ban_reason = '', banned_until = 0 WHERE id = ?").bind(u.id).run();
+    u.banned = 0; return;
+  }
+  const until = u.banned_until ? ' hasta el ' + new Date(u.banned_until).toLocaleDateString('es-CL', { timeZone: 'America/Santiago' }) : '';
+  fail(403, `Tu cuenta está suspendida${until}${u.ban_reason ? ': ' + u.ban_reason : '.'}`);
+}
+const sanction = (env, userId, kind, reason, until, by) => env.DB.prepare('INSERT INTO sanctions (id, user_id, kind, reason, until, by_id, created_at) VALUES (?,?,?,?,?,?,?)').bind(newId(), userId, kind, reason || '', until || 0, by, Date.now());
+const auditStmt = (env, adminId, action, targetId, detail) => env.DB.prepare('INSERT INTO audit (id, admin_id, action, target_id, detail, created_at) VALUES (?,?,?,?,?,?)').bind(newId(), adminId, action, targetId || null, String(detail || '').slice(0, 300), Date.now());
+const markActive = (env, id) => env.DB.prepare('INSERT OR IGNORE INTO activity (user_id, day) VALUES (?, ?)').bind(id, Math.floor(Date.now() / DAY)).run();
+async function launcherConfig(env) {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'launcher'").first();
+  let c = {}; try { c = JSON.parse(row ? row.value : '{}'); } catch (_) {}
+  return { maintenance: c.maintenance || { on: false, msg: '' }, minVersion: c.minVersion || '', blockedMods: Array.isArray(c.blockedMods) ? c.blockedMods : [] };
+}

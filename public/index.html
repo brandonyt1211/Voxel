@@ -308,6 +308,15 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 .pin input:focus{border-color:var(--acc);outline:none}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1B2420;border:1px solid #2F4A38;padding:12px 18px;border-radius:14px;z-index:60;font-weight:600;font-size:14px;animation:tin .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:92vw}
 @keyframes tin{from{opacity:0;transform:translate(-50%,20px)}}
+/* Ventana modal, admin */
+.mdl{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:16px;animation:npop .2s}
+.mdlb{position:relative;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--p1);border:1px solid var(--ln);border-radius:22px;padding:24px;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+.mdlx{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:10px;border:0;background:var(--p2);color:var(--mut);font-size:20px;cursor:pointer}
+.mh{font-size:15px;margin:20px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;font-family:Inter,system-ui,sans-serif}
+.atabs{margin-bottom:16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.atabs button{flex:none}
+.atabs .cnt{display:inline-grid;place-items:center;min-width:19px;height:19px;border-radius:99px;background:var(--bad);color:#1a0b0a;font-size:11px;margin-left:4px}
+.rtag{flex:none;min-width:38px;height:38px;padding:0 8px;border-radius:10px;background:#1B2420;display:grid;place-items:center;font-size:13px;font-weight:600;white-space:nowrap}
+.hb{margin:10px 0}.hb i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--acc),#C8FFB4);margin-top:5px;min-width:6px}
 /* Campanita, anuncio, insignias, perfiles y admin */
 .bell{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--p1);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
 .bell svg{width:19px;height:19px}.bell.ring svg{animation:ring 1.2s ease 2}
@@ -478,6 +487,12 @@ function realApi() {
     adminStats: () => call('/admin/stats'),
     adminUsers: (q, f, page) => call(`/admin/users?q=${encodeURIComponent(q || '')}&f=${encodeURIComponent(f || '')}&page=${page || 0}`),
     adminUpdate: (id, b) => call('/admin/users/' + id, { body: b }),
+    adminDetail: (id) => call(`/admin/users/${id}/detail`),
+    adminReports: (st) => call('/admin/reports?status=' + encodeURIComponent(st)),
+    adminReport: (id, status, note) => call('/admin/reports/' + id, { body: { status, note } }),
+    adminLauncher: (b) => b ? call('/admin/launcher', { body: b }) : call('/admin/launcher'),
+    adminAudit: (page) => call('/admin/audit?page=' + (page || 0)),
+    report: (target, reason, details) => call('/reports', { body: { target, reason, details } }),
     announce: (text, level) => call('/admin/announce', { body: { text, level } }).then((d) => d.announcement)
   };
 }
@@ -582,6 +597,8 @@ function demoApi() {
     deleteProfile: async (id) => { const i = PDEMO.findIndex((q) => q.id === id); if (i >= 0) PDEMO.splice(i, 1); },
     adminStats: async () => { throw new Error('El panel de admin funciona en la web publicada.'); },
     adminUsers: async () => ({ total: 0, users: [] }), adminUpdate: async () => {}, announce: async () => null,
+    adminDetail: async () => { throw new Error('Solo en la web publicada.'); }, adminReports: async () => ({ reports: [] }), adminReport: async () => {}, adminLauncher: async () => ({ maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] }), adminAudit: async () => ({ total: 0, items: [] }),
+    report: async () => { await wait(); },
     codeOf
   };
 }
@@ -703,7 +720,7 @@ function vHome() {
   <section class="band" id="descargar"><div class="wrap">
     <div class="eyebrow">Descargar</div><h2>Gratis, para siempre</h2><p class="sub">Necesitas Minecraft Java Edition. El launcher se actualiza solo.</p>
     <div class="dl">
-      <div class="os main"><h3>Windows</h3><p class="mut" style="margin:0">Windows 10 y 11 · 64 bits</p><a class="btn" href="https://github.com/brandonyt1211/Voxel/releases/latest/download/VOXEL-Launcher-Beta.exe">${ic('down')}Descargar beta para Windows</a><a class="btn ghost" href="/beta/" style="margin-top:8px">Probar en el navegador</a><p class="mut" style="font-size:12px;margin:8px 0 0">Beta sin firma digital: Windows puede mostrar «Windows protegió tu PC». Toca «Más información» → «Ejecutar de todas formas».</p></div>
+      <div class="os main"><h3>Windows</h3><p class="mut" style="margin:0">Windows 10 y 11 · 64 bits</p><a class="btn" href="https://github.com/brandonyt1211/Voxel/releases/latest/download/VOXEL-Launcher-Setup.exe">${ic('down')}Descargar para Windows</a><a class="btn ghost" href="/beta/" style="margin-top:8px">Probar en el navegador</a><p class="mut" style="font-size:12px;margin:8px 0 0">Se instala con un clic, crea un acceso directo y se actualiza solo. Como aún no tiene firma digital, Windows puede mostrar «Windows protegió tu PC»: toca «Más información» → «Ejecutar de todas formas».</p></div>
       <div class="os"><h3>macOS</h3><p class="mut" style="margin:0">En camino.</p><button class="btn ghost" disabled>Próximamente</button></div>
       <div class="os"><h3>Linux</h3><p class="mut" style="margin:0">En camino.</p><button class="btn ghost" disabled>Próximamente</button></div>
     </div>
@@ -780,27 +797,85 @@ function profList() {
   </div>`;
 }
 async function loadProfiles() { try { PROFS = await api.profiles(); } catch (e) { PROFS = []; toast(e.message); } if (TAB === 'perfiles' && $('#pane')) $('#pane').innerHTML = pane(); }
+const BARS = (rows, lab) => { const mx = Math.max(1, ...rows.map((x) => x[1])); return `<div class="bars">${rows.map(([k, c]) => `<span style="height:${Math.max(3, Math.round(c / mx * 100))}%" data-t="${esc(lab(k))}: ${c}"></span>`).join('')}</div>`; };
+const HBARS = (rows) => { const mx = Math.max(1, ...rows.map((x) => x[1])); return rows.map(([k, c, sub]) => `<div class="hb"><div class="row" style="justify-content:space-between;gap:8px"><b>${esc(k)}</b><span class="mut">${sub || c}</span></div><i style="width:${Math.round(c / mx * 100)}%"></i></div>`).join('') || '<p class="mut" style="margin:0">Sin datos todavía.</p>'; };
+const days14 = (list) => { const out = []; for (let i = 13; i >= 0; i--) { const d = Math.floor((Date.now() - i * 86400000) / 86400000) * 86400000; const f = list.find((x) => x.day === d); out.push([d, f ? f.count : 0]); } return out; };
+const dlab = (d) => new Date(d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+const REASONL = { acoso: '😠 Acoso', trampas: '🎯 Trampas', 'nombre o foto inapropiada': '🖼️ Nombre o foto', spam: '📨 Spam', estafa: '💸 Estafa', otro: '❓ Otro' };
+const SANCL = { aviso: ['⚠️', 'Aviso', '#2A2214'], suspension: ['⛔', 'Suspensión', '#2B1716'], reactivacion: ['✅', 'Reactivada', '#14221A'], nota: ['📝', 'Nota interna', '#14222B'] };
+function mdl(html) { $('#mdl')?.remove(); const m = document.createElement('div'); m.id = 'mdl'; m.className = 'mdl'; m.innerHTML = `<div class="mdlb" role="dialog" aria-modal="true"><button class="mdlx" data-act="mdlx" aria-label="Cerrar">×</button>${html}</div>`; document.body.appendChild(m); }
 async function loadAdmin() {
   const el = $('#adm'); if (!el) return;
+  const tabs = [['res', '📊 Resumen'], ['rep', '🚩 Reportes'], ['usr', '👥 Usuarios'], ['lch', '🚀 Launcher'], ['log', '📜 Registro']];
+  AD.tab = AD.tab || 'res';
+  const head = (badge) => `<div class="chipz atabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" aria-selected="${AD.tab === k}" class="${AD.tab === k ? 'on' : ''}" data-act="adtab" data-v="${k}">${l}${k === 'rep' && badge ? ` <span class="cnt">${badge}</span>` : ''}</button>`).join('')}</div>`;
   try {
-    const [st, us] = await Promise.all([api.adminStats(), api.adminUsers(AD.q, AD.f, AD.page)]);
-    const max = Math.max(1, ...st.signups.map((x) => x.count)), days = [];
-    for (let i = 13; i >= 0; i--) { const d = Math.floor((Date.now() - i * 86400000) / 86400000) * 86400000; const f = st.signups.find((x) => x.day === d); days.push([d, f ? f.count : 0]); }
-    const T = (n, l) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
+    let body = '';
+    if (AD.tab === 'res') {
+      const st = await api.adminStats(); AD.open = st.reportsOpen;
+      const T = (n, l, c = '') => `<div class="stat"><b style="${c}">${n}</b><small>${l}</small></div>`;
+      body = `<div class="card"><h2>Resumen</h2><div class="stats">${T(st.users, 'Usuarios')}${T(st.online, 'En línea ahora', 'color:var(--acc)')}${T(st.active7, 'Activos (7 días)')}${T(st.week, 'Nuevos esta semana')}${T(st.premium, 'Premium verificados', 'color:var(--blue)')}${T(st.launchers7, 'Usan el launcher (7 días)')}${T(st.profiles, 'Perfiles de juego')}${T(st.invites, 'Invitaciones hoy')}${T(st.reportsOpen, 'Reportes abiertos', st.reportsOpen ? 'color:var(--bad)' : '')}${T(st.banned, 'Suspendidos')}</div></div>
+        <div class="g2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+          <div class="card"><h2>Registros · 14 días</h2>${BARS(days14(st.signups), dlab)}</div>
+          <div class="card"><h2>Jugadores activos · 14 días</h2>${BARS(days14(st.dau), dlab)}</div></div>
+        <div class="g2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+          <div class="card"><h2>Mods más usados</h2>${HBARS(st.topMods.map((x) => [x.name || x.mid, x.users, `${x.users} jugador${x.users === 1 ? '' : 'es'}`]))}</div>
+          <div class="card"><h2>Cargadores</h2>${HBARS(st.loaders.map((x) => [({ fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt', vanilla: 'Vanilla' })[x.k] || x.k, x.c, x.c + ' perfiles']))}<h2 style="margin-top:20px">Versiones</h2>${HBARS(st.versions.map((x) => [x.k, x.c, x.c + ' perfiles']))}</div></div>`;
+    } else if (AD.tab === 'rep') {
+      AD.rs = AD.rs || 'abierto';
+      const d = await api.adminReports(AD.rs); if (AD.rs === 'abierto') AD.open = d.reports.length;
+      body = `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Reportes</h2><div class="chipz">${[['abierto', 'Abiertos'], ['resuelto', 'Resueltos'], ['descartado', 'Descartados']].map(([k, l]) => `<button type="button" class="${AD.rs === k ? 'on' : ''}" data-act="adrs" data-v="${k}">${l}</button>`).join('')}</div></div>
+        ${d.reports.map((x) => `<div class="urow" style="align-items:flex-start"><span class="rtag">${REASONL[x.reason] || x.reason}</span><div style="flex:1 1 220px"><b>${esc(x.target)}</b>${x.totalAgainst > 1 ? ` <span class="bdg bdg-admin">${x.totalAgainst} reportes</span>` : ''}${x.targetBanned ? ' <span class="bdg bdg-admin">Suspendido</span>' : ''}
+          <div style="font-size:14px;margin-top:2px">${x.details ? '«' + esc(x.details) + '»' : '<span class="mut">Sin detalles</span>'}</div><div class="mut" style="font-size:12px">Reportado por ${esc(x.reporter)} · ${ago(x.at)}${x.note ? ' · Nota: ' + esc(x.note) : ''}</div></div>
+          <div class="act"><button class="btn sm ghost" data-act="aduser" data-v="${x.targetId}">Ver jugador</button>${x.status === 'abierto' ? `<button class="btn sm" data-act="adrep" data-v="${x.id}" data-x="resuelto">Resolver</button><button class="btn sm ghost" data-act="adrep" data-v="${x.id}" data-x="descartado">Descartar</button>` : `<button class="btn sm ghost" data-act="adrep" data-v="${x.id}" data-x="abierto">Reabrir</button>`}</div></div>`).join('') || `<div style="text-align:center;padding:30px 0"><div style="font-size:38px">${AD.rs === 'abierto' ? '🎉' : '📭'}</div><p class="mut">${AD.rs === 'abierto' ? 'No hay reportes pendientes.' : 'Nada por aquí.'}</p></div>`}</div>`;
+    } else if (AD.tab === 'usr') {
+      const us = await api.adminUsers(AD.q, AD.f, AD.page);
+      body = `<div class="card"><h2>Usuarios <span class="mut" style="font-weight:500;font-size:16px">· ${us.total}</span></h2>
+        <form id="admq" class="row" style="gap:8px"><input class="in" id="adm-q" placeholder="Nombre, correo, código o Minecraft" value="${esc(AD.q)}" style="flex:1 1 220px"><button class="btn sm">Buscar</button></form>
+        <div class="chipz" style="margin:12px 0 4px">${[['', 'Todos'], ['online', 'En línea'], ['premium', 'Premium'], ['admin', 'Admins'], ['banned', 'Suspendidos']].map(([k, l]) => `<button type="button" class="${AD.f === k ? 'on' : ''}" data-act="admf" data-v="${k}">${l}</button>`).join('')}</div>
+        ${us.users.map((u) => `<div class="urow">${avatar(u, 42)}<div style="flex:1 1 200px;min-width:0"><b>${esc(u.name)}</b>${u.admin ? '<span class="bdg bdg-admin">👑 Admin</span>' : ''}${u.premium ? '<span class="bdg bdg-premium">✓ ' + esc(u.mcName || 'Premium') + '</span>' : ''}${u.banned ? '<span class="bdg bdg-admin">Suspendido</span>' : ''}
+          <div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email)} · <span class="mono">${esc(u.code)}</span></div><div class="mut" style="font-size:12px">Creada ${new Date(u.createdAt).toLocaleDateString('es-CL')} · ${u.online ? '<span style="color:var(--acc)">en línea</span>' : u.lastSeen ? 'visto ' + ago(u.lastSeen) : 'nunca conectado'}</div></div>
+          <button class="btn sm ${u.id === USER.id ? 'ghost' : ''}" data-act="aduser" data-v="${u.id}">${u.id === USER.id ? 'Tú' : 'Gestionar'}</button></div>`).join('') || '<p class="mut">Nadie coincide.</p>'}
+        <div class="row" style="justify-content:center;gap:8px;margin-top:14px">${AD.page > 0 ? '<button class="btn sm ghost" data-act="admp" data-v="-1">← Anterior</button>' : ''}<span class="mut">Página ${AD.page + 1} de ${Math.max(1, Math.ceil(us.total / 20))}</span>${(AD.page + 1) * 20 < us.total ? '<button class="btn sm ghost" data-act="admp" data-v="1">Siguiente →</button>' : ''}</div></div>`;
+    } else if (AD.tab === 'lch') {
+      const c = await api.adminLauncher(); AD.lc = c;
+      body = `<div class="card"><h2>Anuncio para todos</h2><p class="mut" style="margin:0 0 12px">Aparece arriba en la web, en el launcher y en el chat de Minecraft (VOXEL Connect).</p><form id="annf"><textarea class="tx" id="ann-t" maxlength="240" placeholder="Ej.: Evento de construcción este sábado a las 18:00">${esc(ANN ? ANN.text : '')}</textarea>
+          <div class="row" style="gap:8px;margin-top:10px"><div class="chipz" id="ann-l">${[['info', '📢 Info'], ['aviso', '⚠️ Aviso'], ['evento', '🎉 Evento']].map(([k, l]) => `<button type="button" class="${((ANN && ANN.level) || 'info') === k ? 'on' : ''}" data-act="annl" data-v="${k}">${l}</button>`).join('')}</div><div class="grow"></div><button class="btn sm">Publicar</button>${ANN ? '<button type="button" class="btn sm ghost" data-act="annoff">Quitar</button>' : ''}</div></form></div>
+        <div class="card"><h2>Mantenimiento</h2><div class="opt" style="border:0;padding-top:0"><div><b>Modo mantenimiento</b><small>El launcher muestra tu mensaje y no deja jugar hasta que lo apagues. Los admins sí pueden.</small></div><button type="button" class="swt ${c.maintenance.on ? 'on' : ''}" role="switch" aria-checked="${c.maintenance.on}" aria-label="Modo mantenimiento" data-act="lmaint"></button></div>
+          <input class="in" id="lm-msg" maxlength="200" placeholder="Mensaje: «Estamos actualizando, volvemos a las 20:00»" value="${esc(c.maintenance.msg)}"><button class="btn sm ghost" style="margin-top:10px" data-act="lmsave">Guardar mensaje</button></div>
+        <div class="card"><h2>Versión mínima del launcher</h2><p class="mut" style="margin:0 0 12px">Quien tenga una versión más vieja verá «Actualiza para seguir jugando». Déjalo vacío para no exigir ninguna.</p>
+          <div class="row" style="gap:8px"><input class="in mono" id="lv-min" placeholder="0.2.0" value="${esc(c.minVersion)}" style="flex:0 1 160px"><button class="btn sm" data-act="lvsave">Guardar</button></div></div>
+        <div class="card"><h2>Mods bloqueados <span class="mut" style="font-weight:500;font-size:16px">· ${c.blockedMods.length}</span></h2><p class="mut" style="margin:0 0 12px">No se pueden añadir ni se instalan en el launcher. Útil para mods peligrosos o que roban cuentas.</p>
+          <form id="blkf" class="row" style="gap:8px"><input class="in" id="blk-q" placeholder="Busca el mod en Modrinth…" style="flex:1 1 220px"><button class="btn sm">Buscar</button></form><div id="blkres"></div>
+          ${c.blockedMods.map((m) => `<div class="urow"><span class="rtag">🚫</span><div style="flex:1 1 200px"><b>${esc(m.name)}</b><div class="mut" style="font-size:13px">${esc(m.reason || 'Sin motivo')} · <span class="mono">${esc(m.id)}</span></div></div><button class="btn sm ghost" data-act="lunblock" data-v="${esc(m.id)}">Desbloquear</button></div>`).join('')}</div>`;
+    } else {
+      AD.lp = AD.lp || 0; const d = await api.adminAudit(AD.lp);
+      body = `<div class="card"><h2>Registro de acciones</h2><p class="mut" style="margin:0 0 8px">Todo lo que hacen los admins queda aquí.</p>
+        ${d.items.map((x) => `<div class="urow" style="padding:10px 0"><span class="rtag">${{ suspender: '⛔', reactivar: '✅', aviso: '⚠️', nota: '📝', 'dar admin': '👑', 'quitar admin': '👑', anuncio: '📢', 'quitar anuncio': '📢', launcher: '🚀', mensaje: '✉️' }[x.action] || (x.action.startsWith('reporte') ? '🚩' : '•')}</span><div style="flex:1 1 220px"><b>${esc(x.admin)}</b> <span class="mut">${esc(x.action)}</span><div style="font-size:13px">${esc(x.detail)}</div></div><span class="mut" style="font-size:12px">${new Date(x.at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</span></div>`).join('') || '<p class="mut">Aún no hay acciones.</p>'}
+        <div class="row" style="justify-content:center;gap:8px;margin-top:14px">${AD.lp > 0 ? '<button class="btn sm ghost" data-act="adlp" data-v="-1">← Más nuevas</button>' : ''}${(AD.lp + 1) * 30 < d.total ? '<button class="btn sm ghost" data-act="adlp" data-v="1">Más antiguas →</button>' : ''}</div></div>`;
+    }
     if (!$('#adm')) return;
-    $('#adm').innerHTML = `<div class="card"><h2>Resumen</h2><div class="stats">${T(st.users, 'Usuarios')}${T(st.online, 'En línea ahora')}${T(st.premium, 'Premium verificados')}${T(st.week, 'Nuevos esta semana')}${T(st.devices, 'Launchers / mods')}${T(st.profiles, 'Perfiles de juego')}${T(st.invites, 'Invitaciones hoy')}${T(st.banned, 'Suspendidos')}</div>
-      <p class="mut" style="margin:18px 0 0;font-size:14px">Registros de los últimos 14 días</p><div class="bars">${days.map(([d, c]) => `<span style="height:${Math.round((c / Math.max(max, 1)) * 100)}%" data-t="${new Date(d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}: ${c}"></span>`).join('')}</div></div>
-    <div class="card"><h2>Anuncio para todos</h2><p class="mut" style="margin:0 0 12px">Aparece arriba en la web y en el launcher.</p><form id="annf"><textarea class="tx" id="ann-t" maxlength="240" placeholder="Ej.: Evento de construcción este sábado a las 18:00">${esc(ANN ? ANN.text : '')}</textarea>
-      <div class="row" style="gap:8px;margin-top:10px"><div class="chipz" id="ann-l">${[['info', '📢 Info'], ['aviso', '⚠️ Aviso'], ['evento', '🎉 Evento']].map(([k, l]) => `<button type="button" class="${((ANN && ANN.level) || 'info') === k ? 'on' : ''}" data-act="annl" data-v="${k}">${l}</button>`).join('')}</div><div class="grow"></div><button class="btn sm">Publicar</button>${ANN ? '<button type="button" class="btn sm ghost" data-act="annoff">Quitar</button>' : ''}</div></form></div>
-    <div class="card"><h2>Usuarios <span class="mut" style="font-weight:500;font-size:16px">· ${us.total}</span></h2>
-      <form id="admq" class="row" style="gap:8px"><input class="in" id="adm-q" placeholder="Buscar por nombre, correo, código o Minecraft" value="${esc(AD.q)}" style="flex:1 1 220px"><button class="btn sm">Buscar</button></form>
-      <div class="chipz" style="margin:12px 0 4px">${[['', 'Todos'], ['online', 'En línea'], ['premium', 'Premium'], ['admin', 'Admins'], ['banned', 'Suspendidos']].map(([k, l]) => `<button type="button" class="${AD.f === k ? 'on' : ''}" data-act="admf" data-v="${k}">${l}</button>`).join('')}</div>
-      ${us.users.map((u) => `<div class="urow">${avatar(u, 40)}<div style="flex:1 1 200px;min-width:0"><b>${esc(u.name)}</b>${u.admin ? '<span class="bdg bdg-admin">👑 Admin</span>' : ''}${u.premium ? '<span class="bdg bdg-premium">✓ ' + esc(u.mcName || 'Premium') + '</span>' : ''}${u.banned ? '<span class="bdg bdg-admin">Suspendido</span>' : ''}
-        <div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email)} · <span class="mono">${esc(u.code)}</span></div><div class="mut" style="font-size:12px">Creada ${new Date(u.createdAt).toLocaleDateString('es-CL')} · ${u.online ? '<span style="color:var(--acc)">en línea</span>' : u.lastSeen ? 'visto ' + ago(u.lastSeen) : 'nunca conectado'}${u.banReason ? ' · motivo: ' + esc(u.banReason) : ''}</div></div>
-        ${u.id === USER.id ? '<span class="tag">Tú</span>' : `<div class="act"><button class="btn sm ghost" data-act="admmsg" data-v="${u.id}">Mensaje</button><button class="btn sm ghost" data-act="admmore" data-v="${u.id}">Restablecer…</button><button class="btn sm ghost" data-act="admrole" data-v="${u.id}" data-x="${u.role === 'admin' ? '' : 'admin'}">${u.role === 'admin' ? 'Quitar admin' : 'Hacer admin'}</button><button class="btn sm ${u.banned ? '' : 'ghost'}" style="${u.banned ? '' : 'color:var(--bad)'}" data-act="admban" data-v="${u.id}" data-x="${u.banned ? '0' : '1'}">${u.banned ? 'Reactivar' : 'Suspender'}</button></div>`}</div>`).join('') || '<p class="mut">Nadie coincide.</p>'}
-      <div class="row" style="justify-content:center;gap:8px;margin-top:14px">${AD.page > 0 ? '<button class="btn sm ghost" data-act="admp" data-v="-1">← Anterior</button>' : ''}<span class="mut">Página ${AD.page + 1} de ${Math.max(1, Math.ceil(us.total / 20))}</span>${(AD.page + 1) * 20 < us.total ? '<button class="btn sm ghost" data-act="admp" data-v="1">Siguiente →</button>' : ''}</div></div>`;
-  } catch (e) { el.innerHTML = `<div class="card"><div class="err">${esc(e.message)}</div></div>`; }
+    $('#adm').innerHTML = head(AD.open) + body;
+  } catch (e) { el.innerHTML = head(AD.open) + `<div class="card"><div class="err">${esc(e.message)}</div></div>`; }
 }
+async function adUser(id) {
+  mdl('<p class="mut">Cargando…</p>');
+  try {
+    const d = await api.adminDetail(id), u = d.user, me = u.id === USER.id;
+    AD.cur = u;
+    mdl(`<div class="row" style="gap:14px;align-items:center">${avatar(u, 64)}<div style="min-width:0"><h2 style="margin:0">${esc(u.name)}${u.admin ? '<span class="bdg bdg-admin">👑 Admin</span>' : ''}${u.premium ? '<span class="bdg bdg-premium">✓ ' + esc(u.mcName || 'Premium') + '</span>' : ''}</h2>
+        <div class="mut" style="font-size:13px">${esc(u.email)} · <span class="mono">${esc(u.code)}</span></div><div class="mut" style="font-size:12px">Creada ${new Date(u.createdAt).toLocaleDateString('es-CL')} · ${u.online ? 'en línea' : u.lastSeen ? 'visto ' + ago(u.lastSeen) : 'nunca conectado'} · ${d.profiles} perfiles · entra con ${d.connections.length ? d.connections.map((c) => PNAME[c] || c).join(', ') : 'correo'}</div></div></div>
+      ${u.banned ? `<div class="err" style="margin-top:14px">⛔ Suspendida ${u.banUntil ? 'hasta el ' + new Date(u.banUntil).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'para siempre'}${u.banReason ? ' · ' + esc(u.banReason) : ''}</div>` : ''}
+      ${me ? '<p class="mut">Esta es tu cuenta.</p>' : `<h3 class="mh">Sancionar</h3>
+      <input class="in" id="ad-reason" maxlength="140" placeholder="Motivo (lo verá el jugador)">
+      <div class="chipz" style="margin-top:10px"><button type="button" data-act="adwarn">⚠️ Dar aviso</button>${u.banned ? '<button type="button" data-act="adunban">✅ Reactivar</button>' : [['1', '1 día'], ['7', '7 días'], ['30', '30 días'], ['0', 'Para siempre']].map(([v, l]) => `<button type="button" data-act="adban" data-v="${v}">⛔ ${l}</button>`).join('')}</div>
+      <h3 class="mh">Otras acciones</h3><div class="chipz"><button type="button" data-act="admsg2">✉️ Mensaje</button><button type="button" data-act="adnote">📝 Nota interna</button><button type="button" data-act="adout">🔒 Cerrar sus sesiones</button><button type="button" data-act="adreset" data-v="resetAvatar">🖼️ Quitar foto</button><button type="button" data-act="adreset" data-v="resetProfile">🧹 Borrar descripción</button><button type="button" data-act="adreset" data-v="resetPremium">↩️ Quitar premium</button><button type="button" data-act="adrole2" data-v="${u.role === 'admin' ? '' : 'admin'}">👑 ${u.role === 'admin' ? 'Quitar admin' : 'Hacer admin'}</button></div>`}
+      <h3 class="mh">Historial de sanciones</h3>${d.sanctions.map((x) => { const k = SANCL[x.kind] || ['•', x.kind, '#1B2420']; return `<div class="urow" style="padding:9px 0"><span class="rtag" style="background:${k[2]}">${k[0]}</span><div style="flex:1"><b>${k[1]}</b>${x.until ? ` <span class="mut">hasta ${new Date(x.until).toLocaleDateString('es-CL')}</span>` : ''}<div style="font-size:13px">${esc(x.reason) || '<span class="mut">Sin motivo</span>'}</div><div class="mut" style="font-size:12px">por ${esc(x.by)} · ${ago(x.at)}</div></div></div>`; }).join('') || '<p class="mut" style="margin:0">Sin sanciones.</p>'}
+      <h3 class="mh">Reportes recibidos · ${d.reports.length}</h3>${d.reports.map((x) => `<div class="urow" style="padding:9px 0"><span class="rtag">${(REASONL[x.reason] || '•').split(' ')[0]}</span><div style="flex:1"><b>${esc(x.reason)}</b> <span class="mut">· ${esc(x.status)}</span><div style="font-size:13px">${esc(x.details)}</div><div class="mut" style="font-size:12px">por ${esc(x.reporter)} · ${ago(x.at)}</div></div></div>`).join('') || '<p class="mut" style="margin:0">Ninguno.</p>'}
+      <p class="mut" style="font-size:12px;margin-top:14px">Ha enviado ${d.reportsMade} reporte(s). Launchers vinculados: ${d.devices.length ? d.devices.map((x) => esc(x.name)).join(', ') : 'ninguno'}.</p>`);
+  } catch (e) { mdl(`<div class="err">${esc(e.message)}</div>`); }
+}
+async function adDo(b2, msg) { try { await api.adminUpdate(AD.cur.id, b2); toast(msg); await adUser(AD.cur.id); if (AD.tab === 'usr' || AD.tab === 'rep') loadAdmin(); } catch (err) { toast(err.message); } }
 function pane() {
   if (TAB === 'estilo') return `<div class="card"><h2>Tema de la web</h2><p class="mut" style="margin:0 0 14px">Cambia los colores de fondo. Se guarda en tu cuenta.</p>
     <div class="thm">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="${(USER.theme || '') === k ? 'on' : ''}" style="background:linear-gradient(135deg,${t[1]},${t[3]} 60%,${t[4]})" data-act="set" data-k="theme" data-v="${k}">${t[0]}</button>`).join('')}</div></div>
@@ -881,7 +956,13 @@ function pane() {
 
 const person = (u, mode) => `<div class="person"><div style="position:relative;flex:none">${avatar(u, 42)}<span style="position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--p1);background:${u.online ? 'var(--acc)' : '#4A5650'}"></span></div>
   <div style="flex:1 1 160px"><b>${esc(u.name)}</b>${badge(u)}${u.bio ? `<div style="font-size:13px;color:#C9D3CE">${esc(u.bio)}</div>` : ''}<div class="mut" style="font-size:14px">${u.online && u.showOnline !== false ? esc(u.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:12px">${esc(u.code)}</span></div></div>
-  <div class="row" style="gap:8px">${mode === 'in' ? `<button class="btn sm" data-act="accept" data-v="${esc(u.id)}">Aceptar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : ''}<button class="btn sm ghost" data-act="remove" data-v="${esc(u.id)}" aria-label="${mode === 'f' ? 'Quitar' : 'Cancelar'} ${esc(u.name)}">${mode === 'f' ? 'Quitar' : mode === 'in' ? 'Rechazar' : 'Cancelar'}</button></div></div>`;
+  <div class="row" style="gap:8px">${mode === 'in' ? `<button class="btn sm" data-act="accept" data-v="${esc(u.id)}">Aceptar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : ''}<button class="btn sm ghost" data-act="remove" data-v="${esc(u.id)}" aria-label="${mode === 'f' ? 'Quitar' : 'Cancelar'} ${esc(u.name)}">${mode === 'f' ? 'Quitar' : mode === 'in' ? 'Rechazar' : 'Cancelar'}</button><button class="btn sm ghost" data-act="report" data-v="${esc(u.id)}" data-n="${esc(u.name)}" aria-label="Reportar a ${esc(u.name)}" title="Reportar">🚩</button></div></div>`;
+function reportUser(id, name) {
+  mdl(`<h2 style="margin-top:0">Reportar a ${esc(name)}</h2><p class="mut" style="margin:0 0 12px">El equipo de VOXEL lo revisa. ${esc(name)} no sabrá quién lo reportó.</p>
+    <div class="chipz" id="rp-r">${Object.entries(REASONL).map(([k, l], i) => `<button type="button" class="${i ? '' : 'on'}" data-act="repr" data-v="${esc(k)}">${l}</button>`).join('')}</div>
+    <textarea class="tx" id="rp-d" maxlength="500" placeholder="¿Qué pasó? (opcional)" style="margin-top:12px"></textarea>
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn" data-act="repsend" data-v="${esc(id)}">Enviar reporte</button><button class="btn ghost" data-act="mdlx">Cancelar</button></div>`);
+}
 
 async function loadFriends() {
   const el = $('#frl'); if (!el) return;
@@ -949,10 +1030,28 @@ document.addEventListener('click', async (e) => {
   else if (a === 'pplay') toast('Abre el launcher VOXEL en tu PC: este perfil ya aparece ahí, listo para jugar.');
   else if (a === 'admf') { AD.f = v; AD.page = 0; loadAdmin(); }
   else if (a === 'admp') { AD.page = Math.max(0, AD.page + (+v)); loadAdmin(); }
-  else if (a === 'admban') { const on = b.dataset.x === '1'; const reason = on ? prompt('Motivo de la suspensión (lo verá el usuario):', '') : ''; if (on && reason === null) return; try { await api.adminUpdate(v, { banned: on, reason }); toast(on ? 'Cuenta suspendida' : 'Cuenta reactivada'); loadAdmin(); } catch (err) { toast(err.message); } }
-  else if (a === 'admrole') { const mk = b.dataset.x === 'admin'; if (!confirm(mk ? '¿Dar permisos de administrador a esta cuenta?' : '¿Quitarle el admin?')) return; try { await api.adminUpdate(v, { role: b.dataset.x }); toast('Listo'); loadAdmin(); } catch (err) { toast(err.message); } }
-  else if (a === 'admmsg') { const m = prompt('Mensaje para este usuario (le llega como notificación):', ''); if (!m) return; try { await api.adminUpdate(v, { message: m }); toast('Mensaje enviado'); } catch (err) { toast(err.message); } }
-  else if (a === 'admmore') { const what = prompt('¿Qué quieres restablecer? Escribe: foto, descripcion o premium', ''); const map = { foto: 'resetAvatar', descripcion: 'resetProfile', 'descripción': 'resetProfile', premium: 'resetPremium' }; const k = map[(what || '').trim().toLowerCase()]; if (!what) return; if (!k) { toast('Escribe foto, descripcion o premium'); return; } try { await api.adminUpdate(v, { [k]: true }); toast('Restablecido'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'adtab') { AD.tab = v; loadAdmin(); }
+  else if (a === 'adrs') { AD.rs = v; loadAdmin(); }
+  else if (a === 'adlp') { AD.lp = Math.max(0, (AD.lp || 0) + (+v)); loadAdmin(); }
+  else if (a === 'aduser') adUser(v);
+  else if (a === 'mdlx') $('#mdl')?.remove();
+  else if (a === 'adrep') { const note = b.dataset.x === 'abierto' ? '' : prompt(b.dataset.x === 'resuelto' ? 'Nota (opcional): ¿qué hiciste?' : 'Nota (opcional): ¿por qué se descarta?', ''); if (note === null) return; try { await api.adminReport(v, b.dataset.x, note); toast(b.dataset.x === 'resuelto' ? 'Reporte resuelto: avisamos a quien lo envió' : b.dataset.x === 'descartado' ? 'Reporte descartado' : 'Reporte reabierto'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'adwarn') { const reason = $('#ad-reason').value.trim(); if (!reason) { toast('Escribe el motivo del aviso'); $('#ad-reason').focus(); return; } adDo({ warn: true, reason }, 'Aviso enviado'); }
+  else if (a === 'adban') { const reason = $('#ad-reason').value.trim(); if (!reason) { toast('Escribe el motivo de la suspensión'); $('#ad-reason').focus(); return; } if (!confirm(`¿Suspender a ${AD.cur.name} ${v === '0' ? 'para siempre' : 'por ' + v + ' día(s)'}?`)) return; adDo({ banned: true, days: +v, reason }, 'Cuenta suspendida'); }
+  else if (a === 'adunban') adDo({ banned: false }, 'Cuenta reactivada');
+  else if (a === 'admsg2') { const m2 = prompt(`Mensaje para ${AD.cur.name} (le llega como notificación):`, ''); if (m2) adDo({ message: m2 }, 'Mensaje enviado'); }
+  else if (a === 'adnote') { const n2 = prompt('Nota interna (solo la ven los admins):', ''); if (n2) adDo({ note: n2 }, 'Nota guardada'); }
+  else if (a === 'adout') { if (confirm(`¿Cerrar todas las sesiones de ${AD.cur.name}? Tendrá que volver a entrar.`)) adDo({ logout: true }, 'Sesiones cerradas'); }
+  else if (a === 'adreset') { if (confirm('¿Seguro?')) adDo({ [v]: true }, 'Hecho'); }
+  else if (a === 'adrole2') { if (confirm(v ? `¿Dar permisos de admin a ${AD.cur.name}?` : `¿Quitarle el admin a ${AD.cur.name}?`)) adDo({ role: v }, 'Listo'); }
+  else if (a === 'lmaint') { const on = !b.classList.contains('on'); try { await api.adminLauncher({ maintenance: { on, msg: $('#lm-msg').value } }); toast(on ? 'Mantenimiento activado' : 'Mantenimiento desactivado'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'lmsave') { try { await api.adminLauncher({ maintenance: { on: AD.lc.maintenance.on, msg: $('#lm-msg').value } }); toast('Mensaje guardado'); } catch (err) { toast(err.message); } }
+  else if (a === 'lvsave') { try { await api.adminLauncher({ minVersion: $('#lv-min').value.trim() }); toast('Versión mínima guardada'); } catch (err) { toast(err.message); } }
+  else if (a === 'lunblock') { try { await api.adminLauncher({ unblockMod: v }); toast('Mod desbloqueado'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'lblock') { const reason = prompt(`¿Por qué bloquear «${b.dataset.n}»? (lo verán los jugadores)`, ''); if (reason === null) return; try { await api.adminLauncher({ blockMod: { id: v, name: b.dataset.n, reason } }); toast('Mod bloqueado'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'report') reportUser(v, b.dataset.n);
+  else if (a === 'repsend') { try { await api.report(v, $('#rp-r .on')?.dataset.v || 'otro', $('#rp-d').value); $('#mdl')?.remove(); toast('Reporte enviado. Gracias por avisar 💚'); } catch (err) { toast(err.message); } }
+  else if (a === 'repr') b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
   else if (a === 'annl') { b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }
   else if (a === 'annoff') { try { ANN = await api.announce('', 'info'); annBar(); toast('Anuncio quitado'); loadAdmin(); } catch (err) { toast(err.message); } }
   else if (a === 'dl') toast(DEMO ? 'Modo demo: aquí se descargaría el instalador desde GitHub Releases.' : 'Descargando…');
@@ -1018,6 +1117,12 @@ document.addEventListener('submit', async (e) => {
       await api.saveProfile({ id: PEDIT.id, name: $('#pf-name').value, version: $('#pf-ver').value, loader: $('#pf-ld').value, ram: +$('#pf-ram').value, icon: PEDIT.icon || 'grass', color: PEDIT.color || ACCENTS[0], server: $('#pf-srv').value, notes: $('#pf-notes').value, mods: PEDIT.mods || [], shaders: PEDIT.shaders || [], packs: PEDIT.packs || [] });
       toast(PEDIT.id ? 'Perfil guardado' : 'Perfil creado'); PEDIT = null; loadProfiles();
     } catch (err) { toast(err.message); btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'blkf') {
+    const q = $('#blk-q').value.trim(); if (!q) return; $('#blkres').innerHTML = '<p class="mut">Buscando…</p>';
+    try { const d = await (await fetch('https://api.modrinth.com/v2/search?limit=6&query=' + encodeURIComponent(q))).json(); $('#blkres').innerHTML = d.hits.map((h) => `<div class="urow" style="padding:8px 0">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" width="34" height="34" style="border-radius:8px">` : ''}<div style="flex:1"><b>${esc(h.title)}</b><div class="mut" style="font-size:12px">${esc(h.author)} · ${esc(h.project_type)}</div></div><button class="btn sm ghost" style="color:var(--bad)" data-act="lblock" data-v="${esc(h.project_id)}" data-n="${esc(h.title)}">Bloquear</button></div>`).join('') || '<p class="mut">Sin resultados.</p>'; }
+    catch (_) { $('#blkres').innerHTML = '<div class="err">No se pudo buscar en Modrinth.</div>'; }
     return;
   }
   if (f.id === 'admq') { AD.q = $('#adm-q').value.trim(); AD.page = 0; loadAdmin(); return; }

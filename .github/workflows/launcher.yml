@@ -17,6 +17,7 @@ jobs:
     defaults:
       run:
         working-directory: launcher-app
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,19 +26,11 @@ jobs:
       - run: npm install --no-audit --no-fund
       - name: Pruebas de la lógica de la PC
         run: node test-core.js
-      - name: Compilar el .exe portátil
-        run: npx electron-builder --win portable --publish never
+      # Cada compilación es una versión nueva (0.2.N): los launchers instalados se actualizan solos
+      - name: Número de versión
+        run: npm version --no-git-tag-version "0.2.${{ github.run_number }}"
+      - name: Compilar el instalador y publicarlo en GitHub Releases
+        run: npx electron-builder --win nsis --publish always
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Publicar en GitHub Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: launcher-beta
-          name: VOXEL Launcher (beta)
-          body: |
-            Launcher beta para Windows 10 y 11 (64 bits). Es portátil: descárgalo y ábrelo, no necesita instalación.
-            Windows puede mostrar «Windows protegió tu PC» porque la beta no tiene firma digital: toca «Más información» → «Ejecutar de todas formas».
-            No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.
-          files: launcher-app/dist/VOXEL-Launcher-Beta.exe
-          make_latest: true
-          prerelease: false

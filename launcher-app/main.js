@@ -5,6 +5,8 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const core = require('./core');
+let autoUpdater = null;
+try { ({ autoUpdater } = require('electron-updater')); } catch (_) {}
 
 const ORIGIN = core.ORIGIN;
 const START = ORIGIN + '/beta/?desktop=1';
@@ -57,11 +59,12 @@ function handle(name, fn) {
 handle('vx:system', () => core.system());
 handle('vx:settings', () => { const s = readSettings(); return { closeOnPlay: !!s.closeOnPlay, connect: s.connect !== false, launcherPath: s.launcherPath || '' }; });
 handle('vx:saveSettings', (_e, n) => { const s = readSettings(); for (const k of ['closeOnPlay', 'connect']) if (k in n) s[k] = !!n[k]; if ('launcherPath' in n) s.launcherPath = String(n.launcherPath || '').slice(0, 300); writeSettings(s); return true; });
-handle('vx:installLoader', (_e, prof) => core.installLoader(prof));
+handle('vx:installLoader', (e, prof) => core.installLoader(prof, (msg) => e.sender.send('vx:log', String(msg))));
 handle('vx:downloadFiles', (e, prof, files) => core.downloadFiles(prof, files, (x, name) => e.sender.send('vx:progress', x, name)));
 handle('vx:writeConnect', (_e, prof, token, url) => core.writeConnect(prof, token === 'device' ? getToken() : token, url));
 handle('vx:writeOptions', (_e, prof, o) => core.writeOptions(prof, o));
 handle('vx:writeEasy', (_e, prof, e) => core.writeEasy(prof, e));
+handle('vx:applyModConfigs', (_e, prof, w) => core.applyModConfigs(prof, w));
 handle('vx:writeLauncherProfile', (_e, prof, v) => core.writeLauncherProfile(prof, v));
 handle('vx:connectToken', () => getToken() ? 'device' : '');
 handle('vx:setConnectToken', (_e, t) => { if (typeof t === 'string' && /^[a-f0-9]{64}$/i.test(t)) setToken(t); return true; });
@@ -80,6 +83,21 @@ handle('vx:openLauncher', async () => {
   return { ok: true };
 });
 
-app.whenReady().then(createWindow);
+// ---------- Actualización automática (GitHub Releases) ----------
+let updateReady = '';
+ipcMain.on('vx:versionSync', (e) => { e.returnValue = app.getVersion(); });
+handle('vx:updateState', () => updateReady);
+handle('vx:installUpdate', () => { if (updateReady && autoUpdater) autoUpdater.quitAndInstall(true, true); return !!updateReady; });
+function setupUpdates() {
+  if (!autoUpdater || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (info) => { updateReady = info.version; if (win) win.webContents.send('vx:update', info.version); });
+  autoUpdater.on('error', () => {});
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 5000); setInterval(check, 30 * 60 * 1000);
+}
+
+app.whenReady().then(() => { createWindow(); setupUpdates(); });
 app.on('window-all-closed', () => app.quit());
 

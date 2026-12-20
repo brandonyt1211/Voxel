@@ -53,6 +53,29 @@ srv.listen(0, async () => {
     t('copia de seguridad', fs.existsSync(path.join(tmp, 'mc', 'launcher_profiles.json.voxel-backup')));
     await core.writeEasy(prof, { mods: { journeymap: { values: { show_players: true } } } });
     t('config fácil guardada', JSON.parse(fs.readFileSync(path.join(tmp, 'voxel', 'instances', prof.id, 'config', 'voxel-easy.json'), 'utf8')).mods.journeymap.values.show_players === true);
+    const inst = path.join(tmp, 'voxel', 'instances', prof.id);
+    fs.mkdirSync(path.join(inst, 'saves', 'Mundo1', 'serverconfig'), { recursive: true });
+    fs.writeFileSync(path.join(inst, 'saves', 'Mundo1', 'serverconfig', 'tombstone-server.toml'), '[player_death]\n\t#comentario\n\talways_enchant_grave_key = false\n\tgrave_in_water = true\n');
+    fs.mkdirSync(path.join(inst, 'config'), { recursive: true });
+    fs.writeFileSync(path.join(inst, 'config', 'waystones-common.toml'), '[teleports]\n  enableCosts = true\n[worldGen]\n  spawnInVillages = "REGULAR"\n');
+    const res = await core.applyModConfigs(prof, [
+      { file: 'config/voicechat/voicechat-server.properties', fmt: 'properties', create: true, values: { max_voice_distance: 64, enable_groups: false } },
+      { file: 'config/sodium-options.json', fmt: 'json', create: true, values: { 'quality.weather_quality': 'FAST', 'performance.use_entity_culling': true } },
+      { file: 'tombstone-server.toml', fmt: 'toml', create: false, values: { always_enchant_grave_key: true } },
+      { file: 'waystones-common.toml', fmt: 'toml', create: false, values: { enableCosts: false, spawnInVillages: 'FREQUENT', journeyMap: true } },
+      { file: 'ftbchunks-world.snbt', fmt: 'toml', create: false, values: { x: 1 } },
+      { file: '../../evil.toml', fmt: 'toml', create: true, values: { a: 1 } }
+    ]);
+    const vc = fs.readFileSync(path.join(inst, 'config', 'voicechat', 'voicechat-server.properties'), 'utf8');
+    t('Voice Chat escrito', /max_voice_distance=64/.test(vc) && /enable_groups=false/.test(vc), vc);
+    const so = JSON.parse(fs.readFileSync(path.join(inst, 'config', 'sodium-options.json'), 'utf8'));
+    t('Sodium escrito', so.quality.weather_quality === 'FAST' && so.performance.use_entity_culling === true);
+    const tb = fs.readFileSync(path.join(inst, 'saves', 'Mundo1', 'serverconfig', 'tombstone-server.toml'), 'utf8');
+    t('Tombstone en el mundo, sin romper el archivo', /\talways_enchant_grave_key = true/.test(tb) && /#comentario/.test(tb) && /grave_in_water = true/.test(tb), tb);
+    const ws = fs.readFileSync(path.join(inst, 'config', 'waystones-common.toml'), 'utf8');
+    t('Waystones escrito', /enableCosts = false/.test(ws) && /spawnInVillages = "FREQUENT"/.test(ws) && !/journeyMap/.test(ws), ws);
+    t('pendientes informados', res.pending.includes('ftbchunks-world.snbt') && res.applied.includes('tombstone-server.toml'), JSON.stringify(res));
+    t('no escribe fuera del perfil', !fs.existsSync(path.join(tmp, 'voxel', 'evil.toml')) && !fs.existsSync(path.join(tmp, 'evil.toml')));
     t('RAM detectada', core.system().ramMB > 500);
   } catch (e) { console.log('ERROR', e); bad++; }
   console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
