@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture;
 
 /** Conexión con la API de VOXEL (Cloudflare). Todo es asíncrono para no congelar el juego. */
 public final class Api {
-    public static final String BASE = "https://voxel.brandoncontrerasledezma954.workers.dev/api";
+    public static final String BASE = System.getProperty("voxel.api", "https://voxel.brandoncontrerasledezma954.workers.dev/api");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     public static final class ApiException extends RuntimeException {

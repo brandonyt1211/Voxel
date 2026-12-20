@@ -3,6 +3,7 @@ name: Publicar VOXEL en Cloudflare
 on:
   push:
     branches: [main]
+    paths-ignore: ['launcher-app/**', 'mod/**']
   workflow_dispatch:
 
 concurrency: deploy

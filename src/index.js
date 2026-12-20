@@ -9,10 +9,23 @@ const ONLINE_MS = 150000;           // 2,5 min sin señal = desconectado
 const PBKDF2_ITER = 60000;
 const AVATAR_MAX = 1_500_000;       // bytes (los GIF animados son los más pesados)
 const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
+let ADMINS = [];
+const THEMES = ['', 'medianoche', 'bosque', 'oceano', 'nether', 'end', 'claro'];
+const FOUNDER_UNTIL = Date.UTC(2027, 3, 1);
+const isAdmin = (u) => !!u && (u.role === 'admin' || ADMINS.includes(String(u.name).toLowerCase()));
+function badgesOf(u) {
+  const b = [];
+  if (isAdmin(u)) b.push('admin');
+  if (u.premium) b.push('premium');
+  if (u.created_at < FOUNDER_UNTIL) b.push('fundador');
+  b.push('jugador');
+  return b;
+}
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 
 export default {
   async fetch(req, env, ctx) {
+    ADMINS = String(env.ADMIN_USERS || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
@@ -116,6 +129,7 @@ async function auth(req, env, required = true) {
   if (!row || row.expires_at < now) { if (required) fail(401, 'Tu sesión expiró. Vuelve a entrar.'); return null; }
   const user = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
   if (!user) { if (required) fail(401, 'Inicia sesión.'); return null; }
+  if (user.banned) fail(403, 'Tu cuenta está suspendida' + (user.ban_reason ? ': ' + user.ban_reason : '.'));
   if (now - row.last_used > 3600000) await env.DB.prepare('UPDATE sessions SET last_used = ? WHERE token_hash = ?').bind(now, th).run();
   return { user, tokenHash: th, kind: row.kind, token };
 }
@@ -133,7 +147,8 @@ function pub(u, opts = {}) {
     online: showOnline && online,
     status: showOnline && online && (self || p.playing !== false) ? (u.custom_status || u.status || 'En línea') : '',
     joinable: p.joinable !== false,
-    ...(self ? { email: /@oauth\.voxel$/.test(u.email) ? '' : u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '', hasPassword: !!u.pass_hash, premiumNote: u.premium ? '' : (u.premium_note || '') } : {})
+    badges: badgesOf(u), badge: badgesOf(u).includes(u.badge) ? u.badge : '',
+    ...(self ? { theme: u.theme || '', admin: isAdmin(u), email: /@oauth\.voxel$/.test(u.email) ? '' : u.email, accent: u.accent, privacy: p, mcName: u.mc_name || '', hasPassword: !!u.pass_hash, premiumNote: u.premium ? '' : (u.premium_note || '') } : {})
   };
 }
 async function avatarKinds(env, ids) {
@@ -159,7 +174,11 @@ async function route(req, env, url, ctx) {
     if (url.searchParams.get('link') === '1') { const s = await auth(req, env, false); if (!s) return redirect(url.origin, 'sesion', 'entrar'); linkUser = s.user.id; }
     await limit(env, 'oauth:' + ipOf(req), 30, 3600000);
     const st = await oauthStart(env, prov, url.origin, linkUser);
-    return new Response(null, { status: 302, headers: { Location: st.url, 'Set-Cookie': `vx_oauth=${st.state}; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=600${secure ? '; Secure' : ''}` } });
+    const h = new Headers({ Location: st.url });
+    h.append('Set-Cookie', `vx_oauth=${st.state}; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=600${secure ? '; Secure' : ''}`);
+    // Volver al launcher beta en vez de a la web
+    h.append('Set-Cookie', `vx_next=${url.searchParams.get('next') === 'beta' ? 'beta' : ''}; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=600${secure ? '; Secure' : ''}`);
+    return new Response(null, { status: 302, headers: h });
   }
   const oc = p.match(/^\/api\/auth\/callback\/(microsoft|google|discord)$/);
   if (oc && m === 'GET') return oauthCallback(req, env, url, oc[1], secure);
@@ -208,6 +227,7 @@ async function route(req, env, url, ctx) {
     const h = await hashPassword(pass, u && u.pass_hash ? u.pass_salt : null, u && u.pass_hash ? u.pass_iter : PBKDF2_ITER);
     if (u && !u.pass_hash) fail(401, 'Esta cuenta entra con Microsoft, Google o Discord. Usa ese botón, o crea una contraseña en Seguridad.');
     if (!u || !safeEqual(h.hash, u.pass_hash)) fail(401, 'Correo o contraseña incorrectos.');
+    if (u.banned) fail(403, 'Tu cuenta está suspendida' + (u.ban_reason ? ': ' + u.ban_reason : '.'));
     const token = await createSession(env, u.id, b.device ? 'device' : 'web', str(b.device, 60));
     return json({ user: pub(u, { self: true }), ...(b.device ? { token } : {}) }, 200, b.device ? {} : { 'Set-Cookie': sessionCookie(token, WEB_SESSION_DAYS, secure) });
   }
@@ -272,6 +292,8 @@ async function route(req, env, url, ctx) {
       if (['todos', 'amigos', 'nadie'].includes(P.who)) clean.who = P.who;
       set.push('privacy = ?'); val.push(JSON.stringify(clean));
     }
+    if ('theme' in b) { if (!THEMES.includes(b.theme)) fail(400, 'Tema no válido.'); set.push('theme = ?'); val.push(b.theme); }
+    if ('badge' in b) { if (b.badge && !badgesOf(s.user).includes(b.badge)) fail(400, 'No tienes esa insignia.'); set.push('badge = ?'); val.push(b.badge || ''); }
     if ('mcName' in b) { if (s.user.premium) fail(400, 'Tu nombre de Minecraft ya está verificado con Microsoft.'); const n = str(b.mcName, 16); if (n && !NAME_RE.test(n)) fail(400, 'Nombre de Minecraft no válido.'); set.push('mc_name = ?'); val.push(n || null); }
     if (set.length) await env.DB.prepare(`UPDATE users SET ${set.join(', ')} WHERE id = ?`).bind(...val, s.user.id).run();
     return meResponse(env, s.user.id);
@@ -347,7 +369,8 @@ async function route(req, env, url, ctx) {
     const s = await auth(req, env), b = await body(req);
     await env.DB.prepare('UPDATE users SET last_seen = ?, status = ? WHERE id = ?').bind(Date.now(), str(b.status, 60) || 'En el launcher', s.user.id).run();
     const inv = await pendingInvites(env, s.user.id);
-    return json({ ok: true, invites: inv });
+    const un = await env.DB.prepare('SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read = 0').bind(s.user.id).first();
+    return json({ ok: true, invites: inv, unread: un.c, announcement: await activeAnnouncement(env) });
   }
 
   // Amigos
@@ -389,6 +412,9 @@ async function route(req, env, url, ctx) {
       env.DB.prepare('INSERT OR IGNORE INTO friends (a, b, created_at) VALUES (?,?,?)').bind(me, u.id, Date.now()),
       env.DB.prepare('DELETE FROM hidden WHERE user_id = ? AND other_id = ?').bind(me, u.id)
     ]);
+    if (theirs) await notify(env, u.id, 'amigo', `${s.user.name} aceptó tu solicitud de amistad`, { from: me });
+    else if (!(await env.DB.prepare("SELECT 1 FROM notifications WHERE user_id = ? AND kind = 'solicitud' AND data = ? AND created_at > ?").bind(u.id, JSON.stringify({ from: me }), Date.now() - DAY).first()))
+      await notify(env, u.id, 'solicitud', `${s.user.name} te envió una solicitud de amistad`, { from: me });
     return json({ user: pub(u), friends: !!theirs });
   }
   if (p === '/api/friends/accept' && m === 'POST') {
@@ -396,6 +422,7 @@ async function route(req, env, url, ctx) {
     const req2 = await env.DB.prepare('SELECT 1 FROM friends WHERE a = ? AND b = ?').bind(id, s.user.id).first();
     if (!req2) fail(404, 'Esa solicitud ya no existe.');
     await env.DB.prepare('INSERT OR IGNORE INTO friends (a, b, created_at) VALUES (?,?,?)').bind(s.user.id, id, Date.now()).run();
+    await notify(env, id, 'amigo', `${s.user.name} aceptó tu solicitud de amistad`, { from: s.user.id });
     return json({ ok: true });
   }
   if (p === '/api/friends/remove' && m === 'POST') {
@@ -419,6 +446,7 @@ async function route(req, env, url, ctx) {
     const id = newId();
     await env.DB.prepare('INSERT INTO invites (id, from_id, to_id, address, world, created_at) VALUES (?,?,?,?,?,?)')
       .bind(id, me, to, str(b.address, 120), str(b.world, 60), Date.now()).run();
+    await notify(env, to, 'invitacion', `${s.user.name} te invitó a ${str(b.world, 60) || 'su mundo'}`, { from: me, invite: id });
     return json({ ok: true, id });
   }
   if (p === '/api/invites' && m === 'GET') {
@@ -432,6 +460,117 @@ async function route(req, env, url, ctx) {
     if (!inv) fail(404, 'Esa invitación ya no existe.');
     await env.DB.prepare('UPDATE invites SET status = ? WHERE id = ?').bind(ia[2] === 'accept' ? 'accepted' : 'declined', inv.id).run();
     return json({ ok: true, address: ia[2] === 'accept' ? inv.address : '' });
+  }
+
+  // ---------- Notificaciones ----------
+  if (p === '/api/notifications' && m === 'GET') {
+    const s = await auth(req, env);
+    const rows = await env.DB.prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').bind(s.user.id).all();
+    const items = rows.results.map((n) => ({ id: n.id, kind: n.kind, text: n.text, data: JSON.parse(n.data || '{}'), read: !!n.read, createdAt: n.created_at }));
+    return json({ items, unread: items.filter((n) => !n.read).length, announcement: await activeAnnouncement(env) });
+  }
+  if (p === '/api/notifications/read' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    if (Array.isArray(b.ids) && b.ids.length) {
+      const ids = b.ids.slice(0, 50).map((x) => str(x, 24));
+      await env.DB.prepare(`UPDATE notifications SET read = 1 WHERE user_id = ? AND id IN (${ids.map(() => '?').join(',')})`).bind(s.user.id, ...ids).run();
+    } else await env.DB.prepare('UPDATE notifications SET read = 1 WHERE user_id = ?').bind(s.user.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/notifications/clear' && m === 'POST') {
+    const s = await auth(req, env);
+    await env.DB.prepare('DELETE FROM notifications WHERE user_id = ?').bind(s.user.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/announcement' && m === 'GET') return json({ announcement: await activeAnnouncement(env) });
+
+  // ---------- Perfiles de juego (instalaciones), guardados en la cuenta ----------
+  if (p === '/api/profiles' && m === 'GET') {
+    const s = await auth(req, env);
+    const rows = await env.DB.prepare('SELECT * FROM profiles WHERE user_id = ? ORDER BY last_played DESC, updated_at DESC').bind(s.user.id).all();
+    return json({ profiles: rows.results.map(profileOut) });
+  }
+  if (p === '/api/profiles' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), now = Date.now();
+    const data = cleanProfile(b);
+    let id = str(b.id, 24);
+    if (id) {
+      const ex = await env.DB.prepare('SELECT id FROM profiles WHERE id = ? AND user_id = ?').bind(id, s.user.id).first();
+      if (!ex) fail(404, 'Ese perfil no existe.');
+      await env.DB.prepare('UPDATE profiles SET data = ?, updated_at = ? WHERE id = ?').bind(JSON.stringify(data), now, id).run();
+    } else {
+      const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM profiles WHERE user_id = ?').bind(s.user.id).first();
+      if (c.c >= 20) fail(400, 'Puedes tener hasta 20 perfiles.');
+      id = newId();
+      await env.DB.prepare('INSERT INTO profiles (id, user_id, data, created_at, updated_at) VALUES (?,?,?,?,?)').bind(id, s.user.id, JSON.stringify(data), now, now).run();
+    }
+    return json({ profile: profileOut(await env.DB.prepare('SELECT * FROM profiles WHERE id = ?').bind(id).first()) });
+  }
+  if (p === '/api/profiles/delete' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    await env.DB.prepare('DELETE FROM profiles WHERE id = ? AND user_id = ?').bind(str(b.id, 24), s.user.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/profiles/played' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    await env.DB.prepare('UPDATE profiles SET last_played = ? WHERE id = ? AND user_id = ?').bind(Date.now(), str(b.id, 24), s.user.id).run();
+    return json({ ok: true });
+  }
+
+  // ---------- Administración (solo cuentas admin) ----------
+  if (p.startsWith('/api/admin/')) {
+    const s = await auth(req, env);
+    if (!isAdmin(s.user)) fail(403, 'Solo para administradores.');
+    if (p === '/api/admin/stats' && m === 'GET') {
+      const now = Date.now(), one = (q, ...a) => env.DB.prepare(q).bind(...a).first().then((r) => r.c);
+      const [users, online, premium, week, devices, banned, profiles, invites] = await Promise.all([
+        one('SELECT COUNT(*) AS c FROM users'), one('SELECT COUNT(*) AS c FROM users WHERE last_seen > ?', now - ONLINE_MS),
+        one('SELECT COUNT(*) AS c FROM users WHERE premium = 1'), one('SELECT COUNT(*) AS c FROM users WHERE created_at > ?', now - 7 * DAY),
+        one("SELECT COUNT(*) AS c FROM sessions WHERE kind = 'device' AND expires_at > ?", now), one('SELECT COUNT(*) AS c FROM users WHERE banned = 1'),
+        one('SELECT COUNT(*) AS c FROM profiles'), one('SELECT COUNT(*) AS c FROM invites WHERE created_at > ?', now - DAY)]);
+      const days = await env.DB.prepare('SELECT CAST((created_at / 86400000) AS INTEGER) AS d, COUNT(*) AS c FROM users WHERE created_at > ? GROUP BY d ORDER BY d').bind(now - 14 * DAY).all();
+      return json({ users, online, premium, week, devices, banned, profiles, invites, signups: days.results.map((r) => ({ day: r.d * DAY, count: r.c })) });
+    }
+    if (p === '/api/admin/users' && m === 'GET') {
+      const q = str(url.searchParams.get('q') || '', 60), page = Math.max(0, parseInt(url.searchParams.get('page') || '0', 10) || 0);
+      const filter = url.searchParams.get('f') || '';
+      const where = ['1=1'], args = [];
+      if (q) { where.push('(name LIKE ? OR email LIKE ? OR code LIKE ? OR mc_name LIKE ?)'); const l = `%${q}%`; args.push(l, l, l, l); }
+      if (filter === 'online') { where.push('last_seen > ?'); args.push(Date.now() - ONLINE_MS); }
+      if (filter === 'premium') where.push('premium = 1');
+      if (filter === 'banned') where.push('banned = 1');
+      if (filter === 'admin') where.push("role = 'admin'");
+      const tot = await env.DB.prepare(`SELECT COUNT(*) AS c FROM users WHERE ${where.join(' AND ')}`).bind(...args).first();
+      const rows = await env.DB.prepare(`SELECT * FROM users WHERE ${where.join(' AND ')} ORDER BY created_at DESC LIMIT 20 OFFSET ?`).bind(...args, page * 20).all();
+      return json({ total: tot.c, page, users: rows.results.map((u) => ({ ...pub(u), email: /@oauth\.voxel$/.test(u.email) ? '(servicio externo)' : u.email, mcName: u.mc_name || '', createdAt: u.created_at, lastSeen: u.last_seen, banned: !!u.banned, banReason: u.ban_reason, role: u.role, admin: isAdmin(u) })) });
+    }
+    const au = p.match(/^\/api\/admin\/users\/([a-f0-9]{24})$/);
+    if (au && m === 'POST') {
+      const b = await body(req), id = au[1];
+      if (id === s.user.id && ('banned' in b || 'role' in b)) fail(400, 'No puedes suspenderte ni quitarte el admin a ti mismo.');
+      const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first();
+      if (!u) fail(404, 'Ese usuario no existe.');
+      const st = [];
+      if ('banned' in b) {
+        st.push(env.DB.prepare('UPDATE users SET banned = ?, ban_reason = ? WHERE id = ?').bind(b.banned ? 1 : 0, b.banned ? str(b.reason, 140) : '', id));
+        if (b.banned) st.push(env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(id));
+      }
+      if ('role' in b) st.push(env.DB.prepare('UPDATE users SET role = ? WHERE id = ?').bind(b.role === 'admin' ? 'admin' : '', id));
+      if (b.resetPremium) st.push(env.DB.prepare("UPDATE users SET premium = 0, mc_name = NULL, mc_uuid = NULL WHERE id = ?").bind(id));
+      if (b.resetAvatar) st.push(env.DB.prepare('DELETE FROM avatars WHERE user_id = ?').bind(id), env.DB.prepare('UPDATE users SET avatar_ver = 0 WHERE id = ?').bind(id));
+      if (b.resetProfile) st.push(env.DB.prepare("UPDATE users SET bio = '', custom_status = '' WHERE id = ?").bind(id));
+      if (st.length) await env.DB.batch(st);
+      if (str(b.message, 200)) await notify(env, id, 'admin', 'Mensaje del equipo VOXEL: ' + str(b.message, 200), {});
+      return json({ ok: true });
+    }
+    if (p === '/api/admin/announce' && m === 'POST') {
+      const b = await body(req), text = str(b.text, 240);
+      await env.DB.prepare('UPDATE announcements SET active = 0').run();
+      if (text) await env.DB.prepare('INSERT INTO announcements (id, text, level, active, created_by, created_at) VALUES (?,?,?,?,?,?)')
+        .bind(newId(), text, ['info', 'aviso', 'evento'].includes(b.level) ? b.level : 'info', 1, s.user.id, Date.now()).run();
+      return json({ announcement: await activeAnnouncement(env) });
+    }
+    fail(404, 'No encontrado.');
   }
 
   // Verificar Minecraft premium desde el mod: el juego (con la sesión real del jugador) avisa a Mojang
@@ -461,6 +600,7 @@ async function route(req, env, url, ctx) {
       env.DB.prepare("UPDATE users SET premium = 0, mc_name = NULL, mc_uuid = NULL WHERE mc_uuid = ? AND id != ?").bind(pr.id, s.user.id),
       env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, mc_uuid = ?, premium_note = '' WHERE id = ?").bind(pr.name, pr.id, s.user.id)
     ]);
+    if (!s.user.premium) await notify(env, s.user.id, 'premium', `Minecraft premium verificado: ${pr.name}`, {});
     return meResponse(env, s.user.id);
   }
 
@@ -566,7 +706,12 @@ async function uniqueName(env, base) {
 
 async function oauthCallback(req, env, url, prov, secure) {
   const clear = `vx_oauth=; Path=/api/auth/callback; HttpOnly; SameSite=Lax; Max-Age=0${secure ? '; Secure' : ''}`;
-  const go = (res) => { const h = new Headers(res.headers); h.append('Set-Cookie', clear); return new Response(null, { status: res.status, headers: h }); };
+  const beta = cookieOf(req, 'vx_next') === 'beta';
+  const go = (res) => {
+    const h = new Headers(res.headers); h.append('Set-Cookie', clear);
+    if (beta && h.get('Location')) h.set('Location', h.get('Location').replace(url.origin + '/?', url.origin + '/beta/?'));
+    return new Response(null, { status: res.status, headers: h });
+  };
   let res;
   try { res = await oauthFinish(env, prov, url.origin, url, cookieOf(req, 'vx_oauth')); }
   catch (e) { if (!(e instanceof OAuthError)) console.error(e && e.stack || e); return go(redirect(url.origin, e instanceof OAuthError ? e.code : 'servidor', 'entrar')); }
@@ -612,3 +757,42 @@ async function oauthCallback(req, env, url, prov, secure) {
   const h = new Headers(r.headers); h.append('Set-Cookie', sessionCookie(token, WEB_SESSION_DAYS, secure)); h.append('Set-Cookie', clear);
   return new Response(null, { status: 302, headers: h });
 }
+
+
+// ---------- Notificaciones, anuncios y perfiles ----------
+async function notify(env, userId, kind, text, data) {
+  await env.DB.prepare('INSERT INTO notifications (id, user_id, kind, text, data, created_at) VALUES (?,?,?,?,?,?)')
+    .bind(newId(), userId, kind, text.slice(0, 200), JSON.stringify(data || {}), Date.now()).run();
+  // Se guardan las 100 más nuevas
+  await env.DB.prepare('DELETE FROM notifications WHERE user_id = ? AND id NOT IN (SELECT id FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 100)').bind(userId, userId).run();
+}
+async function activeAnnouncement(env) {
+  const a = await env.DB.prepare('SELECT id, text, level, created_at FROM announcements WHERE active = 1 ORDER BY created_at DESC LIMIT 1').first();
+  return a ? { id: a.id, text: a.text, level: a.level, createdAt: a.created_at } : null;
+}
+const LOADERS = ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'];
+function cleanProfile(b) {
+  const name = str(b.name, 40); if (!name) fail(400, 'Ponle un nombre al perfil.');
+  const version = str(b.version, 20); if (!/^\d+\.\d+(\.\d+)?$/.test(version)) fail(400, 'Versión de Minecraft no válida.');
+  const loader = LOADERS.includes(b.loader) ? b.loader : 'vanilla';
+  const ram = Math.min(32768, Math.max(1024, parseInt(b.ram, 10) || 4096));
+  const list = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => ({ id: str(x && x.id, 80), name: str(x && x.name, 80), source: str(x && x.source, 20), version: str(x && x.version, 40) })).filter((x) => x.id || x.name);
+  return {
+    name, version, loader, ram,
+    icon: str(b.icon, 20) || 'grass', color: /^#[0-9A-Fa-f]{6}$/.test(b.color || '') ? b.color : '#A6F77B',
+    mods: list(b.mods, 300), shaders: list(b.shaders, 30), packs: list(b.packs, 50),
+    jvmArgs: str(b.jvmArgs, 300), resolution: str(b.resolution, 20), server: str(b.server, 120), notes: str(b.notes, 300),
+    options: cleanOptions(b.options)
+  };
+}
+// Ajustes del juego (options.txt de Minecraft)
+function cleanOptions(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const num = (v, a, z, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(z, Math.max(a, Math.round(n))) : d; };
+  return {
+    renderDistance: num(o.renderDistance, 2, 32, 12), fov: num(o.fov, 30, 110, 70), guiScale: num(o.guiScale, 0, 4, 0),
+    maxFps: num(o.maxFps, 30, 260, 120), lang: ['es_es', 'es_mx', 'es_cl', 'en_us', 'pt_br'].includes(o.lang) ? o.lang : 'es_es',
+    vsync: !!o.vsync, graphics: ['fast', 'fancy'].includes(o.graphics) ? o.graphics : 'fancy'
+  };
+}
+function profileOut(r) { return { id: r.id, ...JSON.parse(r.data), createdAt: r.created_at, updatedAt: r.updated_at, lastPlayed: r.last_played }; }

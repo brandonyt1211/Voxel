@@ -1,0 +1,27 @@
+{
+  "name": "voxel-launcher",
+  "productName": "VOXEL Launcher",
+  "version": "0.1.0-beta",
+  "description": "VOXEL Launcher (beta). No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.",
+  "main": "main.js",
+  "author": "Kenji_Nak",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test-core.js",
+    "dist": "electron-builder --win portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.voxel.launcher",
+    "productName": "VOXEL Launcher",
+    "files": ["main.js", "preload.js", "core.js", "offline.html", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": ["portable"], "icon": "build/icon.png", "artifactName": "VOXEL-Launcher-Beta.exe" },
+    "portable": { "artifactName": "VOXEL-Launcher-Beta.exe" }
+  }
+}

@@ -1,0 +1,57 @@
+// Pruebas de core.js con carpetas temporales (no toca un Minecraft real)
+const os = require('os'), path = require('path'), fs = require('fs'), http = require('http'), crypto = require('crypto');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vx-'));
+process.env.VOXEL_MC_DIR = path.join(tmp, 'mc'); process.env.VOXEL_DATA_DIR = path.join(tmp, 'voxel');
+process.env.VOXEL_ALLOW_HTTP = '1';
+const files = { 'sodium-1.0.jar': Buffer.from('PK\x03\x04sodium'), 'fabric-api-1.0.jar': Buffer.from('PK\x03\x04api'), 'old-1.0.jar': Buffer.from('PK\x03\x04old') };
+const srv = http.createServer((q, r) => {
+  if (q.url.startsWith('/downloads/')) { const p = path.join(__dirname, '..', 'public', 'downloads', path.basename(q.url)); if (fs.existsSync(p)) return r.end(fs.readFileSync(p)); }
+  const f = files[path.basename(q.url)]; if (f) { r.end(f); } else { r.statusCode = 404; r.end(); }
+});
+let ok = 0, bad = 0; const t = (n, c, x = '') => { console.log((c ? 'OK   ' : 'FALLA') + ' ' + n + (c ? '' : ' ' + x)); c ? ok++ : bad++; };
+srv.listen(0, async () => {
+  const host = '127.0.0.1:' + srv.address().port; process.env.VOXEL_DL_HOSTS = host;
+  process.env.VOXEL_ORIGIN = 'http://' + host;
+  const core = require('./core');
+  const prof = { id: 'abc123def456abc123def456', name: 'Prueba', version: '1.21.1', loader: 'fabric', ram: 6144 };
+  const F = (n) => ({ kind: 'mod', url: `http://${host}/${n}`, filename: n, sha1: crypto.createHash('sha1').update(files[n]).digest('hex'), size: files[n].length });
+  try {
+    const l = await core.installLoader(prof);
+    t('Fabric instalado', /^fabric-loader-.*-1\.21\.1$/.test(l.versionId) && fs.existsSync(path.join(tmp, 'mc', 'versions', l.versionId, l.versionId + '.json')), JSON.stringify(l));
+    const v = await core.installLoader({ ...prof, loader: 'vanilla' }); t('Vanilla sin cargador', v.versionId === '1.21.1');
+    await core.installLoader({ ...prof, loader: 'forge' }).then(() => t('Forge rechazado en beta', false), () => t('Forge rechazado en beta', true));
+    let calls = 0;
+    await core.downloadFiles(prof, [F('sodium-1.0.jar'), F('old-1.0.jar')], () => calls++);
+    const md = path.join(tmp, 'voxel', 'instances', prof.id, 'mods');
+    t('descarga con progreso', fs.existsSync(path.join(md, 'sodium-1.0.jar')) && calls === 2);
+    fs.writeFileSync(path.join(md, 'mio-personal.jar'), 'PK');
+    await core.downloadFiles(prof, [F('sodium-1.0.jar'), F('fabric-api-1.0.jar')]);
+    t('quita mods que VOXEL ya no usa', !fs.existsSync(path.join(md, 'old-1.0.jar')) && fs.existsSync(path.join(md, 'fabric-api-1.0.jar')));
+    t('no toca mods propios del jugador', fs.existsSync(path.join(md, 'mio-personal.jar')));
+    await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), sha1: 'f'.repeat(40) }]).then(() => t('rechaza archivo dañado', false), () => t('rechaza archivo dañado', true));
+    await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), url: 'https://evil.example/x.jar' }]).then(() => t('rechaza otros sitios', false), (e) => t('rechaza otros sitios', /no permitido/.test(e.message)));
+    await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), filename: '../../hack.jar' }]).then(() => t('rechaza rutas raras', false), () => t('rechaza rutas raras', true));
+    await core.downloadFiles({ ...prof, id: '../x' }, []).then(() => t('rechaza id de perfil raro', false), () => t('rechaza id de perfil raro', true));
+    await core.writeConnect(prof, 'a'.repeat(64), process.env.VOXEL_ORIGIN + '/downloads/voxel-connect-fabric-1.21.1.jar');
+    const cfg = JSON.parse(fs.readFileSync(path.join(tmp, 'voxel', 'instances', prof.id, 'config', 'voxel-connect.json'), 'utf8'));
+    t('VOXEL Connect instalado y vinculado', cfg.token === 'a'.repeat(64) && fs.existsSync(path.join(md, 'voxel-connect-fabric-1.21.1.jar')));
+    await core.downloadFiles(prof, [F('sodium-1.0.jar')]);
+    t('Connect sobrevive a la limpieza', fs.existsSync(path.join(md, 'voxel-connect-fabric-1.21.1.jar')));
+    await core.writeConnect(prof, 'x', 'https://evil.example/downloads/a.jar').then(() => t('Connect solo desde VOXEL', false), () => t('Connect solo desde VOXEL', true));
+    const op = path.join(tmp, 'voxel', 'instances', prof.id, 'options.txt');
+    fs.writeFileSync(op, 'keyBinds:abc\nrenderDistance:4\nsoundCategory_master:0.5\n');
+    await core.writeOptions(prof, { renderDistance: 16, fov: 90, lang: 'es_cl', vsync: true });
+    const o = fs.readFileSync(op, 'utf8');
+    t('options.txt actualizado sin borrar lo demás', /renderDistance:16/.test(o) && /fov:0.50/.test(o) && /lang:es_cl/.test(o) && /keyBinds:abc/.test(o) && /soundCategory_master:0.5/.test(o) && (o.match(/renderDistance/g) || []).length === 1, o);
+    fs.mkdirSync(path.join(tmp, 'mc'), { recursive: true });
+    fs.writeFileSync(path.join(tmp, 'mc', 'launcher_profiles.json'), JSON.stringify({ profiles: { otro: { name: 'Mío', type: 'custom' } }, settings: { x: 1 }, version: 3 }));
+    await core.writeLauncherProfile(prof, l.versionId);
+    const lp = JSON.parse(fs.readFileSync(path.join(tmp, 'mc', 'launcher_profiles.json'), 'utf8'));
+    const p = lp.profiles['voxel-' + prof.id];
+    t('perfil en el launcher oficial', p && p.lastVersionId === l.versionId && p.gameDir.endsWith(prof.id) && /-Xmx6144M/.test(p.javaArgs) && p.name === 'VOXEL · Prueba');
+    t('conserva perfiles y ajustes del jugador', lp.profiles.otro && lp.settings.x === 1);
+    t('copia de seguridad', fs.existsSync(path.join(tmp, 'mc', 'launcher_profiles.json.voxel-backup')));
+    t('RAM detectada', core.system().ramMB > 500);
+  } catch (e) { console.log('ERROR', e); bad++; }
+  console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
+});

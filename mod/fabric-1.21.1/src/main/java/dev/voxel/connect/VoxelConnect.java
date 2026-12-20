@@ -40,19 +40,32 @@ public final class VoxelConnect implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("VOXEL Connect");
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "VOXEL Connect"); t.setDaemon(true); return t; });
     private static final Set<String> seenInvites = new HashSet<>();
+    private static final Set<String> seenNotifs = new HashSet<>();
+    private static volatile int lastUnread = -1;
     private static volatile boolean linking = false, verifying = false, premium = false;
     private static KeyBinding friendsKey;
+    private static boolean devShown = false;
 
     @Override
     public void onInitializeClient() {
         friendsKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.voxelconnect.friends", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_O, "category.voxelconnect"));
-        ClientTickEvents.END_CLIENT_TICK.register(c -> { while (friendsKey.wasPressed()) showFriends(); });
+        ClientTickEvents.END_CLIENT_TICK.register(c -> { while (friendsKey.wasPressed()) openScreen(); });
+        // Solo para pruebas de desarrollo: abre la pantalla de amigos al llegar al menú
+        if (Boolean.getBoolean("voxel.devScreen")) ClientTickEvents.END_CLIENT_TICK.register(c -> { if (c.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen && !devShown) { devShown = true; openScreen(); } });
 
         ClientCommandRegistrationCallback.EVENT.register((d, reg) -> d.register(literal("voxel")
                 .executes(c -> { help(); return 1; })
                 .then(literal("vincular").executes(c -> { link(); return 1; }))
                 .then(literal("desvincular").executes(c -> { unlink(); return 1; }))
                 .then(literal("amigos").executes(c -> { showFriends(); return 1; }))
+                .then(literal("menu").executes(c -> { MinecraftClient.getInstance().send(VoxelConnect::openScreen); return 1; }))
+                .then(literal("agregar").then(argument("codigo", StringArgumentType.greedyString()).executes(c -> { addFriend(StringArgumentType.getString(c, "codigo")); return 1; })))
+                .then(literal("aceptar").then(argument("nombre", StringArgumentType.word()).executes(c -> { respondFriend(StringArgumentType.getString(c, "nombre"), true); return 1; })))
+                .then(literal("rechazar-solicitud").then(argument("nombre", StringArgumentType.word()).executes(c -> { respondFriend(StringArgumentType.getString(c, "nombre"), false); return 1; })))
+                .then(literal("solicitudes").executes(c -> { showRequests(); return 1; }))
+                .then(literal("notificaciones").executes(c -> { showNotifications(true); return 1; }))
+                .then(literal("ajustes").executes(c -> { showSettings(); return 1; }))
+                .then(literal("ajuste").then(argument("clave", StringArgumentType.word()).then(argument("valor", StringArgumentType.word()).executes(c -> { setOption(StringArgumentType.getString(c, "clave"), StringArgumentType.getString(c, "valor")); return 1; }))))
                 .then(literal("premium").executes(c -> { verifyPremium(true); return 1; }))
                 .then(literal("invitar").then(argument("amigo", StringArgumentType.word()).executes(c -> { invite(StringArgumentType.getString(c, "amigo")); return 1; })))
                 .then(literal("unirme").then(argument("id", StringArgumentType.word()).executes(c -> { answer(StringArgumentType.getString(c, "id"), true); return 1; })))
@@ -79,7 +92,7 @@ public final class VoxelConnect implements ClientModInitializer {
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal(hover))));
     }
-    private static boolean needLink() {
+    static boolean needLink() {
         if (Config.get().linked()) return false;
         say(Text.literal("Primero vincula tu cuenta: ").append(button("Vincular", "/voxel vincular", Formatting.AQUA, "Vincular con tu cuenta VOXEL")));
         return true;
@@ -87,10 +100,13 @@ public final class VoxelConnect implements ClientModInitializer {
 
     private static void help() {
         say(Text.literal("Comandos: ").formatted(Formatting.WHITE)
-                .append(button("amigos", "/voxel amigos", Formatting.AQUA, "Ver tus amigos (tecla O)")).append(" ")
+                .append(button("amigos", "/voxel menu", Formatting.AQUA, "Abrir la pantalla de amigos (tecla O)")).append(" ")
+                .append(button("solicitudes", "/voxel solicitudes", Formatting.AQUA, "Solicitudes de amistad")).append(" ")
+                .append(button("notificaciones", "/voxel notificaciones", Formatting.AQUA, "Tus notificaciones")).append(" ")
+                .append(button("ajustes", "/voxel ajustes", Formatting.AQUA, "Ajustes de VOXEL Connect")).append(" ")
                 .append(button("premium", "/voxel premium", Formatting.AQUA, "Verificar tu Minecraft premium")).append(" ")
                 .append(Config.get().linked() ? button("desvincular", "/voxel desvincular", Formatting.GRAY, "Desvincular esta PC") : button("vincular", "/voxel vincular", Formatting.AQUA, "Vincular con tu cuenta VOXEL"))
-                .append(Text.literal("  ·  /voxel invitar <amigo>").formatted(Formatting.GRAY)));
+                .append(Text.literal("  ·  /voxel invitar <amigo>  ·  /voxel agregar <código>").formatted(Formatting.GRAY)));
     }
 
     // ---------- Vincular ----------
@@ -136,7 +152,7 @@ public final class VoxelConnect implements ClientModInitializer {
     }
 
     // ---------- Premium (sistema de sesiones de Mojang) ----------
-    private static void verifyPremium(boolean loud) {
+    static void verifyPremium(boolean loud) {
         if (!Config.get().linked()) { if (loud) needLink(); return; }
         if (verifying) return;
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -175,6 +191,16 @@ public final class VoxelConnect implements ClientModInitializer {
         if (!Config.get().linked()) return;
         JsonObject b = new JsonObject(); b.addProperty("status", Config.get().showStatus ? status() : "En Minecraft");
         Api.post("/presence", b).thenAccept(r -> {
+            int unread = r.has("unread") ? r.get("unread").getAsInt() : 0;
+            if (unread > lastUnread) showNotifications(false);
+            lastUnread = unread;
+            if (r.has("announcement") && r.get("announcement").isJsonObject()) {
+                JsonObject a = r.getAsJsonObject("announcement"); String aid = a.get("id").getAsString();
+                if (!aid.equals(Config.get().seenAnnouncement) && MinecraftClient.getInstance().player != null) {
+                    Config.get().seenAnnouncement = aid; Config.save();
+                    say(Text.literal("📢 " + a.get("text").getAsString()).formatted(Formatting.GOLD));
+                }
+            }
             if (!r.has("invites") || !Config.get().notifyInvites) return;
             for (JsonElement e : r.getAsJsonArray("invites")) {
                 JsonObject inv = e.getAsJsonObject();
@@ -212,6 +238,101 @@ public final class VoxelConnect implements ClientModInitializer {
         });
     }
 
+    // ---------- Pantalla, solicitudes, notificaciones y ajustes ----------
+    static void openScreen() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (!Config.get().linked()) { needLink(); return; }
+        mc.setScreen(new FriendsScreen(mc.currentScreen));
+    }
+    static String inviteAddress() { return currentAddress(); }
+    static void addFriend(String q) {
+        if (needLink()) return;
+        JsonObject b = new JsonObject(); b.addProperty("q", q.trim());
+        Api.post("/friends/add", b).thenAccept(r -> {
+            String n = r.getAsJsonObject("user").get("name").getAsString();
+            boolean both = r.has("friends") && r.get("friends").getAsBoolean();
+            say(Text.literal(both ? "¡Ahora eres amigo de " : "Solicitud enviada a ").formatted(Formatting.WHITE).append(Text.literal(n).formatted(Formatting.AQUA)).append(both ? "!" : "."));
+            FriendsScreen.refreshIfOpen();
+        }).exceptionally(t -> { say(Api.message(t)); return null; });
+    }
+    static void respondFriend(String nameOrId, boolean accept) {
+        if (needLink()) return;
+        Api.get("/friends").thenCompose(r -> {
+            for (JsonElement e : r.getAsJsonArray("incoming")) {
+                JsonObject f = e.getAsJsonObject();
+                if (f.get("name").getAsString().equalsIgnoreCase(nameOrId) || f.get("id").getAsString().equals(nameOrId)) {
+                    JsonObject b = new JsonObject(); b.addProperty("id", f.get("id").getAsString());
+                    return Api.post(accept ? "/friends/accept" : "/friends/remove", b).thenApply(x -> f.get("name").getAsString());
+                }
+            }
+            throw new Api.ApiException(404, "No tienes una solicitud de " + nameOrId + ".");
+        }).thenAccept(n -> { say(accept ? "Ahora eres amigo de " + n + "." : "Solicitud de " + n + " rechazada."); FriendsScreen.refreshIfOpen(); })
+          .exceptionally(t -> { say(Api.message(t)); return null; });
+    }
+    private static void showRequests() {
+        if (needLink()) return;
+        Api.get("/friends").thenAccept(r -> {
+            JsonArray inc = r.getAsJsonArray("incoming");
+            if (inc.isEmpty()) { say("No tienes solicitudes pendientes."); return; }
+            MutableText out = Text.literal("Solicitudes (" + inc.size() + ")").formatted(Formatting.WHITE, Formatting.BOLD);
+            for (JsonElement e : inc) {
+                String n = e.getAsJsonObject().get("name").getAsString();
+                out.append(Text.literal("\n " + n + "  ").styled(s -> s.withBold(false).withColor(Formatting.AQUA)))
+                   .append(button("Aceptar", "/voxel aceptar " + n, Formatting.GREEN, "Aceptar a " + n)).append(" ")
+                   .append(button("Rechazar", "/voxel rechazar-solicitud " + n, Formatting.RED, "Rechazar a " + n));
+            }
+            say(out);
+        }).exceptionally(t -> { say(Api.message(t)); return null; });
+    }
+    private static void showNotifications(boolean all) {
+        if (!Config.get().linked()) { if (all) needLink(); return; }
+        Api.get("/notifications").thenAccept(r -> {
+            JsonArray items = r.getAsJsonArray("items");
+            boolean firstRun = seenNotifs.isEmpty() && !all;
+            int shown = 0;
+            MutableText out = Text.literal("Notificaciones").formatted(Formatting.WHITE, Formatting.BOLD);
+            for (JsonElement e : items) {
+                JsonObject n = e.getAsJsonObject();
+                String id = n.get("id").getAsString(), kind = n.get("kind").getAsString(), text = n.get("text").getAsString();
+                boolean fresh = seenNotifs.add(id) && !n.get("read").getAsBoolean();
+                if (all ? shown >= 8 : (!fresh || firstRun)) continue;
+                shown++;
+                MutableText line = Text.literal("\n " + icon(kind) + " " + text + " ").styled(s -> s.withBold(false).withColor(Formatting.WHITE));
+                if ("solicitud".equals(kind) && n.has("data") && n.getAsJsonObject("data").has("from"))
+                    line.append(button("Aceptar", "/voxel aceptar " + n.getAsJsonObject("data").get("from").getAsString(), Formatting.GREEN, "Aceptar la solicitud"));
+                out.append(line);
+                if (!all && !"invitacion".equals(kind)) toast("VOXEL", text);
+            }
+            if (all && shown == 0) out.append(Text.literal("\n Nada nuevo por ahora.").styled(s -> s.withBold(false).withColor(Formatting.GRAY)));
+            if (shown > 0 || all) {
+                // las invitaciones ya se muestran con sus botones; aquí solo el resto
+                if (all || shown > 0) say(out);
+                Api.post("/notifications/read", null);
+            }
+        }).exceptionally(t -> { if (all) say(Api.message(t)); return null; });
+    }
+    private static String icon(String kind) {
+        return switch (kind) { case "solicitud" -> "👋"; case "amigo" -> "🤝"; case "invitacion" -> "🎮"; case "premium" -> "✓"; case "admin" -> "📢"; default -> "•"; };
+    }
+    private static void showSettings() {
+        Config c = Config.get();
+        say(Text.literal("Ajustes de VOXEL Connect").formatted(Formatting.WHITE, Formatting.BOLD)
+                .append(opt("Avisos de invitaciones y notificaciones", "avisos", c.notifyInvites))
+                .append(opt("Mostrar dónde estoy jugando", "estado", c.showStatus))
+                .append(Text.literal("\n Cuenta: " + (c.linked() ? (c.name.isEmpty() ? "vinculada" : c.name) : "sin vincular") + (premium ? " · ✓ Premium" : "")).styled(s -> s.withBold(false).withColor(Formatting.GRAY))));
+    }
+    private static MutableText opt(String label, String key, boolean on) {
+        return Text.literal("\n " + label + ": ").styled(s -> s.withBold(false).withColor(Formatting.WHITE))
+                .append(button(on ? "Sí" : "No", "/voxel ajuste " + key + " " + (on ? "no" : "si"), on ? Formatting.GREEN : Formatting.RED, "Cambiar"));
+    }
+    private static void setOption(String key, String val) {
+        boolean on = val.equalsIgnoreCase("si") || val.equalsIgnoreCase("sí") || val.equalsIgnoreCase("on");
+        Config c = Config.get();
+        if (key.equals("avisos")) c.notifyInvites = on; else if (key.equals("estado")) c.showStatus = on; else { say("Ese ajuste no existe."); return; }
+        Config.save(); showSettings(); heartbeat();
+    }
+    static boolean isPremium() { return premium; }
+
     // ---------- Amigos ----------
     private static void showFriends() {
         if (needLink()) return;
@@ -242,7 +363,7 @@ public final class VoxelConnect implements ClientModInitializer {
         ServerInfo si = mc.getCurrentServerEntry();
         return si != null && si.address != null && !si.address.isBlank() ? si.address : null;
     }
-    private static void invite(String name) {
+    static void invite(String name) {
         if (needLink()) return;
         String addr = currentAddress();
         if (addr == null) {

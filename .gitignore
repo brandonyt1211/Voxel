@@ -4,3 +4,5 @@ node_modules/
 mod/**/build/
 mod/**/.gradle/
 mod/**/run/
+launcher-app/node_modules/
+launcher-app/dist/

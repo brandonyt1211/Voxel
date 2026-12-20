@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VOXEL Launcher · Beta</title>
+<meta name="theme-color" content="#0B0E0D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B0E0D;--p1:#121715;--p2:#181F1C;--ln:#24302A;--ink:#E9F0EB;--mut:#97A69D;--acc:#8CFF6E;--acc2:#FFB547;--blue:#6EC8FF;--bad:#FF8A80;--vio:#C9A7FF}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#050706;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mut{color:var(--mut)}.mono{font-family:'JetBrains Mono',monospace}
+h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+/* ventana tipo escritorio */
+.desk{min-height:100%;display:grid;place-items:center;padding:18px;background:radial-gradient(1000px 600px at 70% 10%,rgba(140,255,110,.08),transparent 60%),radial-gradient(800px 600px at 10% 90%,rgba(110,200,255,.06),transparent 60%),#050706}
+.win{width:min(1240px,100%);height:min(780px,calc(100vh - 36px));display:flex;flex-direction:column;background:var(--bg);border:1px solid #1E2823;border-radius:14px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02)}
+body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-radius:0;border:0}
+.tb{height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 14px;border-bottom:1px solid var(--ln);background:#0A0D0C;-webkit-app-region:drag;user-select:none}
+.tb .lg{width:15px;height:15px;border-radius:4px;background:var(--acc);transform:rotate(45deg)}
+.tb b,.tb .beta,.tb .sim{white-space:nowrap}.tb b{font:700 13px 'Space Grotesk',system-ui,sans-serif}.tb .beta{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2A2214;color:var(--acc2)}
+.tb .sim{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#14222B;color:var(--blue)}
+.tb .sp{flex:1}
+.tb .wc{display:flex;height:100%;-webkit-app-region:no-drag}
+.tb .wc button{width:46px;height:100%;border:0;background:none;color:var(--mut);display:grid;place-items:center}
+.tb .wc button:hover{background:#1A211E;color:var(--ink)}.tb .wc button.x:hover{background:#C42B1C;color:#fff}
+.tb .wc svg{width:12px;height:12px}
+.body{flex:1;display:flex;min-height:0}
+.side{width:212px;flex:none;border-right:1px solid var(--ln);background:#0D110F;display:flex;flex-direction:column;padding:14px 10px;gap:4px}
+.side .nv{height:42px;border:0;border-radius:11px;background:none;color:var(--mut);display:flex;align-items:center;gap:11px;padding:0 12px;font-weight:600;text-align:left;position:relative;transition:background .15s,color .15s}
+.side .nv:hover{background:#151B18;color:var(--ink)}.side .nv.on{background:var(--p2);color:var(--acc)}
+.side .nv svg{width:19px;height:19px;flex:none}
+.side .nv .cnt{margin-left:auto;min-width:20px;height:20px;border-radius:99px;background:var(--bad);color:#1a0b0a;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.side .gr{flex:1}
+.me{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:var(--p1);border:1px solid var(--ln)}
+.me b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.me small{color:var(--mut);font-size:12px}
+.av{flex:none;display:grid;place-items:center;font:700 15px 'Space Grotesk',system-ui,sans-serif;color:#0B0E0D;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}.av.px img{image-rendering:pixelated}
+main{flex:1;overflow:auto;position:relative;scroll-behavior:smooth}
+.pg{padding:26px 28px 120px;max-width:1040px;margin:0 auto;animation:fin .35s cubic-bezier(.2,.9,.3,1)}
+@keyframes fin{from{opacity:0;transform:translateY(8px)}}
+.h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+.h h1{font-size:28px}.h p{margin:4px 0 0}
+.card{background:var(--p1);border:1px solid var(--ln);border-radius:18px;padding:20px}
+.card h2{font-size:18px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#0B0E0D;font-weight:700;white-space:nowrap;transition:transform .15s,filter .2s,opacity .2s;text-decoration:none}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:default}
+.btn.gh{background:var(--p2);color:var(--ink);border:1px solid var(--ln)}.btn.sm{height:34px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn.bad{background:#2B1716;color:var(--bad);border:1px solid #4A2422}
+.btn svg{width:17px;height:17px}
+.in,.sel,.tx{width:100%;height:44px;border-radius:12px;border:1px solid var(--ln);background:#0E1210;padding:0 14px;transition:border-color .2s}
+.tx{height:auto;min-height:80px;padding:12px 14px;resize:vertical}
+.in:focus,.sel:focus,.tx:focus{border-color:var(--acc);outline:0}
+label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:7px;background:#1B2420;color:var(--acc)}
+.tag.w{background:#2A2214;color:var(--acc2)}.tag.b{background:#14222B;color:var(--blue)}.tag.r{background:#2B1716;color:var(--bad)}.tag.g{background:#1A1F1D;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--ln);background:#0F1311;font-weight:600;font-size:13px;transition:all .15s;white-space:nowrap}
+.chips button.on{background:var(--acc);color:#0B0E0D;border-color:var(--acc)}
+.chips.scr button{flex:none}.chips.scr{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.chips.scr::-webkit-scrollbar{display:none}
+/* inicio */
+.hero{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--ln);padding:28px;min-height:280px;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(180deg,transparent 30%,rgba(11,14,13,.92)),var(--hbg,linear-gradient(135deg,#16341A,#0E1A12))}
+.hero .cubes{position:absolute;inset:0;pointer-events:none}
+.hero .cubes i{position:absolute;border-radius:9px;background:var(--acc);opacity:.18;animation:fl linear infinite;will-change:transform}
+@keyframes fl{0%{transform:translateY(20px) rotate(0)}50%{transform:translateY(-14px) rotate(25deg)}100%{transform:translateY(20px) rotate(0)}}
+.hero h1{font-size:38px;line-height:1.05;position:relative}.hero p{position:relative;margin:8px 0 0;color:#C9D3CE}
+.play{position:relative;display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap}
+.pbtn{height:64px;padding:0 34px;border-radius:18px;border:0;background:var(--acc);color:#0B0E0D;font:700 22px 'Space Grotesk',system-ui,sans-serif;letter-spacing:.04em;display:inline-flex;align-items:center;gap:12px;box-shadow:0 10px 40px rgba(140,255,110,.35);transition:transform .15s,box-shadow .25s;position:relative;overflow:hidden}
+.pbtn:hover{transform:translateY(-2px);box-shadow:0 14px 50px rgba(140,255,110,.5)}.pbtn:active{transform:scale(.97)}
+.pbtn::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+.pbtn svg{width:24px;height:24px}.pbtn:disabled{opacity:.6;cursor:default;box-shadow:none}.pbtn:disabled::after{display:none}
+.psel{display:flex;align-items:center;gap:10px;height:64px;padding:0 16px;border-radius:18px;border:1px solid rgba(255,255,255,.12);background:rgba(10,13,12,.7);backdrop-filter:blur(8px);color:var(--ink);text-align:left;max-width:320px}
+.psel .pi{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px;flex:none}
+.psel b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.psel small{color:var(--mut);font-size:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.kpi b{display:block;font:700 26px 'Space Grotesk',system-ui,sans-serif}.kpi small{color:var(--mut)}
+.fr{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid var(--ln)}.fr:first-of-type{border-top:0}
+.fr .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.news{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--ln)}.news:first-of-type{border-top:0}
+.news .ni{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:18px}
+.ann{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:14px;margin-bottom:14px;font-weight:600;background:linear-gradient(90deg,#221A33,#14222B);border:1px solid #2D2A44}
+/* tareas */
+.task{position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--ln);background:rgba(13,17,15,.96);backdrop-filter:blur(10px);padding:14px 22px;display:none;z-index:20}
+.task.on{display:block;animation:up .3s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.task .bar{height:8px;border-radius:99px;background:#1A211E;overflow:hidden;margin-top:9px}
+.task .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),#C8FFB4);border-radius:99px;transition:width .3s}
+.steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.steps span{font-size:11px;font-weight:600;padding:3px 8px;border-radius:99px;background:#1A211E;color:var(--mut);transition:all .2s}
+.steps span.done{background:#1B2420;color:var(--acc)}.steps span.now{background:var(--acc);color:#0B0E0D}.steps span.err{background:#2B1716;color:var(--bad)}
+/* perfiles */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.prof{border:1px solid var(--ln);border-radius:18px;padding:16px;background:var(--p1);display:flex;flex-direction:column;gap:10px;transition:transform .2s,border-color .2s;position:relative}
+.prof:hover{transform:translateY(-3px);border-color:#3A4A40}.prof.sel{border-color:var(--acc);box-shadow:0 0 0 3px rgba(140,255,110,.12)}
+.prof .pi{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:25px;flex:none}
+.prof .act{display:flex;gap:6px;margin-top:auto;flex-wrap:wrap}
+.newp{border:2px dashed var(--ln);border-radius:18px;display:grid;place-items:center;min-height:180px;color:var(--mut);background:none;font-weight:600;transition:all .2s}
+.newp:hover{border-color:var(--acc);color:var(--acc)}
+.rng{width:100%;accent-color:var(--acc)}
+.ramhint{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:4px}
+.mlist{display:flex;flex-direction:column;gap:2px;margin-top:8px;max-height:320px;overflow:auto}
+.mi{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px}.mi:hover{background:#151B18}
+.mi img,.mi .ph{width:34px;height:34px;border-radius:8px;flex:none;background:#1A211E;object-fit:cover}
+.mi b{font-size:14px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mi small{font-size:12px;color:var(--mut)}
+.xbtn{width:30px;height:30px;border-radius:8px;border:0;background:none;color:var(--mut);font-size:18px;flex:none}.xbtn:hover{background:#2B1716;color:var(--bad)}
+/* explorar */
+.sbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sbar .in{flex:1 1 240px;padding-left:40px;background:#0E1210 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2397A69D' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") no-repeat 13px center/18px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:14px}
+.mod{display:flex;gap:13px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);transition:border-color .2s,transform .2s;animation:fin .3s both}
+.mod:hover{border-color:#3A4A40;transform:translateY(-2px)}
+.mod img,.mod .ph{width:56px;height:56px;border-radius:13px;flex:none;object-fit:cover;background:#1A211E}
+.mod h3{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mod p{margin:3px 0 8px;font-size:13px;color:#B9C5BE;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mod .ft{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pager{display:flex;justify-content:center;gap:6px;margin-top:20px;flex-wrap:wrap}
+.pager button{min-width:38px;height:38px;border-radius:10px;border:1px solid var(--ln);background:var(--p1);font-weight:700}
+.pager button.on{background:var(--acc);color:#0B0E0D;border-color:var(--acc)}.pager button:disabled{opacity:.35}
+.skel{height:86px;border-radius:16px;background:linear-gradient(90deg,#121715,#1A211E,#121715);background-size:200% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{to{background-position:-200% 0}}
+/* hoja lateral */
+.shade{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;animation:fo .2s}
+@keyframes fo{from{opacity:0}}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--p1);border-left:1px solid var(--ln);z-index:41;overflow:auto;padding:22px;animation:sl .3s cubic-bezier(.2,1,.3,1)}
+@keyframes sl{from{transform:translateX(100%)}}
+.sheet .top{display:flex;gap:14px;align-items:center}
+.sheet .top img,.sheet .top .ph{width:72px;height:72px;border-radius:16px;background:#1A211E;flex:none}
+.close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:10px;border:0;background:var(--p2);font-size:20px;color:var(--mut)}
+.warn{padding:12px 14px;border-radius:12px;font-size:14px;margin-top:12px;display:flex;gap:10px}
+.warn.ok{background:#14221A;color:#BFF5AA;border:1px solid #23402C}.warn.bad{background:#2B1716;color:#FFC3BD;border:1px solid #4A2422}.warn.inf{background:#14222B;color:#BFE3FA;border:1px solid #23485A}.warn.am{background:#2A2214;color:#FFDDA3;border:1px solid #4A3A1E}
+.gal{display:flex;gap:8px;overflow-x:auto;margin-top:12px}.gal img{height:120px;border-radius:10px;flex:none}
+/* ajustes */
+.opt{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--ln)}.opt:first-of-type{border-top:0}
+.opt small{display:block;color:var(--mut);font-size:13px}
+.swt{width:46px;height:28px;border-radius:99px;border:0;background:#2A332E;position:relative;flex:none;transition:background .2s}
+.swt::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#E9F0EB;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.swt.on{background:var(--acc)}.swt.on::after{transform:translateX(18px);background:#0B0E0D}
+/* simulación del launcher oficial */
+.ml{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(0,0,0,.7);animation:fo .25s;padding:16px}
+.mlw{width:min(760px,100%);border-radius:10px;overflow:hidden;background:#262626;box-shadow:0 30px 100px rgba(0,0,0,.7);animation:npop .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes npop{from{opacity:0;transform:scale(.94)}}
+.mlw .t{height:32px;background:#1d1d1d;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#bbb;gap:8px}
+.mlw .im{height:200px;background:linear-gradient(180deg,#6EB4F0,#9ED2F5 55%,#5B8C3A 55%,#4C7A2E 70%,#6B4A2E 70%);position:relative}
+.mlw .im::after{content:"MINECRAFT: JAVA EDITION";position:absolute;left:0;right:0;top:40%;text-align:center;font:700 26px 'Space Grotesk',system-ui,sans-serif;color:#fff;text-shadow:3px 3px 0 #333;letter-spacing:.06em}
+.mlw .bt{display:flex;align-items:center;gap:14px;padding:16px;background:#313131;flex-wrap:wrap}
+.mlw .bt .pf{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#262626;border:1px solid #444;border-radius:6px;color:#fff;font-size:14px}
+.mlw .bt .go{margin-left:auto;height:52px;padding:0 46px;border:0;border-radius:6px;background:#3C8527;color:#fff;font:700 20px system-ui;box-shadow:inset 0 -4px 0 #2A641C}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1B2420;border:1px solid #2F4A38;padding:12px 18px;border-radius:14px;z-index:80;font-weight:600;font-size:14px;animation:tin .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:92vw;text-align:center}
+@keyframes tin{from{opacity:0;transform:translate(-50%,16px)}}
+.login{max-width:420px;margin:0 auto;padding:40px 22px}
+.login .lg{width:52px;height:52px;border-radius:14px;background:var(--acc);transform:rotate(45deg);margin:10px auto 28px;animation:spin 6s ease-in-out infinite}
+@keyframes spin{50%{transform:rotate(225deg)}}
+.oa{display:grid;gap:8px;margin-top:14px}
+.oa button{height:46px;border-radius:12px;border:1px solid var(--ln);background:var(--p2);font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}
+.oa button i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;color:#0B0E0D}
+.err{background:#2B1716;color:#FFC3BD;border:1px solid #4A2422;padding:10px 12px;border-radius:12px;margin-top:12px;font-size:14px}
+.empty{text-align:center;padding:40px 10px;color:var(--mut)}.empty div{font-size:44px;margin-bottom:6px}
+/* móvil: la «ventana» se adapta y la barra lateral pasa abajo */
+@media(max-width:760px){
+  .desk{padding:0}.win{height:100vh;height:100dvh;border-radius:0;border:0}
+  .side{position:fixed;left:0;right:0;bottom:0;width:auto;flex-direction:row;border-right:0;border-top:1px solid var(--ln);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:30;gap:2px;background:rgba(13,17,15,.97)}
+  .side .nv{flex:1;flex-direction:column;height:54px;gap:2px;font-size:10.5px;padding:0 2px;justify-content:center}
+  .side .nv .cnt{position:absolute;top:2px;right:calc(50% - 22px);margin:0;min-width:17px;height:17px;font-size:10px}
+  .side .gr,.side .me{display:none}
+  .pg{padding:18px 16px 150px}.task{bottom:66px;padding:12px 16px}
+  .hero{padding:20px;min-height:250px}.hero h1{font-size:28px}
+  .pbtn{height:58px;padding:0 26px;font-size:19px;flex:1 1 auto;justify-content:center}.psel{flex:1 1 100%;max-width:none}
+  .g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
+  .tb .wc button{width:38px}.tb .hidem{display:none}.tb .sim{font-size:9px}.fr{flex-wrap:wrap}
+  .mgrid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="desk"><div class="win" id="win">
+  <div class="tb"><span class="lg" aria-hidden="true"></span><b>VOXEL Launcher</b><span class="beta">BETA</span><span class="sim" id="simTag" title="En el celular se simulan las partes que ocurren en tu PC">SIMULACIÓN DE PC</span><span class="sp"></span>
+    <span class="mut hidem" id="tbInfo" style="font-size:12px;margin-right:8px"></span>
+    <div class="wc"><button data-act="wmin" aria-label="Minimizar"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button><button data-act="wmax" aria-label="Maximizar"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="x" data-act="wclose" aria-label="Cerrar"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
+  </div>
+  <div class="body">
+    <nav class="side" id="side" aria-label="Secciones"></nav>
+    <main id="main"><div id="view"></div>
+      <div class="task" id="task" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+</div></div>
+<div id="toasts"></div>
+
+<script>
+'use strict';
+// =====================================================================
+// VOXEL Launcher (beta). La misma interfaz corre:
+//  · en la web (/beta): las partes de PC se SIMULAN (no se descarga nada)
+//  · dentro del launcher para Windows: window.voxelDesktop hace todo de verdad
+// =====================================================================
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fmtN = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' mil' : String(n);
+const fmtB = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+function toast(m, ms = 3000) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; $('#toasts').replaceChildren(t); clearTimeout(toast.k); toast.k = setTimeout(() => t.remove(), ms); }
+const store = { get(k, d) { try { const v = localStorage.getItem('vxl_' + k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem('vxl_' + k, JSON.stringify(v)); } catch (_) {} } };
+
+const IC = {
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', friends: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', plus: '<path d="M12 5v14M5 12h14"/>', folder: '<path d="M3 6h6l2 2h10v11H3z"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const PICONS = { grass: '🌱', sword: '⚔️', pick: '⛏️', castle: '🏰', dragon: '🐉', rocket: '🚀', potion: '🧪', heart: '❤️' };
+const ACC = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
+const MCV = ['1.21.4', '1.21.1', '1.20.6', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2'];
+const LDN = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
+const READY_LOADERS = ['vanilla', 'fabric', 'quilt']; // los que la beta ya instala sola
+const THEMES = { '': ['#0B0E0D', '#121715', '#181F1C', '#24302A'], medianoche: ['#090B14', '#10131F', '#161A2A', '#232A40'], bosque: ['#0A110C', '#101A13', '#16241A', '#22362A'], oceano: ['#081014', '#0E1820', '#14222C', '#1F3442'], nether: ['#120A0A', '#1C1010', '#261616', '#3A2222'], end: ['#0E0A14', '#17101F', '#1F162B', '#322444'] };
+
+// ---------------- API de VOXEL (misma web) ----------------
+const API = '/api';
+async function call(path, body) {
+  const r = await fetch(API + path, { method: body ? 'POST' : 'GET', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || 'Algo salió mal'); e.status = r.status; throw e; }
+  return d;
+}
+
+// ---------------- Modrinth (búsqueda real de mods) ----------------
+const MR = 'https://api.modrinth.com/v2';
+const mrCache = new Map();
+async function mr(path) {
+  if (mrCache.has(path)) return mrCache.get(path);
+  const p = fetch(MR + path).then((r) => { if (r.status === 429) throw new Error('Modrinth está ocupado, espera unos segundos.'); if (!r.ok) throw new Error('No se pudo leer Modrinth (' + r.status + ')'); return r.json(); });
+  mrCache.set(path, p); p.catch(() => mrCache.delete(path));
+  return p;
+}
+const loaderFacet = (prof, type) => type === 'shader' ? (prof.loader === 'fabric' || prof.loader === 'quilt' || prof.loader === 'neoforge' ? 'iris' : 'optifine') : type === 'resourcepack' ? 'minecraft' : prof.loader;
+// Mejor versión de un proyecto para el perfil (prefiere «release»)
+async function bestVersion(projectId, prof, type) {
+  const ld = loaderFacet(prof, type);
+  const vs = await mr(`/project/${encodeURIComponent(projectId)}/version?game_versions=${encodeURIComponent(JSON.stringify([prof.version]))}` + (type === 'resourcepack' ? '' : `&loaders=${encodeURIComponent(JSON.stringify(prof.loader === 'quilt' && type === 'mod' ? ['quilt', 'fabric'] : [ld]))}`));
+  if (!vs.length) return null;
+  return vs.find((v) => v.version_type === 'release') || vs[0];
+}
+// Revisa si un mod se puede añadir: versión, dependencias e incompatibilidades
+async function checkMod(projectId, prof, type = 'mod') {
+  const v = await bestVersion(projectId, prof, type);
+  if (!v) return { ok: false, reason: `No tiene versión para ${prof.version}${type === 'resourcepack' ? '' : ' · ' + LDN[prof.loader]}.` };
+  const have = new Set((prof.mods || []).map((m) => m.id));
+  const req = v.dependencies.filter((d) => d.dependency_type === 'required' && d.project_id && !have.has(d.project_id) && d.project_id !== projectId).map((d) => d.project_id);
+  const bad = v.dependencies.filter((d) => d.dependency_type === 'incompatible' && d.project_id && have.has(d.project_id)).map((d) => d.project_id);
+  // y al revés: mods ya instalados que dicen ser incompatibles con este
+  const reverse = [];
+  for (const m of (prof.mods || []).slice(0, 40)) { const mv = m._v || null; if (mv && mv.dependencies.some((d) => d.dependency_type === 'incompatible' && d.project_id === projectId)) reverse.push(m.id); }
+  let reqInfo = [], badInfo = [];
+  if (req.length || bad.length || reverse.length) {
+    const ids = [...new Set([...req, ...bad, ...reverse])];
+    const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(ids))}`);
+    const nm = (id) => (ps.find((x) => x.id === id) || {}).title || id;
+    reqInfo = req.map((id) => ({ id, name: nm(id) })); badInfo = [...bad, ...reverse].map((id) => ({ id, name: nm(id) }));
+  }
+  return { ok: !badInfo.length, version: v, req: reqInfo, bad: badInfo };
+}
+
+// =====================================================================
+// PUENTE CON LA PC. En el .exe lo da el launcher; aquí se simula.
+// =====================================================================
+const SIM = {
+  desktop: false,
+  async system() { const gb = navigator.deviceMemory ? Math.max(8, navigator.deviceMemory * 2) : 16; return { ramMB: gb * 1024, os: 'Windows 11 (simulado)', cpus: navigator.hardwareConcurrency || 8, simulated: true }; },
+  async settings() { return store.get('simset', { launcherPath: '', closeOnPlay: false, keepOpen: true }); },
+  async saveSettings(s) { store.set('simset', s); return s; },
+  async installLoader(prof, log) {
+    if (prof.loader === 'vanilla') { log('Vanilla: no necesita cargador.'); return { versionId: prof.version }; }
+    let lv = '0.16.x';
+    try { const r = await fetch(`https://meta.${prof.loader === 'quilt' ? 'quiltmc.org/v3' : 'fabricmc.net/v2'}/versions/loader/${prof.version}`); const j = await r.json(); lv = j[0].loader.version; } catch (_) {}
+    await sleep(700); log(`Se instalaría ${LDN[prof.loader]} ${lv} para Minecraft ${prof.version}.`);
+    return { versionId: `${prof.loader}-loader-${lv}-${prof.version}` };
+  },
+  async downloadFiles(prof, files, progress) {
+    let done = 0; const total = files.reduce((a, f) => a + (f.size || 1), 0) || 1;
+    for (const f of files) { await sleep(120 + Math.min(500, (f.size || 0) / 20000)); done += f.size || 1; progress(done / total, f.filename); }
+    return { ok: true };
+  },
+  async writeConnect() { await sleep(300); return { ok: true }; },
+  async writeOptions() { await sleep(200); return { ok: true }; },
+  async writeLauncherProfile() { await sleep(400); return { ok: true }; },
+  async openLauncher(prof) { await sleep(300); showFakeLauncher(prof); return { ok: true }; },
+  async openFolder() { toast('En tu PC se abriría la carpeta del perfil.'); },
+  async win(a) { toast(a === 'wclose' ? 'Esto cerraría el launcher en tu PC.' : 'En tu PC esto ' + (a === 'wmin' ? 'minimiza' : 'maximiza') + ' la ventana.'); },
+  async connectToken() { return 'simulado'; },
+  async setConnectToken() {}
+};
+const PC = window.voxelDesktop || SIM;
+if (PC.desktop) document.body.classList.add('desktop');
+
+// =====================================================================
+// ESTADO
+// =====================================================================
+let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
+let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false };
+const cur = () => PROFS.find((p) => p.id === SEL) || PROFS[0] || null;
+
+function applyTheme() { const t = THEMES[(USER && USER.theme) || ''] || THEMES['']; const s = document.documentElement.style; s.setProperty('--bg', t[0]); s.setProperty('--p1', t[1]); s.setProperty('--p2', t[2]); s.setProperty('--ln', t[3]); if (USER && USER.accent) s.setProperty('--acc', USER.accent); }
+function avatar(u, size) {
+  const src = u && u.avatar && (/^\/api\//.test(u.avatar) || /^https:\/\//.test(u.avatar)) ? u.avatar : '';
+  const bg = (u && u.accent) || ACC[((u && u.name || 'x').charCodeAt(0)) % ACC.length];
+  return `<span class="av ${u && u.avatarKind === 'skin' ? 'px' : ''}" style="width:${size}px;height:${size}px;border-radius:${Math.round(size * .28)}px;background:${bg};font-size:${Math.round(size * .42)}px">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : esc((u && u.name || '?')[0].toUpperCase())}</span>`;
+}
+
+function side() {
+  const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['ajustes', 'Ajustes', 'gear']];
+  const badge = (k) => k === 'amigos' && (NOTIF.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
+  $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
+    `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small></div></div>` : '';
+}
+function render() {
+  applyTheme(); side();
+  $('#simTag').style.display = PC.desktop ? 'none' : '';
+  $('#tbInfo').textContent = SYS ? `${Math.round(SYS.ramMB / 1024)} GB RAM · ${SYS.os}` : '';
+  const v = $('#view');
+  if (!USER) { v.innerHTML = vLogin(); return; }
+  v.innerHTML = ({ inicio: vHome, perfiles: vProfiles, explorar: vExplore, amigos: vFriends, ajustes: vSettings }[VIEW] || vHome)();
+  if (VIEW === 'explorar' && !EX.res && !EX.loading) search();
+  $('#main').scrollTop = 0;
+}
+
+// ---------------- Inicio de sesión ----------------
+function vLogin() {
+  return `<div class="login pg"><div class="lg" aria-hidden="true"></div><h1 style="text-align:center;font-size:30px">Entra a VOXEL</h1>
+    <p class="mut" style="text-align:center;margin:6px 0 20px">Tu cuenta, tus amigos y tus perfiles, en cualquier PC.</p>
+    <form id="lf"><label class="l" for="le">Correo o nombre</label><input class="in" id="le" autocomplete="username" required>
+      <label class="l" for="lp">Contraseña</label><input class="in" id="lp" type="password" autocomplete="current-password" required>
+      <div id="lerr"></div><button class="btn" style="width:100%;margin-top:16px;height:48px">Entrar</button></form>
+    <div class="oa" id="oa"></div>
+    <p class="mut" style="text-align:center;font-size:14px;margin-top:18px">¿No tienes cuenta? <a href="/#crear-cuenta" style="color:var(--acc)" target="${PC.desktop ? '_blank' : '_self'}">Créala en la web</a></p>
+    <p class="mut" style="text-align:center;font-size:12px;margin-top:22px">No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.</p></div>`;
+}
+
+// ---------------- Inicio ----------------
+const CUBES = [[8, 18, 46, 9], [78, 12, 30, 7], [62, 48, 22, 11], [20, 62, 18, 8], [88, 58, 40, 10], [40, 14, 16, 6]];
+function vHome() {
+  const p = cur(), on = FR ? FR.friends.filter((f) => f.online) : [];
+  const h = new Date().getHours(), hi = h < 6 ? 'Buenas noches' : h < 13 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches';
+  return `<div class="pg">
+    ${ANN ? `<div class="ann">${ANN.level === 'evento' ? '🎉' : ANN.level === 'aviso' ? '⚠️' : '📢'} ${esc(ANN.text)}</div>` : ''}
+    <section class="hero" style="--hbg:linear-gradient(135deg,${p ? esc(p.color) + '33' : '#16341A'},#0E1A12 70%)">
+      <div class="cubes" aria-hidden="true">${CUBES.map(([x, y, s, d], i) => `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-duration:${d}s;animation-delay:-${i * 1.3}s;background:${p ? esc(p.color) : 'var(--acc)'}"></i>`).join('')}</div>
+      <p style="margin:0">${hi}, <b>${esc(USER.name)}</b></p>
+      <h1>${p ? esc(p.name) : 'Crea tu primer perfil'}</h1>
+      <p>${p ? `Minecraft ${esc(p.version)} · ${LDN[p.loader]} · ${(p.mods || []).length} mods · ${(p.ram / 1024).toFixed(1)} GB` : 'Un perfil es una instalación con su versión, mods y RAM.'}</p>
+      <div class="play">
+        ${p ? `<button class="pbtn" id="playBtn" data-act="play" ${TASK ? 'disabled' : ''}>${ic('play')}${TASK ? 'PREPARANDO…' : 'JUGAR'}</button>
+        <button class="psel" data-act="nav" data-v="perfiles" aria-label="Cambiar de perfil"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}55">${PICONS[p.icon] || '🌱'}</span><span style="min-width:0"><b>${esc(p.name)}</b><small>Cambiar perfil · ${PROFS.length} en total</small></span></button>`
+        : `<button class="pbtn" data-act="newprof">${ic('plus')}CREAR PERFIL</button>`}
+      </div>
+    </section>
+    <div class="g3">
+      <div class="card kpi"><b>${SYS ? Math.round(SYS.ramMB / 1024) + ' GB' : '—'}</b><small>RAM de tu PC${SYS && SYS.simulated ? ' (simulado)' : ''} · recomiendo ${SYS ? recRam(SYS.ramMB) / 1024 : '—'} GB</small></div>
+      <div class="card kpi"><b>${on.length}</b><small>amigos en línea</small></div>
+      <div class="card kpi"><b>${USER.premium ? '✓' : '—'}</b><small>${USER.premium ? 'Premium: ' + esc(USER.mcName || '') : 'Premium sin verificar'}</small></div>
+    </div>
+    <div class="g2" style="margin-top:14px">
+      <div class="card"><h2>Amigos en línea</h2>${on.length ? on.slice(0, 6).map((f) => `<div class="fr">${avatar(f, 34)}<div style="flex:1;min-width:0"><b>${esc(f.name)}</b><div class="mut" style="font-size:13px">${esc(f.status || 'En línea')}</div></div><span class="dot" style="background:var(--acc)"></span></div>`).join('') : `<p class="mut" style="margin:0">Nadie conectado ahora. <a href="#" data-act="nav" data-v="amigos" style="color:var(--acc)">Ver amigos</a></p>`}</div>
+      <div class="card"><h2>Novedades de la beta</h2>
+        ${[['🧩', '#1B2420', 'Explorar conectado a Modrinth', 'Miles de mods, shaders y texturas reales, con revisión de compatibilidad.'], ['🔗', '#14222B', 'VOXEL Connect', 'Amigos, invitaciones y premium dentro del juego (Fabric 1.21.1).'], ['☁️', '#221A33', 'Perfiles en la nube', 'Tus perfiles aparecen en la web y en cualquier PC.']].map(([e, c, t, d]) => `<div class="news"><span class="ni" style="background:${c}">${e}</span><div><b>${t}</b><div class="mut" style="font-size:13px">${d}</div></div></div>`).join('')}</div>
+    </div></div>`;
+}
+// Windows reporta un poco menos que lo instalado (8 GB ≈ 7,8 GB)
+const recRam = (mb) => mb >= 15000 ? 6144 : mb >= 11000 ? 5120 : mb >= 7000 ? 4096 : mb >= 5500 ? 3072 : 2048;
+
+// ---------------- Perfiles ----------------
+function vProfiles() {
+  if (EDIT) return vEdit();
+  return `<div class="pg"><div class="h"><div><h1>Perfiles</h1><p class="mut">Cada perfil tiene su versión, sus mods y su RAM. Se guardan en tu cuenta.</p></div><button class="btn" data-act="newprof">${ic('plus')}Nuevo perfil</button></div>
+    <div class="pgrid">${PROFS.map((p) => `<div class="prof ${p.id === (cur() || {}).id ? 'sel' : ''}">
+      <div class="row" style="gap:12px;flex-wrap:nowrap"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}55">${PICONS[p.icon] || '🌱'}</span><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><small class="mut">${p.lastPlayed ? 'Jugado ' + ago(p.lastPlayed) : 'Sin jugar'}</small></div></div>
+      <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag ${READY_LOADERS.includes(p.loader) ? 'g' : 'w'}">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
+      <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button><button class="btn sm gh" data-act="sel" data-v="${p.id}" ${p.id === (cur() || {}).id ? 'disabled' : ''}>${p.id === (cur() || {}).id ? 'Elegido' : 'Elegir'}</button></div></div>`).join('')}
+      <button class="newp" data-act="newprof">${ic('plus')} Nuevo perfil</button></div></div>`;
+}
+function vEdit() {
+  const p = EDIT, o = p.options || {}, max = SYS ? Math.min(32768, Math.floor(SYS.ramMB * 0.75 / 512) * 512) : 16384, rec = SYS ? recRam(SYS.ramMB) : 4096;
+  const list = (k, t, empty) => `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t} <span class="mut" style="font-weight:500;font-size:15px">· ${(p[k] || []).length}</span></h2><button class="btn sm gh" data-act="addfrom" data-v="${k === 'mods' ? 'mod' : k === 'shaders' ? 'shader' : 'resourcepack'}">${ic('plus')}Añadir</button></div>
+    <div class="mlist">${(p[k] || []).map((m, i) => `<div class="mi">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${esc(m.version || 'Modrinth')}</small></div><button class="xbtn" data-act="rmitem" data-k="${k}" data-v="${i}" aria-label="Quitar ${esc(m.name)}">×</button></div>`).join('') || `<p class="mut" style="margin:6px 0 0">${empty}</p>`}</div></div>`;
+  return `<div class="pg"><div class="h"><div><h1>${p.id ? 'Editar perfil' : 'Nuevo perfil'}</h1><p class="mut">Los cambios se guardan en tu cuenta.</p></div><div class="row"><button class="btn gh" data-act="canceledit">Cancelar</button><button class="btn" data-act="saveprof">Guardar</button></div></div>
+    <div class="g2">
+      <div class="card"><h2>General</h2>
+        <label class="l" for="e-name">Nombre</label><input class="in" id="e-name" maxlength="40" value="${esc(p.name || '')}" placeholder="Survival con amigos">
+        <div class="g2" style="gap:10px"><div><label class="l" for="e-ver">Versión</label><select class="sel" id="e-ver">${MCV.map((v) => `<option ${p.version === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div><label class="l" for="e-ld">Cargador</label><select class="sel" id="e-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${p.loader === k ? 'selected' : ''}>${l}${READY_LOADERS.includes(k) ? '' : ' (pronto)'}</option>`).join('')}</select></div></div>
+        ${READY_LOADERS.includes(p.loader) ? '' : '<div class="warn am">⚠️ En esta beta, Forge y NeoForge se guardan pero aún no se instalan solos. Usa Fabric o Quilt para probar todo.</div>'}
+        <label class="l">Ícono</label><div class="chips">${Object.entries(PICONS).map(([k, e]) => `<button type="button" class="${p.icon === k ? 'on' : ''}" data-act="eicon" data-v="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
+        <label class="l">Color</label><div class="chips">${ACC.map((c) => `<button type="button" class="${p.color === c ? 'on' : ''}" data-act="ecolor" data-v="${c}" style="width:36px;padding:0;background:${c};border-color:${p.color === c ? '#fff' : c}" aria-label="Color ${c}"></button>`).join('')}</div>
+        <label class="l" for="e-srv">Entrar directo a un servidor <span class="mut" style="font-weight:500">(opcional)</span></label><input class="in" id="e-srv" maxlength="120" value="${esc(p.server || '')}" placeholder="play.miservidor.cl">
+      </div>
+      <div class="card"><h2>Memoria y juego</h2>
+        <label class="l" for="e-ram">RAM para Minecraft: <b id="ramv">${(p.ram / 1024).toFixed(1)} GB</b></label>
+        <input type="range" class="rng" id="e-ram" min="1024" max="${max}" step="512" value="${Math.min(p.ram, max)}">
+        <div class="ramhint"><span>1 GB</span><span style="color:var(--acc)">Recomendado: ${rec / 1024} GB</span><span>${(max / 1024).toFixed(0)} GB</span></div>
+        <p class="mut" style="font-size:12px;margin:6px 0 0">Tu PC tiene ${SYS ? Math.round(SYS.ramMB / 1024) : '?'} GB${SYS && SYS.simulated ? ' (simulado)' : ''}. Nunca uses más del 75 %: el resto lo necesita Windows.</p>
+        <div class="g2" style="gap:10px"><div><label class="l" for="o-rd">Distancia: <b id="rdv">${o.renderDistance ?? 12}</b> chunks</label><input type="range" class="rng" id="o-rd" min="2" max="32" value="${o.renderDistance ?? 12}"></div>
+          <div><label class="l" for="o-fov">Campo de visión: <b id="fovv">${o.fov ?? 70}</b></label><input type="range" class="rng" id="o-fov" min="30" max="110" value="${o.fov ?? 70}"></div></div>
+        <div class="g2" style="gap:10px"><div><label class="l" for="o-lang">Idioma del juego</label><select class="sel" id="o-lang">${[['es_es', 'Español (España)'], ['es_mx', 'Español (México)'], ['es_cl', 'Español (Chile)'], ['en_us', 'English'], ['pt_br', 'Português']].map(([k, l]) => `<option value="${k}" ${(o.lang || 'es_es') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div><label class="l" for="o-gfx">Gráficos</label><select class="sel" id="o-gfx"><option value="fancy" ${o.graphics !== 'fast' ? 'selected' : ''}>Detallados</option><option value="fast" ${o.graphics === 'fast' ? 'selected' : ''}>Rápidos</option></select></div></div>
+        <div class="opt" style="margin-top:8px"><div><b>Limitar FPS a la pantalla</b><small>Menos calor y ruido del PC</small></div><button type="button" class="swt ${o.vsync ? 'on' : ''}" role="switch" aria-checked="${!!o.vsync}" data-act="evsync" aria-label="VSync"></button></div>
+      </div>
+    </div>
+    ${list('mods', 'Mods', 'Sin mods. Toca Añadir para buscar en Modrinth.')}
+    ${list('shaders', 'Shaders', 'Sin shaders. Necesitan Iris en Fabric.')}
+    ${list('packs', 'Paquetes de texturas', 'Sin paquetes de texturas.')}
+    ${p.id ? `<div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn bad" data-act="delprof">Borrar perfil</button><button class="btn gh" data-act="folder">${ic('folder')}Abrir carpeta</button></div>` : ''}
+  </div>`;
+}
+
+// ---------------- Explorar (Modrinth) ----------------
+const TYPES = [['mod', 'Mods'], ['shader', 'Shaders'], ['resourcepack', 'Texturas']];
+const CATS = { mod: [['', 'Todo'], ['roleplay', 'Roleplay'], ['optimization', 'Optimización'], ['adventure', 'Aventura'], ['decoration', 'Decoración'], ['technology', 'Tecnología'], ['magic', 'Magia'], ['mobs', 'Criaturas'], ['worldgen', 'Mundos'], ['equipment', 'Equipo'], ['food', 'Comida'], ['storage', 'Almacenamiento'], ['utility', 'Utilidad'], ['social', 'Social'], ['economy', 'Economía'], ['transportation', 'Transporte']],
+  shader: [['', 'Todo'], ['realistic', 'Realista'], ['semi-realistic', 'Semi-realista'], ['vanilla-like', 'Como el original'], ['fantasy', 'Fantasía'], ['cartoon', 'Caricatura'], ['potato', 'PC modestas']],
+  resourcepack: [['', 'Todo'], ['simplistic', 'Simple'], ['realistic', 'Realista'], ['decoration', 'Decoración'], ['tweaks', 'Retoques'], ['gui', 'Interfaz'], ['16x', '16x'], ['32x', '32x'], ['64x', '64x']] };
+// «Roleplay» no es categoría de Modrinth: se busca por varias palabras
+const THEMEQ = { roleplay: 'roleplay furniture clothes cosmetics emotes' };
+const PER = 12;
+function vExplore() {
+  const p = cur();
+  return `<div class="pg"><div class="h"><div><h1>Explorar</h1><p class="mut">${p ? `Mostrando lo que funciona con <b style="color:var(--ink)">${esc(p.name)}</b> (${esc(p.version)} · ${LDN[p.loader]})` : 'Crea un perfil para filtrar por versión'}</p></div>
+      ${PROFS.length > 1 ? `<select class="sel" id="xprof" style="width:auto;min-width:200px" aria-label="Perfil">${PROFS.map((x) => `<option value="${x.id}" ${x.id === (p || {}).id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+    <div class="chips" style="margin-bottom:12px">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
+    <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca mods: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><select class="sel" id="xsort" style="width:auto" aria-label="Orden">${[['relevance', 'Relevancia'], ['downloads', 'Más descargados'], ['follows', 'Más seguidos'], ['newest', 'Más nuevos'], ['updated', 'Actualizados']].map(([k, l]) => `<option value="${k}" ${EX.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn">Buscar</button></form>
+    <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
+    <div id="xres">${resHtml()}</div></div>`;
+}
+function resHtml() {
+  if (EX.loading || !EX.res) return `<div class="mgrid">${Array.from({ length: 6 }, () => '<div class="skel"></div>').join('')}</div>`;
+  if (EX.res.error) return `<div class="err">${esc(EX.res.error)}</div>`;
+  const p = cur(), have = new Set([...(p ? p.mods : []), ...(p ? p.shaders : []), ...(p ? p.packs : [])].map((m) => m.id));
+  const pages = Math.min(50, Math.ceil(EX.res.total_hits / PER));
+  if (!EX.res.hits.length) return '<div class="empty"><div>🔍</div>No encontré nada con esos filtros.</div>';
+  const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
+  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} resultados en Modrinth</p>
+    <div class="mgrid">${EX.res.hits.map((h, i) => `<div class="mod" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+      <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
+      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div></div></div>`).join('')}</div>
+    ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
+}
+async function search() {
+  const p = cur(); EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
+  const f = [[`project_type:${EX.type}`]];
+  if (p) { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
+  const themed = THEMEQ[EX.cat];
+  if (EX.cat && !themed) f.push([`categories:${EX.cat}`]);
+  const q = [EX.q, themed && !EX.q ? '' : ''].join(' ').trim();
+  try {
+    let res;
+    if (themed && !EX.q) {
+      // búsqueda temática: une varias palabras y ordena por descargas
+      const words = themed.split(' ');
+      const all = await Promise.all(words.map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=20&index=downloads`)));
+      const seen = new Map(); all.flatMap((r) => r.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
+      const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
+      res = { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
+    } else res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${EX.sort}`);
+    EX.res = res;
+  } catch (e) { EX.res = { error: e.message }; }
+  EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
+}
+async function modSheet(id) {
+  const p = cur(); openSheet('<p class="mut">Cargando…</p>');
+  try {
+    const [pr, chk] = await Promise.all([mr('/project/' + id), p ? checkMod(id, p, EX.type) : null]);
+    const have = p && [...p.mods, ...p.shaders, ...p.packs].some((m) => m.id === id);
+    openSheet(`<div class="top">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="">` : '<span class="ph"></span>'}<div><h2 style="font-size:22px">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">⬇ ${fmtN(pr.downloads)} · ${esc(pr.categories.slice(0, 3).join(', '))}</div></div></div>
+      <p style="color:#C9D3CE">${esc(pr.description)}</p>
+      <div class="row" style="gap:6px">${pr.loaders.slice(0, 6).map((l) => `<span class="tag g">${esc(l)}</span>`).join('')}<span class="tag g">${esc(pr.game_versions[pr.game_versions.length - 1] || '')}</span></div>
+      ${chk ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
+        : `<div class="warn bad">⛔ ${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil. Si los juntas, Minecraft se cerraría al iniciar.`}</div>`) : ''}
+      ${pr.gallery && pr.gallery.length ? `<div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn" data-act="xadd" data-v="${esc(id)}" ${chk.ok ? '' : 'data-force="1"'}>${chk.ok ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="https://modrinth.com/${esc(pr.project_type)}/${esc(pr.slug)}" target="_blank" rel="noopener">${ic('ext')}Modrinth</a></div>
+      <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de Modrinth. VOXEL no aloja los archivos: se descargan desde Modrinth.</p>`);
+  } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
+}
+function openSheet(html) { closeSheet(); const s = document.createElement('div'); s.id = 'sheetw'; s.innerHTML = `<div class="shade" data-act="closesheet"></div><aside class="sheet" role="dialog" aria-modal="true"><button class="close" data-act="closesheet" aria-label="Cerrar">×</button>${html}</aside>`; document.body.appendChild(s); }
+function closeSheet() { $('#sheetw')?.remove(); }
+async function addItem(id, force) {
+  const p = cur(); if (!p) return;
+  const type = EX.type, key = type === 'mod' ? 'mods' : type === 'shader' ? 'shaders' : 'packs';
+  try {
+    const chk = await checkMod(id, p, type);
+    if (!chk.version) { toast(chk.reason); return; }
+    if (!chk.ok && !force) { modSheet(id); return; }
+    const pr = await mr('/project/' + id);
+    const items = [{ id, name: pr.title, source: 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
+    if (type === 'mod') for (const r of chk.req) { const rp = await mr('/project/' + r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, source: 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
+    // Los shaders en Fabric necesitan Iris (y Sodium)
+    let extra = [];
+    if (type === 'shader' && ['fabric', 'quilt'].includes(p.loader) && !p.mods.some((m) => m.id === 'YL57xq9U')) extra = ['YL57xq9U', 'AANobbMI'];
+    for (const e of extra) { if (p.mods.some((m) => m.id === e)) continue; try { const ep = await mr('/project/' + e), ev = await bestVersion(e, p, 'mod'); if (ev) p.mods.push({ id: e, name: ep.title, source: 'modrinth', version: ev.version_number, icon: ep.icon_url || '' }); } catch (_) {} }
+    const before = p[key].length + p.mods.length;
+    for (const it of items) { const k = it.id === id ? key : 'mods'; if (!p[k].some((m) => m.id === it.id)) p[k].push(it); }
+    await saveProfile(p);
+    const added = p[key].length + p.mods.length - before;
+    toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''} a ${p.name}`);
+    closeSheet(); if (VIEW === 'explorar' && $('#xres')) $('#xres').innerHTML = resHtml();
+  } catch (e) { toast(e.message); }
+}
+
+// ---------------- Amigos ----------------
+function vFriends() {
+  if (!FR) { loadFriends(); return '<div class="pg"><p class="mut">Cargando amigos…</p></div>'; }
+  const p = cur();
+  const person = (f, mode) => `<div class="fr" style="padding:11px 0">${avatar(f, 40)}<div style="flex:1;min-width:0"><b>${esc(f.name)}</b>${f.badge === 'premium' || f.premium ? ' <span class="tag b">✓</span>' : ''}<div class="mut" style="font-size:13px">${f.online ? esc(f.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:11px">${esc(f.code)}</span></div></div>
+    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && p && p.server ? `<button class="btn sm" data-act="finv" data-v="${f.id}" title="Invitar a ${esc(p.server)}">Invitar</button>` : '') + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
+  return `<div class="pg"><div class="h"><div><h1>Amigos</h1><p class="mut">Tu código: <b class="mono" style="color:var(--acc)">${esc(USER.code)}</b></p></div></div>
+    <form class="row card" id="addf" style="margin-bottom:14px"><input class="in" id="addq" placeholder="Código (VX-AB12) o nombre" style="flex:1 1 200px" aria-label="Código o nombre"><button class="btn">Agregar</button></form>
+    <div class="g2">
+      <div class="stack" style="display:grid;gap:14px;align-content:start">
+        ${FR.incoming.length ? `<div class="card"><h2>Solicitudes · ${FR.incoming.length}</h2>${FR.incoming.map((f) => person(f, 'in')).join('')}</div>` : ''}
+        <div class="card"><h2>Tus amigos · ${FR.friends.length}</h2>${FR.friends.map((f) => person(f, 'f')).join('') || '<p class="mut" style="margin:0">Aún no tienes amigos. Comparte tu código.</p>'}
+        ${p && !p.server ? '<p class="mut" style="font-size:12px;margin:10px 0 0">Para invitar desde aquí, ponle un servidor a tu perfil. En el juego usa <span class="mono">/voxel invitar</span>.</p>' : ''}</div>
+        ${FR.sent.length ? `<div class="card"><h2>Enviadas · ${FR.sent.length}</h2>${FR.sent.map((f) => person(f, 'sent')).join('')}</div>` : ''}
+      </div>
+      <div class="card" style="align-self:start"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Notificaciones</h2>${NOTIF.items.length ? '<button class="btn sm gh" data-act="nclear">Borrar</button>' : ''}</div>
+        ${NOTIF.items.length ? NOTIF.items.slice(0, 20).map((n) => `<div class="news"><span class="ni" style="background:#1B2420">${{ solicitud: '👋', amigo: '🤝', invitacion: '🎮', premium: '✓', admin: '📢' }[n.kind] || '•'}</span><div style="flex:1"><div style="${n.read ? 'color:var(--mut)' : ''}">${esc(n.text)}</div><small class="mut">${ago(n.createdAt)}</small></div></div>`).join('') : '<p class="mut" style="margin:10px 0 0">Nada nuevo por ahora.</p>'}</div>
+    </div></div>`;
+}
+async function loadFriends() { try { FR = await call('/friends'); } catch (_) { FR = { friends: [], incoming: [], sent: [] }; } side(); if (VIEW === 'amigos' || VIEW === 'inicio') { const y = $('#main').scrollTop; $('#view').innerHTML = (VIEW === 'amigos' ? vFriends : vHome)(); $('#main').scrollTop = y; } }
+async function loadNotifs() { try { NOTIF = await call('/notifications'); ANN = NOTIF.announcement || null; } catch (_) {} side(); }
+
+// ---------------- Ajustes ----------------
+function vSettings() {
+  const sw = (k, t, d) => `<div class="opt"><div><b>${t}</b><small>${d}</small></div><button class="swt ${SET[k] ? 'on' : ''}" role="switch" aria-checked="${!!SET[k]}" data-act="setsw" data-k="${k}" aria-label="${t}"></button></div>`;
+  return `<div class="pg"><div class="h"><div><h1>Ajustes</h1><p class="mut">Del launcher en esta PC.</p></div></div>
+    <div class="g2">
+      <div class="card"><h2>Tu PC</h2>
+        <div class="opt"><div><b>Memoria RAM</b><small>${SYS && SYS.simulated ? 'Simulada en el celular' : 'Detectada automáticamente'}</small></div><b>${SYS ? Math.round(SYS.ramMB / 1024) + ' GB' : '—'}</b></div>
+        <div class="opt"><div><b>Sistema</b><small>${SYS ? SYS.cpus + ' núcleos' : ''}</small></div><span>${esc(SYS ? SYS.os : '—')}</span></div>
+        <div class="opt"><div><b>RAM recomendada para Minecraft</b><small>Con mods livianos</small></div><b style="color:var(--acc)">${SYS ? recRam(SYS.ramMB) / 1024 + ' GB' : '—'}</b></div></div>
+      <div class="card"><h2>Al jugar</h2>
+        ${sw('closeOnPlay', 'Ocultar VOXEL al abrir Minecraft', 'Vuelve a aparecer al cerrar el juego')}
+        ${sw('connect', 'Instalar VOXEL Connect', 'Amigos e invitaciones dentro del juego (Fabric 1.21.x)')}
+        <label class="l" for="lpath">Minecraft Launcher <span class="mut" style="font-weight:500">(si no se encuentra solo)</span></label>
+        <input class="in" id="lpath" value="${esc(SET.launcherPath || '')}" placeholder="C:\\Program Files (x86)\\Minecraft Launcher\\MinecraftLauncher.exe">
+        <button class="btn sm gh" style="margin-top:10px" data-act="savepath">Guardar ruta</button></div>
+      <div class="card"><h2>Cuenta</h2>
+        <div class="row">${avatar(USER, 48)}<div><b>${esc(USER.name)}</b><div class="mut" style="font-size:13px">${esc(USER.email || 'Entró con un servicio externo')}</div></div></div>
+        <div class="row" style="margin-top:14px"><a class="btn sm gh" href="/#cuenta" target="${PC.desktop ? '_blank' : '_self'}">${ic('ext')}Editar en la web</a><button class="btn sm bad" data-act="logout">Cerrar sesión</button></div></div>
+      <div class="card"><h2>Acerca de</h2><p style="margin:0">VOXEL Launcher <b>beta 0.1</b>${PC.desktop ? ' · ' + esc(PC.version || '') : ' · versión de prueba en el navegador'}</p>
+        <p class="mut" style="font-size:13px">Los mods vienen de Modrinth y el juego desde los servidores oficiales de Mojang, a través del Minecraft Launcher.</p>
+        <p class="mut" style="font-size:12px;margin:0">No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.</p></div>
+    </div></div>`;
+}
+
+// =====================================================================
+// JUGAR: prepara todo y abre el Minecraft Launcher oficial
+// =====================================================================
+const STEPS = ['Perfil', 'Cargador', 'Mods', 'Descarga', 'VOXEL Connect', 'Ajustes', 'Minecraft Launcher'];
+function taskUI() {
+  const t = $('#task'); if (!TASK) { t.classList.remove('on'); return; }
+  t.classList.add('on');
+  t.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(TASK.title)}</b><span class="mut" style="font-size:13px;flex:none">${Math.round(TASK.pct * 100)} %</span></div>
+    <div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(TASK.detail || '')}</div>
+    <div class="bar"><i style="width:${Math.round(TASK.pct * 100)}%"></i></div>
+    <div class="steps">${STEPS.map((s, i) => `<span class="${i < TASK.step ? 'done' : i === TASK.step ? (TASK.err ? 'err' : 'now') : ''}">${i < TASK.step ? '✓ ' : ''}${s}</span>`).join('')}</div>
+    ${TASK.err ? `<div class="err">${esc(TASK.err)}</div><button class="btn sm gh" style="margin-top:8px" data-act="taskx">Cerrar</button>` : ''}`;
+}
+const setTask = (o) => { TASK = Object.assign(TASK || { pct: 0, step: 0 }, o); taskUI(); };
+async function resolveFiles(p, log) {
+  const files = [], seen = new Set();
+  const want = [...p.mods.map((m) => [m, 'mod']), ...p.shaders.map((m) => [m, 'shader']), ...p.packs.map((m) => [m, 'resourcepack'])];
+  let i = 0;
+  for (const [m, type] of want) {
+    i++; log(`Revisando ${m.name} (${i}/${want.length})`);
+    const v = await bestVersion(m.id, p, type);
+    if (!v) throw new Error(`${m.name} no tiene versión para ${p.version} ${LDN[p.loader]}. Quítalo del perfil o cambia la versión.`);
+    const f = v.files.find((x) => x.primary) || v.files[0];
+    if (!seen.has(f.filename)) { seen.add(f.filename); files.push({ kind: type, url: f.url, filename: f.filename, sha1: f.hashes.sha1, size: f.size, name: m.name }); }
+    for (const d of v.dependencies.filter((d) => d.dependency_type === 'required' && d.project_id && !p.mods.some((x) => x.id === d.project_id))) {
+      const dv = await bestVersion(d.project_id, p, 'mod'); if (!dv) continue;
+      const df = dv.files.find((x) => x.primary) || dv.files[0];
+      if (!seen.has(df.filename)) { seen.add(df.filename); files.push({ kind: 'mod', url: df.url, filename: df.filename, sha1: df.hashes.sha1, size: df.size, name: df.filename }); }
+    }
+  }
+  return files;
+}
+async function play(p) {
+  if (TASK && !TASK.err) return;
+  TASK = null;
+  setTask({ title: `Preparando ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
+  try {
+    if (!READY_LOADERS.includes(p.loader)) throw new Error(`${LDN[p.loader]} aún no se instala solo en la beta. Cambia el perfil a Fabric o Quilt.`);
+    await sleep(250);
+    setTask({ step: 1, pct: .08, detail: `Preparando ${LDN[p.loader]}…` });
+    const ld = await PC.installLoader(p, (d) => setTask({ detail: d }));
+    setTask({ step: 2, pct: .15, detail: 'Buscando las versiones correctas de tus mods…' });
+    const files = await resolveFiles(p, (d) => setTask({ detail: d }));
+    const total = files.reduce((a, f) => a + f.size, 0);
+    setTask({ step: 3, pct: .25, detail: files.length ? `${files.length} archivos · ${fmtB(total)}` : 'Sin mods que descargar' });
+    if (files.length) await PC.downloadFiles(p, files, (x, name) => setTask({ pct: .25 + x * .5, detail: `${PC.desktop ? 'Descargando' : 'Se descargaría'} ${name}` }));
+    setTask({ step: 4, pct: .8, detail: 'VOXEL Connect…' });
+    const connectOk = SET.connect !== false && p.loader === 'fabric' && /^1\.21(\.\d+)?$/.test(p.version);
+    if (connectOk) {
+      let tok = await PC.connectToken();
+      if (!tok) tok = await linkThisPc();
+      await PC.writeConnect(p, tok, location.origin + '/downloads/voxel-connect-fabric-1.21.1.jar');
+      setTask({ detail: PC.desktop ? 'VOXEL Connect instalado y vinculado a tu cuenta' : 'Se instalaría VOXEL Connect ya vinculado a tu cuenta' });
+    } else setTask({ detail: 'VOXEL Connect por ahora es para Fabric 1.21.x: se omite' });
+    await sleep(300);
+    setTask({ step: 5, pct: .86, detail: 'Idioma, distancia, FOV…' });
+    await PC.writeOptions(p, p.options || {});
+    setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
+    await PC.writeLauncherProfile(p, ld.versionId);
+    await PC.openLauncher(p);
+    setTask({ step: 7, pct: 1, title: '¡Listo!', detail: 'Pulsa JUGAR en el Minecraft Launcher (perfil «VOXEL · ' + p.name + '»)' });
+    call('/profiles/played', { id: p.id }).then(() => { p.lastPlayed = Date.now(); });
+    call('/presence', { status: 'Jugando · ' + p.name }).catch(() => {});
+    setTimeout(() => { TASK = null; taskUI(); rerenderHome(); }, 6000);
+  } catch (e) { setTask({ err: e.message || 'Algo falló', title: 'No se pudo preparar' }); }
+  rerenderHome();
+}
+// Vincula esta PC solo una vez para que el mod tenga su propio permiso (sin escribir códigos)
+async function linkThisPc() {
+  const d = await call('/devices/start', { device: 'PC · VOXEL Launcher' });
+  await call('/devices/link', { code: d.userCode });
+  const r = await call('/devices/poll', { deviceCode: d.deviceCode });
+  if (r.status !== 'ok') throw new Error('No se pudo vincular VOXEL Connect.');
+  await PC.setConnectToken(r.token); return r.token;
+}
+function rerenderHome() { if (VIEW === 'inicio') { const b = $('#playBtn'); if (b) { b.disabled = !!(TASK && !TASK.err && TASK.step < 7); b.innerHTML = ic('play') + (b.disabled ? 'PREPARANDO…' : 'JUGAR'); } } }
+function showFakeLauncher(p) {
+  const el = document.createElement('div'); el.className = 'ml'; el.id = 'fakeml';
+  el.innerHTML = `<div class="mlw" role="dialog" aria-label="Simulación del Minecraft Launcher"><div class="t">Minecraft Launcher <span style="flex:1"></span><span style="background:#3C8527;color:#fff;padding:1px 7px;border-radius:4px;font-size:10px">SIMULACIÓN</span></div><div class="im"></div>
+    <div class="bt"><div class="pf"><span style="font-size:20px">${PICONS[p.icon] || '🌱'}</span><div><b>VOXEL · ${esc(p.name)}</b><div style="font-size:12px;color:#aaa">${p.loader === 'vanilla' ? 'release ' + esc(p.version) : esc(p.loader) + '-loader · ' + esc(p.version)}</div></div></div><button class="go" data-act="mlgo">JUGAR</button></div>
+    <p style="margin:0;padding:12px 16px;background:#262626;color:#bbb;font-size:13px">En tu PC, VOXEL abre el Minecraft Launcher oficial con este perfil ya elegido. Ahí entras con tu cuenta de Microsoft y pulsas JUGAR. <button class="btn sm gh" data-act="mlclose" style="margin-left:6px">Cerrar</button></p></div>`;
+  document.body.appendChild(el);
+}
+
+// ---------------- Perfiles: guardar ----------------
+async function loadProfiles() { try { PROFS = (await call('/profiles')).profiles.map(normProf); } catch (_) { PROFS = []; } if (!PROFS.some((p) => p.id === SEL) && PROFS[0]) SEL = PROFS[0].id; }
+const normProf = (p) => Object.assign({ mods: [], shaders: [], packs: [], options: {}, ram: 4096, icon: 'grass', color: ACC[0], loader: 'fabric', version: '1.21.1' }, p);
+async function saveProfile(p) {
+  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {} });
+  const np = normProf(out.profile);
+  // el servidor no guarda los íconos: se conservan aquí
+  ['mods', 'shaders', 'packs'].forEach((k) => np[k].forEach((m) => { const o = p[k].find((x) => x.id === m.id); if (o && o.icon) m.icon = o.icon; }));
+  const i = PROFS.findIndex((x) => x.id === np.id); if (i >= 0) PROFS[i] = np; else PROFS.unshift(np);
+  return np;
+}
+const stripItem = (m) => ({ id: m.id, name: m.name, source: m.source || 'modrinth', version: m.version || '' });
+// Íconos de mods guardados (no van al servidor)
+async function fillIcons(p) {
+  const ids = [...p.mods, ...p.shaders, ...p.packs].filter((m) => !m.icon).map((m) => m.id).slice(0, 80);
+  if (!ids.length) return;
+  try { const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(ids))}`); ['mods', 'shaders', 'packs'].forEach((k) => p[k].forEach((m) => { const x = ps.find((y) => y.id === m.id); if (x) m.icon = x.icon_url || ''; })); } catch (_) {}
+}
+function readEdit() {
+  if (!EDIT || !$('#e-name')) return;
+  Object.assign(EDIT, { name: $('#e-name').value.trim(), version: $('#e-ver').value, loader: $('#e-ld').value, server: $('#e-srv').value.trim(), ram: +$('#e-ram').value });
+  EDIT.options = Object.assign({}, EDIT.options, { renderDistance: +$('#o-rd').value, fov: +$('#o-fov').value, lang: $('#o-lang').value, graphics: $('#o-gfx').value });
+}
+
+// =====================================================================
+// EVENTOS
+// =====================================================================
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  if (b.tagName === 'A' && a) e.preventDefault();
+  try {
+    if (a === 'nav') { readEdit(); EDIT = null; VIEW = v; render(); if (v === 'amigos') { loadFriends(); if (NOTIF.unread) call('/notifications/read', {}).then(() => { NOTIF.unread = 0; NOTIF.items.forEach((n) => { n.read = true; }); side(); }); } }
+    else if (a === 'wmin' || a === 'wmax' || a === 'wclose') PC.win(a);
+    else if (a === 'play') { const p = cur(); if (p) play(p); }
+    else if (a === 'selplay') { SEL = v; store.set('sel', v); VIEW = 'inicio'; render(); play(cur()); }
+    else if (a === 'sel') { SEL = v; store.set('sel', v); render(); toast('Perfil elegido'); }
+    else if (a === 'newprof') { EDIT = normProf({ name: '', ram: SYS ? recRam(SYS.ramMB) : 4096, options: { renderDistance: 12, fov: 70, lang: 'es_es', graphics: 'fancy' } }); VIEW = 'perfiles'; render(); $('#e-name')?.focus(); }
+    else if (a === 'edit') { EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); fillIcons(EDIT).then(() => { if (EDIT) { readEdit(); $('#view').innerHTML = vEdit(); } }); }
+    else if (a === 'canceledit') { EDIT = null; render(); }
+    else if (a === 'eicon' || a === 'ecolor') { readEdit(); EDIT[a === 'eicon' ? 'icon' : 'color'] = v; const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+    else if (a === 'evsync') { EDIT.options = Object.assign({}, EDIT.options, { vsync: !b.classList.contains('on') }); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }
+    else if (a === 'rmitem') { readEdit(); EDIT[b.dataset.k].splice(+v, 1); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+    else if (a === 'saveprof' || a === 'addfrom') {
+      readEdit(); if (!EDIT.name) { toast('Ponle un nombre al perfil'); $('#e-name').focus(); return; }
+      b.disabled = true; const np = await saveProfile(EDIT); SEL = np.id; store.set('sel', SEL);
+      if (a === 'addfrom') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; EDIT = null; VIEW = 'explorar'; render(); toast('Perfil guardado. Elige qué añadir.'); }
+      else { EDIT = null; render(); toast('Perfil guardado'); }
+    }
+    else if (a === 'delprof') { if (!confirm(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`)) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
+    else if (a === 'folder') PC.openFolder(EDIT || cur());
+    else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; render(); }
+    else if (a === 'xcat') { EX.cat = v; EX.page = 0; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); search(); }
+    else if (a === 'xpage') { EX.page = Math.max(0, +v); search(); $('#main').scrollTop = 0; }
+    else if (a === 'xinfo') modSheet(v);
+    else if (a === 'xadd') { b.disabled = true; b.textContent = 'Revisando…'; await addItem(v, !!b.dataset.force); }
+    else if (a === 'closesheet') closeSheet();
+    else if (a === 'facc') { await call('/friends/accept', { id: v }); toast('Ahora son amigos'); loadFriends(); }
+    else if (a === 'frem') { await call('/friends/remove', { id: v }); loadFriends(); }
+    else if (a === 'finv') { const p = cur(); await call('/invites', { to: v, address: p.server, world: p.name }); toast('Invitación enviada'); }
+    else if (a === 'nclear') { await call('/notifications/clear', {}); NOTIF = { items: [], unread: 0 }; render(); }
+    else if (a === 'setsw') { SET[b.dataset.k] = !b.classList.contains('on'); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); await PC.saveSettings(SET); }
+    else if (a === 'savepath') { SET.launcherPath = $('#lpath').value.trim(); await PC.saveSettings(SET); toast('Ruta guardada'); }
+    else if (a === 'logout') { await call('/auth/logout', {}); USER = null; PROFS = []; FR = null; render(); }
+    else if (a === 'oauth') location.href = `${API}/auth/oauth/${v}?next=beta`;
+    else if (a === 'taskx') { TASK = null; taskUI(); rerenderHome(); }
+    else if (a === 'mlgo') { $('#fakeml .go').textContent = 'Abriendo…'; await sleep(900); $('#fakeml')?.remove(); toast('En tu PC se abriría Minecraft con tus mods y VOXEL Connect 🎮', 4000); }
+    else if (a === 'mlclose') $('#fakeml')?.remove();
+  } catch (err) { toast(err.message || 'Algo falló'); if (b.disabled) b.disabled = false; }
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
+  if (t.id === 'o-rd') $('#rdv').textContent = t.value;
+  if (t.id === 'o-fov') $('#fovv').textContent = t.value;
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'xprof') { SEL = t.value; store.set('sel', SEL); EX.page = 0; EX.res = null; render(); }
+  if (t.id === 'xsort') { EX.sort = t.value; EX.page = 0; search(); }
+  if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); $('#fakeml')?.remove(); } });
+document.addEventListener('submit', async (e) => {
+  const f = e.target; e.preventDefault();
+  if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }
+  if (f.id === 'addf') { const q = $('#addq').value.trim(); if (!q) return; try { const r = await call('/friends/add', { q }); toast(r.friends ? `Ahora eres amigo de ${r.user.name}` : `Solicitud enviada a ${r.user.name}`); loadFriends(); } catch (err) { toast(err.message); } return; }
+  if (f.id === 'lf') {
+    const btn = f.querySelector('.btn'); btn.disabled = true; $('#lerr').innerHTML = '';
+    try { USER = (await call('/auth/login', { email: $('#le').value.trim(), password: $('#lp').value })).user; await boot(); }
+    catch (err) { $('#lerr').innerHTML = `<div class="err">${esc(err.message)}</div>`; btn.disabled = false; }
+  }
+});
+
+// =====================================================================
+// INICIO
+// =====================================================================
+async function boot() {
+  VIEW = 'inicio';
+  await Promise.all([loadProfiles(), loadNotifs()]);
+  render(); loadFriends();
+  call('/presence', { status: 'En el launcher' }).catch(() => {});
+}
+(async () => {
+  [SYS, SET] = await Promise.all([PC.system(), PC.settings()]);
+  if (SET.connect === undefined) SET.connect = true;
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('oauth_error') || qs.get('oauth_ok')) history.replaceState(null, '', location.pathname + (PC.desktop ? '?desktop=1' : ''));
+  try { USER = (await call('/me')).user; } catch (_) { USER = null; }
+  if (USER) await boot(); else {
+    render();
+    call('/auth/providers').then((d) => { const P = { microsoft: ['Microsoft', '#6EC8FF'], discord: ['Discord', '#C9A7FF'], google: ['Google', '#FFB547'] }; if ($('#oa')) $('#oa').innerHTML = (d.providers || []).map((p) => `<button data-act="oauth" data-v="${p}"><i style="background:${P[p][1]}">${P[p][0][0]}</i>Continuar con ${P[p][0]}</button>`).join(''); }).catch(() => {});
+    if (qs.get('oauth_error')) toast('No se pudo iniciar sesión con ese servicio.');
+  }
+  setInterval(() => { if (USER && !document.hidden) { loadNotifs(); call('/presence', { status: TASK && TASK.step >= 7 ? 'Jugando · ' + (cur() || {}).name : 'En el launcher' }).catch(() => {}); if (VIEW === 'amigos' || VIEW === 'inicio') loadFriends(); } }, 45000);
+})();
+</script>
+</body>
+</html>

@@ -48,7 +48,7 @@ button,input{font:inherit;color:inherit}
 <nav class="nav" aria-label="Principal"><div class="wrap">
   <a class="logo" href="#"><i aria-hidden="true"></i><span>VOXEL<b>.</b></span></a>
   <span class="demo" id="demoTag">Modo demo</span>
-  <div class="links"><a href="#funciones">Funciones</a><a href="#como">Cómo funciona</a><a href="#descargar">Descargar</a><a href="#preguntas">Preguntas</a></div>
+  <div class="links"><a href="/beta/" style="color:var(--acc)">Beta</a><a href="#funciones">Funciones</a><a href="#como">Cómo funciona</a><a href="#descargar">Descargar</a><a href="#preguntas">Preguntas</a></div>
   <div class="grow"></div>
   <div id="navAcc"></div>
 </div></nav>
@@ -308,6 +308,42 @@ footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
 .pin input:focus{border-color:var(--acc);outline:none}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1B2420;border:1px solid #2F4A38;padding:12px 18px;border-radius:14px;z-index:60;font-weight:600;font-size:14px;animation:tin .35s cubic-bezier(.2,1.4,.4,1);box-shadow:0 12px 40px rgba(0,0,0,.5);max-width:92vw}
 @keyframes tin{from{opacity:0;transform:translate(-50%,20px)}}
+/* Campanita, anuncio, insignias, perfiles y admin */
+.bell{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--p1);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.bell svg{width:19px;height:19px}.bell.ring svg{animation:ring 1.2s ease 2}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}}
+.bell i{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--bad);color:#1a0b0a;font:700 11px/19px system-ui;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg);animation:tin .35s cubic-bezier(.2,1.4,.4,1)}
+.npanel{position:fixed;top:72px;right:max(12px,calc(50vw - 580px));width:min(380px,calc(100vw - 24px));max-height:min(70vh,560px);overflow:auto;background:var(--p1);border:1px solid var(--ln);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.55);z-index:55;animation:npop .25s cubic-bezier(.2,1.2,.4,1);transform-origin:top right}
+@keyframes npop{from{opacity:0;transform:translateY(-8px) scale(.96)}}
+.npanel header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--ln);position:sticky;top:0;background:var(--p1)}
+.npanel header button{background:none;border:0;color:var(--acc);font-weight:600;cursor:pointer;font-size:13px}
+.nit{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ln);align-items:flex-start}
+.nit.unread{background:linear-gradient(90deg,rgba(140,255,110,.07),transparent)}
+.nit .nic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;font-size:16px}
+.nit small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.ann{position:relative;z-index:5;display:flex;align-items:center;gap:12px;justify-content:center;padding:10px 46px 10px 16px;font-weight:600;font-size:14px;text-align:center;border-bottom:1px solid var(--ln);background:linear-gradient(90deg,#14222B,#1B2420)}
+.ann.aviso{background:linear-gradient(90deg,#2A2214,#2A1A14)}.ann.evento{background:linear-gradient(90deg,#221A33,#14222B)}
+.ann button{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);font-size:20px;cursor:pointer}
+.bdg{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;vertical-align:middle;margin-left:6px;letter-spacing:.02em}
+.bdg-admin{background:#3A1A1A;color:#FF8A80}.bdg-premium{background:#14222B;color:var(--blue)}.bdg-fundador{background:#2A2214;color:var(--acc2)}.bdg-jugador{background:#1B2420;color:var(--acc)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.prof{border:1px solid var(--ln);border-radius:16px;padding:16px;background:#0F1311;display:flex;flex-direction:column;gap:10px;transition:transform .2s,border-color .2s}
+.prof:hover{transform:translateY(-2px);border-color:var(--acc)}
+.prof .pi{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:24px}
+.prof .meta{display:flex;flex-wrap:wrap;gap:6px}
+.rng{width:100%;accent-color:var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.stat{border:1px solid var(--ln);border-radius:14px;padding:14px;background:#0F1311}
+.stat b{display:block;font-size:28px;font-family:var(--disp,inherit)}.stat small{color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:5px;height:90px;margin-top:10px}
+.bars span{flex:1;background:var(--acc);border-radius:5px 5px 2px 2px;min-height:3px;opacity:.85;position:relative}
+.bars span:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:3px 7px;border-radius:6px;font-size:11px;white-space:nowrap}
+.urow{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--ln);flex-wrap:wrap}
+.urow .act{display:flex;gap:6px;flex-wrap:wrap}
+.thm{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.thm button{height:64px;border-radius:14px;border:2px solid var(--ln);cursor:pointer;color:#E9F0EB;font-weight:700;display:flex;align-items:flex-end;padding:8px 10px;font-size:13px}
+.thm button.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(140,255,110,.2)}
+@media(max-width:520px){.npanel{top:64px}.bell{width:36px;height:36px}}
 @media(max-width:860px){.dash{grid-template-columns:minmax(0,1fr)}.side2{position:static;flex-direction:row;overflow-x:auto}.side2 button{flex:none}.g2{grid-template-columns:minmax(0,1fr)}}
 </style>
 <style>
@@ -363,7 +399,11 @@ const IC = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
   link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
-  down: '<path d="M12 3v12M6 9l6 6 6-6M4 21h16"/>'
+  down: '<path d="M12 3v12M6 9l6 6 6-6M4 21h16"/>',
+  bell: '<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 21a2 2 0 0 0 4 0"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  crown: '<path d="M3 18h18M4 16L3 7l5 4 4-6 4 6 5-4-1 9z"/>',
+  brush: '<path d="M14 4l6 6-9 9H5v-6z"/><path d="M12 6l6 6"/>'
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 
@@ -427,10 +467,23 @@ function realApi() {
       if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'No se encontró esa skin.'); }
       return new File([await r.blob()], 'skin.png', { type: 'image/png' });
     },
-    oauthUrl: (p, link) => API_BASE + '/auth/oauth/' + p.toLowerCase() + (link ? '?link=1' : '')
+    oauthUrl: (p, link) => API_BASE + '/auth/oauth/' + p.toLowerCase() + (link ? '?link=1' : ''),
+    notifications: () => call('/notifications'),
+    readNotifs: (ids) => call('/notifications/read', { body: ids ? { ids } : {} }),
+    clearNotifs: () => call('/notifications/clear', { body: {} }),
+    announcement: () => call('/announcement').then((d) => d.announcement).catch(() => null),
+    profiles: () => call('/profiles').then((d) => d.profiles),
+    saveProfile: (b) => call('/profiles', { body: b }).then((d) => d.profile),
+    deleteProfile: (id) => call('/profiles/delete', { body: { id } }),
+    adminStats: () => call('/admin/stats'),
+    adminUsers: (q, f, page) => call(`/admin/users?q=${encodeURIComponent(q || '')}&f=${encodeURIComponent(f || '')}&page=${page || 0}`),
+    adminUpdate: (id, b) => call('/admin/users/' + id, { body: b }),
+    announce: (text, level) => call('/admin/announce', { body: { text, level } }).then((d) => d.announcement)
   };
 }
 
+const NDEMO = [{ id: 'n1', kind: 'solicitud', text: 'Tomi te envió una solicitud de amistad', data: {}, read: false, createdAt: Date.now() - 300000 }, { id: 'n2', kind: 'invitacion', text: 'Vale_RP te invitó a Survival', data: {}, read: false, createdAt: Date.now() - 900000 }];
+const PDEMO = [{ id: 'pd1', name: 'Survival con amigos', version: '1.21.1', loader: 'fabric', ram: 6144, icon: 'grass', color: '#8CFF6E', mods: [{ id: 'sodium', name: 'Sodium' }, { id: 'journeymap', name: 'JourneyMap' }], shaders: [], packs: [], lastPlayed: Date.now() - 86400000 }];
 function demoApi() {
   const wait = (ms = 450) => new Promise((r) => setTimeout(r, ms));
   const users = {
@@ -520,6 +573,15 @@ function demoApi() {
     removeConnection: async () => {},
     skinFile: async () => { throw new Error('En modo demo sube tu skin como archivo.'); },
     oauthUrl: () => null,
+    notifications: async () => ({ items: NDEMO, unread: NDEMO.filter((n) => !n.read).length, announcement: null }),
+    readNotifs: async () => { NDEMO.forEach((n) => { n.read = true; }); },
+    clearNotifs: async () => { NDEMO.length = 0; },
+    announcement: async () => ({ id: 'demo', text: 'Modo demo: así se ven los anuncios del equipo VOXEL', level: 'evento' }),
+    profiles: async () => PDEMO.slice(),
+    saveProfile: async (b) => { await wait(200); let x = PDEMO.find((q) => q.id === b.id); if (x) Object.assign(x, b, { updatedAt: Date.now() }); else { x = { ...b, id: 'p' + Date.now(), createdAt: Date.now(), updatedAt: Date.now(), lastPlayed: 0 }; PDEMO.unshift(x); } return x; },
+    deleteProfile: async (id) => { const i = PDEMO.findIndex((q) => q.id === id); if (i >= 0) PDEMO.splice(i, 1); },
+    adminStats: async () => { throw new Error('El panel de admin funciona en la web publicada.'); },
+    adminUsers: async () => ({ total: 0, users: [] }), adminUpdate: async () => {}, announce: async () => null,
     codeOf
   };
 }
@@ -527,7 +589,42 @@ function demoApi() {
 // =====================================================================
 // ESTADO Y RUTAS (#entrar, #crear-cuenta, #cuenta)
 // =====================================================================
-let USER = null, TAB = 'amigos', BUSY = false, PROV = [];
+let USER = null, TAB = 'amigos', BUSY = false, PROV = [], NOTIF = { items: [], unread: 0 }, NOPEN = false, ANN = null, PROFS = null, AD = { q: '', f: '', page: 0 };
+const THEMES = { '': ['Original', '#0B0E0D', '#121715', '#181F1C', '#24302A'], medianoche: ['Medianoche', '#090B14', '#10131F', '#161A2A', '#232A40'], bosque: ['Bosque', '#0A110C', '#101A13', '#16241A', '#22362A'], oceano: ['Océano', '#081014', '#0E1820', '#14222C', '#1F3442'], nether: ['Nether', '#120A0A', '#1C1010', '#261616', '#3A2222'], end: ['End', '#0E0A14', '#17101F', '#1F162B', '#322444'] };
+const BADGES = { admin: ['Admin', '👑'], premium: ['Premium', '✓'], fundador: ['Fundador', '★'], jugador: ['Jugador', '◆'] };
+const badge = (u) => u && u.badge && BADGES[u.badge] ? `<span class="bdg bdg-${u.badge}" title="${BADGES[u.badge][0]}">${BADGES[u.badge][1]} ${BADGES[u.badge][0]}</span>` : '';
+function applyTheme() {
+  const t = THEMES[(USER && USER.theme) || ''] || THEMES[''], st = document.documentElement.style;
+  st.setProperty('--bg', t[1]); st.setProperty('--p1', t[2]); st.setProperty('--p2', t[3]); st.setProperty('--ln', t[4]);
+  document.body.style.background = t[1];
+}
+const NK = { solicitud: ['👋', '#1B2420'], amigo: ['🤝', '#14222B'], invitacion: ['🎮', '#221A33'], premium: ['✓', '#14222B'], admin: ['📢', '#2A2214'] };
+const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : `hace ${Math.round(s / 86400)} d`; };
+async function loadNotifs(ring) {
+  if (!USER) return;
+  try {
+    const d = await api.notifications(), before = NOTIF.unread;
+    NOTIF = d; if (d.announcement !== undefined) { ANN = d.announcement; annBar(); }
+    navAcc(); if (ring && d.unread > before) $('#bell')?.classList.add('ring');
+    if (NOPEN) npanel();
+  } catch (_) {}
+}
+function npanel() {
+  $('#npanel')?.remove(); if (!NOPEN) return;
+  const el = document.createElement('div'); el.className = 'npanel'; el.id = 'npanel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Notificaciones');
+  el.innerHTML = `<header><b>Notificaciones</b><span>${NOTIF.items.length ? '<button data-act="nread">Marcar leídas</button> · <button data-act="nclear">Borrar</button> · ' : ''}<button data-act="nclose" aria-label="Cerrar" style="font-size:18px;color:var(--mut)">×</button></span></header>
+    ${NOTIF.items.length ? NOTIF.items.map((n) => { const k = NK[n.kind] || ['•', '#1B2420']; return `<div class="nit ${n.read ? '' : 'unread'}"><span class="nic" style="background:${k[1]}">${k[0]}</span><div style="flex:1">${esc(n.text)}<small>${ago(n.createdAt)}</small>${n.kind === 'solicitud' && n.data && n.data.from ? `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-act="naccept" data-v="${esc(n.data.from)}">Aceptar</button><button class="btn sm ghost" data-act="ngo" data-v="amigos">Ver</button></div>` : n.kind === 'invitacion' ? '<div class="mut" style="font-size:12px;margin-top:6px">Ábrela en el launcher o en Minecraft con VOXEL Connect.</div>' : ''}</div></div>`; }).join('')
+      : '<p class="mut" style="padding:26px 16px;margin:0;text-align:center">No tienes notificaciones.</p>'}`;
+  document.body.appendChild(el);
+}
+function annBar() {
+  $('#annbar')?.remove();
+  let hidden = ''; try { hidden = localStorage.getItem('vx_ann') || ''; } catch (_) {}
+  if (!ANN || hidden === ANN.id) return;
+  const el = document.createElement('div'); el.id = 'annbar'; el.className = 'ann ' + (ANN.level || '');
+  el.innerHTML = `<span>${ANN.level === 'evento' ? '🎉' : ANN.level === 'aviso' ? '⚠️' : '📢'} ${esc(ANN.text)}</span><button data-act="annx" aria-label="Cerrar aviso">×</button>`;
+  document.querySelector('.nav').after(el);
+}
 const PNAME = { microsoft: 'Microsoft', google: 'Google', discord: 'Discord' };
 const PCOL = { microsoft: '#6EC8FF', google: '#FFB547', discord: '#C9A7FF' };
 const route = () => (location.hash || '').slice(1);
@@ -535,8 +632,9 @@ const go = (h) => { if (location.hash.slice(1) === h) render(); else location.ha
 
 function navAcc() {
   document.documentElement.style.setProperty('--acc', (USER && USER.accent) || ACCENTS[0]);
+  applyTheme();
   $('#navAcc').innerHTML = USER
-    ? `<a class="btn sm ghost" href="#cuenta">${avatar(USER, 24)}${esc(USER.name)}</a>`
+    ? `<button class="bell" id="bell" data-act="bell" aria-label="Notificaciones${NOTIF.unread ? ', ' + NOTIF.unread + ' sin leer' : ''}">${ic('bell')}${NOTIF.unread ? `<i>${NOTIF.unread > 9 ? '9+' : NOTIF.unread}</i>` : ''}</button><a class="btn sm ghost" href="#cuenta">${avatar(USER, 24)}${esc(USER.name)}</a>`
     : `<a class="btn sm ghost" href="#entrar">Entrar</a><a class="btn sm" href="#crear-cuenta">Crear cuenta</a>`;
   $('#demoTag').style.display = DEMO ? '' : 'none';
 }
@@ -605,7 +703,7 @@ function vHome() {
   <section class="band" id="descargar"><div class="wrap">
     <div class="eyebrow">Descargar</div><h2>Gratis, para siempre</h2><p class="sub">Necesitas Minecraft Java Edition. El launcher se actualiza solo.</p>
     <div class="dl">
-      <div class="os main"><h3>Windows</h3><p class="mut" style="margin:0">Windows 10 y 11 · 64 bits</p><button class="btn" data-act="dl">${ic('down')}Descargar para Windows</button></div>
+      <div class="os main"><h3>Windows</h3><p class="mut" style="margin:0">Windows 10 y 11 · 64 bits</p><a class="btn" href="https://github.com/brandonyt1211/Voxel/releases/latest/download/VOXEL-Launcher-Beta.exe">${ic('down')}Descargar beta para Windows</a><a class="btn ghost" href="/beta/" style="margin-top:8px">Probar en el navegador</a><p class="mut" style="font-size:12px;margin:8px 0 0">Beta sin firma digital: Windows puede mostrar «Windows protegió tu PC». Toca «Más información» → «Ejecutar de todas formas».</p></div>
       <div class="os"><h3>macOS</h3><p class="mut" style="margin:0">En camino.</p><button class="btn ghost" disabled>Próximamente</button></div>
       <div class="os"><h3>Linux</h3><p class="mut" style="margin:0">En camino.</p><button class="btn ghost" disabled>Próximamente</button></div>
     </div>
@@ -643,20 +741,81 @@ function authCard(mode) {
 
 function vAccount() {
   if (!USER) { go('entrar'); return ''; }
-  const tabs = [['amigos', 'Amigos', 'friends'], ['perfil', 'Perfil', 'user'], ['privacidad', 'Privacidad', 'shield'], ['vincular', 'Vincular launcher', 'link'], ['seguridad', 'Seguridad', 'key']];
+  const tabs = [['amigos', 'Amigos', 'friends'], ['perfil', 'Perfil', 'user'], ['estilo', 'Estilo', 'brush'], ['perfiles', 'Perfiles de juego', 'box'], ['privacidad', 'Privacidad', 'shield'], ['vincular', 'Vincular launcher', 'link'], ['seguridad', 'Seguridad', 'key'], ...(USER.admin ? [['admin', 'Admin', 'crown']] : [])];
   return `<div class="dash">
     <nav class="side2" aria-label="Cuenta">${tabs.map(([k, l, i]) => `<button class="${TAB === k ? 'on' : ''}" data-act="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}</nav>
     <div class="stack" id="pane">${pane()}</div>
   </div>`;
 }
 
+const PICONS = { grass: '🌱', sword: '⚔️', pick: '⛏️', castle: '🏰', dragon: '🐉', rocket: '🚀', potion: '🧪', heart: '❤️' };
+const MCV = ['1.21.4', '1.21.1', '1.20.6', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2', '1.8.9', '1.7.10'];
+const LDN = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt' };
+let PEDIT = null;
+function profForm() {
+  const x = PEDIT || {};
+  return `<div class="card"><h2>${x.id ? 'Editar perfil' : 'Nuevo perfil'}</h2><form id="proff">
+    <div class="field" style="margin-top:0"><label for="pf-name">Nombre</label><input class="in" id="pf-name" maxlength="40" required value="${esc(x.name || '')}" placeholder="Survival con amigos"></div>
+    <div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="field"><label for="pf-ver">Versión</label><select class="in" id="pf-ver">${MCV.map((v) => `<option ${(x.version || '1.21.1') === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+      <div class="field"><label for="pf-ld">Cargador de mods</label><select class="in" id="pf-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${(x.loader || 'fabric') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div class="field"><label for="pf-ram">RAM: <b id="pf-ramv">${((x.ram || 4096) / 1024).toFixed(1)} GB</b></label><input type="range" class="rng" id="pf-ram" min="1024" max="16384" step="512" value="${x.ram || 4096}"></div>
+    <div class="field"><span style="font-weight:600;font-size:14px">Ícono</span><div class="chipz" id="pf-icons">${Object.entries(PICONS).map(([k, e]) => `<button type="button" class="${(x.icon || 'grass') === k ? 'on' : ''}" data-act="picon" data-v="${k}" aria-label="${k}">${e}</button>`).join('')}</div></div>
+    <div class="field"><span style="font-weight:600;font-size:14px">Color</span><div class="sw6" id="pf-colors">${ACCENTS.map((c) => `<button type="button" class="${(x.color || ACCENTS[0]) === c ? 'on' : ''}" style="background:${c};border-radius:50%" aria-label="Color ${c}" data-act="pcolor" data-v="${c}"></button>`).join('')}</div></div>
+    <div class="field"><label for="pf-srv">Servidor al abrir <span class="mut" style="font-weight:500">(opcional)</span></label><input class="in" id="pf-srv" maxlength="120" value="${esc(x.server || '')}" placeholder="play.miservidor.cl"></div>
+    <div class="field"><label for="pf-notes">Notas</label><textarea class="tx" id="pf-notes" maxlength="300" placeholder="Mods del grupo, reglas…">${esc(x.notes || '')}</textarea></div>
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn">${x.id ? 'Guardar' : 'Crear perfil'}</button><button type="button" class="btn ghost" data-act="pcancel">Cancelar</button></div>
+  </form></div>`;
+}
+function profList() {
+  if (PROFS === null) return '<div class="card"><p class="mut" style="margin:0">Cargando perfiles…</p></div>';
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">Perfiles de juego <span class="mut" style="font-weight:500;font-size:16px">· ${PROFS.length}/20</span></h2><button class="btn sm" data-act="pnew">+ Nuevo perfil</button></div>
+    <p class="mut" style="margin:0 0 16px">Cada perfil es una instalación con su versión, mods y RAM. Se guardan en tu cuenta y aparecen en cualquier PC donde abras el launcher.</p>
+    ${PROFS.length ? `<div class="pgrid">${PROFS.map((x) => `<div class="prof"><div class="row" style="gap:12px"><span class="pi" style="background:${esc(x.color || '#8CFF6E')}22;border:1px solid ${esc(x.color || '#8CFF6E')}55">${PICONS[x.icon] || '🌱'}</span><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</b><small class="mut">${x.lastPlayed ? 'Jugado ' + ago(x.lastPlayed) : 'Sin jugar'}</small></div></div>
+      <div class="meta"><span class="tag">${esc(x.version)}</span><span class="tag w">${LDN[x.loader] || x.loader}</span><span class="tag w">${(x.ram / 1024).toFixed(1)} GB</span><span class="tag w">${(x.mods || []).length} mods</span></div>
+      ${x.server ? `<small class="mut mono" style="overflow:hidden;text-overflow:ellipsis">→ ${esc(x.server)}</small>` : ''}
+      <div class="row" style="gap:6px;margin-top:auto"><button class="btn sm" data-act="pplay" data-v="${esc(x.id)}">Jugar</button><button class="btn sm ghost" data-act="pedit" data-v="${esc(x.id)}">Editar</button><button class="btn sm ghost" data-act="pdel" data-v="${esc(x.id)}" aria-label="Borrar ${esc(x.name)}">Borrar</button></div></div>`).join('')}</div>`
+      : '<div style="text-align:center;padding:26px 0"><div style="font-size:40px">📦</div><p class="mut">Aún no tienes perfiles. Crea uno y aparecerá en tu launcher.</p></div>'}
+  </div>`;
+}
+async function loadProfiles() { try { PROFS = await api.profiles(); } catch (e) { PROFS = []; toast(e.message); } if (TAB === 'perfiles' && $('#pane')) $('#pane').innerHTML = pane(); }
+async function loadAdmin() {
+  const el = $('#adm'); if (!el) return;
+  try {
+    const [st, us] = await Promise.all([api.adminStats(), api.adminUsers(AD.q, AD.f, AD.page)]);
+    const max = Math.max(1, ...st.signups.map((x) => x.count)), days = [];
+    for (let i = 13; i >= 0; i--) { const d = Math.floor((Date.now() - i * 86400000) / 86400000) * 86400000; const f = st.signups.find((x) => x.day === d); days.push([d, f ? f.count : 0]); }
+    const T = (n, l) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`;
+    if (!$('#adm')) return;
+    $('#adm').innerHTML = `<div class="card"><h2>Resumen</h2><div class="stats">${T(st.users, 'Usuarios')}${T(st.online, 'En línea ahora')}${T(st.premium, 'Premium verificados')}${T(st.week, 'Nuevos esta semana')}${T(st.devices, 'Launchers / mods')}${T(st.profiles, 'Perfiles de juego')}${T(st.invites, 'Invitaciones hoy')}${T(st.banned, 'Suspendidos')}</div>
+      <p class="mut" style="margin:18px 0 0;font-size:14px">Registros de los últimos 14 días</p><div class="bars">${days.map(([d, c]) => `<span style="height:${Math.round((c / Math.max(max, 1)) * 100)}%" data-t="${new Date(d).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}: ${c}"></span>`).join('')}</div></div>
+    <div class="card"><h2>Anuncio para todos</h2><p class="mut" style="margin:0 0 12px">Aparece arriba en la web y en el launcher.</p><form id="annf"><textarea class="tx" id="ann-t" maxlength="240" placeholder="Ej.: Evento de construcción este sábado a las 18:00">${esc(ANN ? ANN.text : '')}</textarea>
+      <div class="row" style="gap:8px;margin-top:10px"><div class="chipz" id="ann-l">${[['info', '📢 Info'], ['aviso', '⚠️ Aviso'], ['evento', '🎉 Evento']].map(([k, l]) => `<button type="button" class="${((ANN && ANN.level) || 'info') === k ? 'on' : ''}" data-act="annl" data-v="${k}">${l}</button>`).join('')}</div><div class="grow"></div><button class="btn sm">Publicar</button>${ANN ? '<button type="button" class="btn sm ghost" data-act="annoff">Quitar</button>' : ''}</div></form></div>
+    <div class="card"><h2>Usuarios <span class="mut" style="font-weight:500;font-size:16px">· ${us.total}</span></h2>
+      <form id="admq" class="row" style="gap:8px"><input class="in" id="adm-q" placeholder="Buscar por nombre, correo, código o Minecraft" value="${esc(AD.q)}" style="flex:1 1 220px"><button class="btn sm">Buscar</button></form>
+      <div class="chipz" style="margin:12px 0 4px">${[['', 'Todos'], ['online', 'En línea'], ['premium', 'Premium'], ['admin', 'Admins'], ['banned', 'Suspendidos']].map(([k, l]) => `<button type="button" class="${AD.f === k ? 'on' : ''}" data-act="admf" data-v="${k}">${l}</button>`).join('')}</div>
+      ${us.users.map((u) => `<div class="urow">${avatar(u, 40)}<div style="flex:1 1 200px;min-width:0"><b>${esc(u.name)}</b>${u.admin ? '<span class="bdg bdg-admin">👑 Admin</span>' : ''}${u.premium ? '<span class="bdg bdg-premium">✓ ' + esc(u.mcName || 'Premium') + '</span>' : ''}${u.banned ? '<span class="bdg bdg-admin">Suspendido</span>' : ''}
+        <div class="mut" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">${esc(u.email)} · <span class="mono">${esc(u.code)}</span></div><div class="mut" style="font-size:12px">Creada ${new Date(u.createdAt).toLocaleDateString('es-CL')} · ${u.online ? '<span style="color:var(--acc)">en línea</span>' : u.lastSeen ? 'visto ' + ago(u.lastSeen) : 'nunca conectado'}${u.banReason ? ' · motivo: ' + esc(u.banReason) : ''}</div></div>
+        ${u.id === USER.id ? '<span class="tag">Tú</span>' : `<div class="act"><button class="btn sm ghost" data-act="admmsg" data-v="${u.id}">Mensaje</button><button class="btn sm ghost" data-act="admmore" data-v="${u.id}">Restablecer…</button><button class="btn sm ghost" data-act="admrole" data-v="${u.id}" data-x="${u.role === 'admin' ? '' : 'admin'}">${u.role === 'admin' ? 'Quitar admin' : 'Hacer admin'}</button><button class="btn sm ${u.banned ? '' : 'ghost'}" style="${u.banned ? '' : 'color:var(--bad)'}" data-act="admban" data-v="${u.id}" data-x="${u.banned ? '0' : '1'}">${u.banned ? 'Reactivar' : 'Suspender'}</button></div>`}</div>`).join('') || '<p class="mut">Nadie coincide.</p>'}
+      <div class="row" style="justify-content:center;gap:8px;margin-top:14px">${AD.page > 0 ? '<button class="btn sm ghost" data-act="admp" data-v="-1">← Anterior</button>' : ''}<span class="mut">Página ${AD.page + 1} de ${Math.max(1, Math.ceil(us.total / 20))}</span>${(AD.page + 1) * 20 < us.total ? '<button class="btn sm ghost" data-act="admp" data-v="1">Siguiente →</button>' : ''}</div></div>`;
+  } catch (e) { el.innerHTML = `<div class="card"><div class="err">${esc(e.message)}</div></div>`; }
+}
 function pane() {
+  if (TAB === 'estilo') return `<div class="card"><h2>Tema de la web</h2><p class="mut" style="margin:0 0 14px">Cambia los colores de fondo. Se guarda en tu cuenta.</p>
+    <div class="thm">${Object.entries(THEMES).map(([k, t]) => `<button type="button" class="${(USER.theme || '') === k ? 'on' : ''}" style="background:linear-gradient(135deg,${t[1]},${t[3]} 60%,${t[4]})" data-act="set" data-k="theme" data-v="${k}">${t[0]}</button>`).join('')}</div></div>
+  <div class="card"><h2>Insignia</h2><p class="mut" style="margin:0 0 14px">Elige cuál se muestra junto a tu nombre. Tus amigos la ven en la web, el launcher y el juego.</p>
+    <div class="chipz"><button type="button" class="${!USER.badge ? 'on' : ''}" data-act="set" data-k="badge" data-v="">Ninguna</button>${(USER.badges || []).map((b) => `<button type="button" class="${USER.badge === b ? 'on' : ''}" data-act="set" data-k="badge" data-v="${b}">${BADGES[b] ? BADGES[b][1] + ' ' + BADGES[b][0] : b}</button>`).join('')}</div>
+    <p class="mut" style="font-size:13px;margin:14px 0 0">Cómo se ganan: <b>Premium</b> al verificar Minecraft · <b>Fundador</b> por crear tu cuenta antes de abril de 2027 · <b>Admin</b> para el equipo.</p></div>
+  <div class="card"><h2>Color de acento</h2><div class="sw6">${ACCENTS.map((c) => `<button type="button" class="${(USER.accent || ACCENTS[0]) === c ? 'on' : ''}" style="background:${c};border-radius:50%" aria-label="Color ${c}" data-act="set" data-k="accent" data-v="${c}"></button>`).join('')}</div></div>`;
+  if (TAB === 'perfiles') return PEDIT ? profForm() : profList();
+  if (TAB === 'admin') return USER.admin ? '<div id="adm" class="stack"><div class="card"><p class="mut" style="margin:0">Cargando panel…</p></div></div>' : '';
   if (TAB === 'perfil') return `<div class="card"><h2>Tu tarjeta</h2>
     <div class="row" style="align-items:flex-start;gap:24px">
       <div class="pcard" id="pcard" style="flex:1 1 280px">
         <div class="bn" style="background:${BANNERS[USER.banner] || BANNERS.lima}"></div>
         <div class="bd"><div id="dropav" style="display:inline-block;border-radius:30px;background:#0F1311;padding:5px" title="Suelta una imagen aquí">${avatar(USER, 88, { radius: 24, id: 'bigav' })}</div>
-          <div class="nm">${esc(USER.name)}</div>
+          <div class="nm">${esc(USER.name)}${badge(USER)}</div>
           ${USER.bio ? `<div style="color:#C9D3CE;margin-top:2px">${esc(USER.bio)}</div>` : '<div class="mut" style="margin-top:2px">Sin descripción</div>'}
           <div class="row" style="gap:8px;margin-top:10px">${USER.premium ? `<span class="tag" style="background:#14222B;color:var(--blue)">✓ Premium${USER.mcName ? ' · ' + esc(USER.mcName) : ''}</span>` : ''}<span class="tag">● ${esc(USER.customStatus || 'En línea')}</span><span class="tag w mono">${esc(USER.code)}</span></div>
         </div>
@@ -679,7 +838,7 @@ function pane() {
     </form>
     <div class="field" style="margin-top:22px"><span style="font-weight:600;font-size:14px">Fondo de la tarjeta</span><div class="sw6">${Object.entries(BANNERS).map(([k, g]) => `<button type="button" class="${(USER.banner || 'lima') === k ? 'on' : ''}" style="background:${g}" aria-label="Fondo ${k}" data-act="set" data-k="banner" data-v="${k}"></button>`).join('')}</div></div>
     <div class="field" style="margin-top:18px"><span style="font-weight:600;font-size:14px">Marco de la foto</span><div class="chipz">${FRAMES.map(([k, l]) => `<button type="button" class="${(USER.frame || '') === k ? 'on' : ''}" data-act="set" data-k="frame" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="field" style="margin-top:18px"><span style="font-weight:600;font-size:14px">Color de la web</span><div class="sw6">${ACCENTS.map((c) => `<button type="button" class="${(USER.accent || ACCENTS[0]) === c ? 'on' : ''}" style="background:${c};border-radius:50%" aria-label="Color ${c}" data-act="set" data-k="accent" data-v="${c}"></button>`).join('')}</div></div>
+    <p class="mut" style="font-size:13px;margin:18px 0 0">Tema, insignia y color de acento están en <a href="#cuenta" data-act="tab" data-v="estilo">Estilo</a>.</p>
   </div>
   <div class="card"><h2>Tu código de amigo</h2><div class="row" style="justify-content:space-between"><span class="code">${esc(USER.code)}</span><button class="btn ghost sm" data-act="copy" data-v="${esc(USER.code)}">Copiar</button></div><p class="mut" style="margin:8px 0 0">Compártelo por WhatsApp o Discord para que te agreguen.</p></div>`;
   if (TAB === 'privacidad') {
@@ -721,7 +880,7 @@ function pane() {
 }
 
 const person = (u, mode) => `<div class="person"><div style="position:relative;flex:none">${avatar(u, 42)}<span style="position:absolute;right:-3px;bottom:-3px;width:13px;height:13px;border-radius:50%;border:2px solid var(--p1);background:${u.online ? 'var(--acc)' : '#4A5650'}"></span></div>
-  <div style="flex:1 1 160px"><b>${esc(u.name)}</b>${u.bio ? `<div style="font-size:13px;color:#C9D3CE">${esc(u.bio)}</div>` : ''}<div class="mut" style="font-size:14px">${u.online && u.showOnline !== false ? esc(u.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:12px">${esc(u.code)}</span></div></div>
+  <div style="flex:1 1 160px"><b>${esc(u.name)}</b>${badge(u)}${u.bio ? `<div style="font-size:13px;color:#C9D3CE">${esc(u.bio)}</div>` : ''}<div class="mut" style="font-size:14px">${u.online && u.showOnline !== false ? esc(u.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:12px">${esc(u.code)}</span></div></div>
   <div class="row" style="gap:8px">${mode === 'in' ? `<button class="btn sm" data-act="accept" data-v="${esc(u.id)}">Aceptar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : ''}<button class="btn sm ghost" data-act="remove" data-v="${esc(u.id)}" aria-label="${mode === 'f' ? 'Quitar' : 'Cancelar'} ${esc(u.name)}">${mode === 'f' ? 'Quitar' : mode === 'in' ? 'Rechazar' : 'Cancelar'}</button></div></div>`;
 
 async function loadFriends() {
@@ -759,7 +918,7 @@ function render() {
     app.innerHTML = authCard(r); $('#f-name, #f-email')?.focus();
   } else if (r === 'cuenta') {
     app.innerHTML = vAccount();
-    if (TAB === 'amigos') loadFriends(); if (TAB === 'vincular') loadDevices(); if (TAB === 'seguridad') loadConnections();
+    if (TAB === 'amigos') loadFriends(); if (TAB === 'vincular') loadDevices(); if (TAB === 'seguridad') loadConnections(); if (TAB === 'perfiles') loadProfiles(); if (TAB === 'admin') loadAdmin();
   } else {
     const keep = app.dataset.view === 'home';
     if (!keep) { app.innerHTML = vHome(); app.dataset.view = 'home'; }
@@ -774,13 +933,34 @@ function render() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v;
-  if (a === 'tab') { TAB = v; $('#pane').innerHTML = pane(); document.querySelectorAll('.side2 button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); if (v === 'amigos') loadFriends(); if (v === 'seguridad') loadConnections(); if (v === 'vincular') { loadDevices(); $('#pin0')?.focus(); } }
+  if (a === 'tab') { TAB = v; $('#pane').innerHTML = pane(); document.querySelectorAll('.side2 button').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); if (v === 'amigos') loadFriends(); if (v === 'seguridad') loadConnections(); if (v === 'vincular') { loadDevices(); $('#pin0')?.focus(); } if (v === 'perfiles') { PEDIT = null; loadProfiles(); } if (v === 'admin') loadAdmin(); }
+  else if (a === 'bell') { NOPEN = !NOPEN; b.classList.remove('ring'); npanel(); if (NOPEN && NOTIF.unread) { api.readNotifs().then(() => { NOTIF.unread = 0; navAcc(); }); } }
+  else if (a === 'nclose') { NOPEN = false; npanel(); }
+  else if (a === 'nread') { await api.readNotifs(); NOTIF.items.forEach((n) => { n.read = true; }); NOTIF.unread = 0; navAcc(); npanel(); }
+  else if (a === 'nclear') { await api.clearNotifs(); NOTIF = { items: [], unread: 0 }; navAcc(); npanel(); }
+  else if (a === 'naccept') { try { await api.accept(v); toast('Ahora son amigos'); b.closest('.row').innerHTML = '<span class="tag">Aceptada</span>'; if (TAB === 'amigos') loadFriends(); } catch (err) { toast(err.message); } }
+  else if (a === 'ngo') { NOPEN = false; npanel(); TAB = v; go('cuenta'); }
+  else if (a === 'annx') { try { localStorage.setItem('vx_ann', ANN.id); } catch (_) {} $('#annbar')?.remove(); }
+  else if (a === 'pnew') { PEDIT = {}; $('#pane').innerHTML = pane(); $('#pf-name')?.focus(); }
+  else if (a === 'pedit') { PEDIT = Object.assign({}, PROFS.find((x) => x.id === v)); $('#pane').innerHTML = pane(); }
+  else if (a === 'pcancel') { PEDIT = null; $('#pane').innerHTML = pane(); }
+  else if (a === 'picon' || a === 'pcolor') { PEDIT[a === 'picon' ? 'icon' : 'color'] = v; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }
+  else if (a === 'pdel') { const x = PROFS.find((q) => q.id === v); if (!confirm(`¿Borrar el perfil «${x ? x.name : ''}»? Esto no borra los archivos de tu PC.`)) return; await api.deleteProfile(v); toast('Perfil borrado'); loadProfiles(); }
+  else if (a === 'pplay') toast('Abre el launcher VOXEL en tu PC: este perfil ya aparece ahí, listo para jugar.');
+  else if (a === 'admf') { AD.f = v; AD.page = 0; loadAdmin(); }
+  else if (a === 'admp') { AD.page = Math.max(0, AD.page + (+v)); loadAdmin(); }
+  else if (a === 'admban') { const on = b.dataset.x === '1'; const reason = on ? prompt('Motivo de la suspensión (lo verá el usuario):', '') : ''; if (on && reason === null) return; try { await api.adminUpdate(v, { banned: on, reason }); toast(on ? 'Cuenta suspendida' : 'Cuenta reactivada'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'admrole') { const mk = b.dataset.x === 'admin'; if (!confirm(mk ? '¿Dar permisos de administrador a esta cuenta?' : '¿Quitarle el admin?')) return; try { await api.adminUpdate(v, { role: b.dataset.x }); toast('Listo'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'admmsg') { const m = prompt('Mensaje para este usuario (le llega como notificación):', ''); if (!m) return; try { await api.adminUpdate(v, { message: m }); toast('Mensaje enviado'); } catch (err) { toast(err.message); } }
+  else if (a === 'admmore') { const what = prompt('¿Qué quieres restablecer? Escribe: foto, descripcion o premium', ''); const map = { foto: 'resetAvatar', descripcion: 'resetProfile', 'descripción': 'resetProfile', premium: 'resetPremium' }; const k = map[(what || '').trim().toLowerCase()]; if (!what) return; if (!k) { toast('Escribe foto, descripcion o premium'); return; } try { await api.adminUpdate(v, { [k]: true }); toast('Restablecido'); loadAdmin(); } catch (err) { toast(err.message); } }
+  else if (a === 'annl') { b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }
+  else if (a === 'annoff') { try { ANN = await api.announce('', 'info'); annBar(); toast('Anuncio quitado'); loadAdmin(); } catch (err) { toast(err.message); } }
   else if (a === 'dl') toast(DEMO ? 'Modo demo: aquí se descargaría el instalador desde GitHub Releases.' : 'Descargando…');
   else if (a === 'oauth') { if (!DEMO && PROV.includes(v)) location.href = api.oauthUrl(v); else toast(DEMO ? `Modo demo: «Continuar con ${PNAME[v] || v}» funciona en la web publicada.` : `«Continuar con ${PNAME[v] || v}» aún no está configurado.`); }
   else if (a === 'oconnect') location.href = api.oauthUrl(v, true);
   else if (a === 'odel') { try { await api.removeConnection(v); toast(`${PNAME[v]} desconectado`); USER = await api.me(); loadConnections(); } catch (err) { toast(err.message); } }
   else if (a === 'copy') navigator.clipboard?.writeText(v).then(() => toast('Código copiado'), () => toast('No se pudo copiar'));
-  else if (a === 'logout') { await api.logout(); USER = null; toast('Sesión cerrada'); go(''); }
+  else if (a === 'logout') { await api.logout(); USER = null; NOTIF = { items: [], unread: 0 }; PROFS = null; NOPEN = false; npanel(); toast('Sesión cerrada'); go(''); }
   else if (a === 'soon') toast('Disponible al conectar Cloudflare.');
   else if (a === 'logoutall') { try { await api.logoutAll(); toast('Listo: las demás sesiones se cerraron'); } catch (err) { toast(err.message); } }
   else if (a === 'devdel') { try { await api.removeDevice(v); toast('Dispositivo desvinculado'); loadDevices(); } catch (err) { toast(err.message); } }
@@ -832,13 +1012,23 @@ function premNote() {
 
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
+  if (f.id === 'proff') {
+    const btn = f.querySelector('.btn'); btn.disabled = true;
+    try {
+      await api.saveProfile({ id: PEDIT.id, name: $('#pf-name').value, version: $('#pf-ver').value, loader: $('#pf-ld').value, ram: +$('#pf-ram').value, icon: PEDIT.icon || 'grass', color: PEDIT.color || ACCENTS[0], server: $('#pf-srv').value, notes: $('#pf-notes').value, mods: PEDIT.mods || [], shaders: PEDIT.shaders || [], packs: PEDIT.packs || [] });
+      toast(PEDIT.id ? 'Perfil guardado' : 'Perfil creado'); PEDIT = null; loadProfiles();
+    } catch (err) { toast(err.message); btn.disabled = false; }
+    return;
+  }
+  if (f.id === 'admq') { AD.q = $('#adm-q').value.trim(); AD.page = 0; loadAdmin(); return; }
+  if (f.id === 'annf') { const lv = $('#ann-l .on')?.dataset.v || 'info'; try { ANN = await api.announce($('#ann-t').value, lv); try { localStorage.removeItem('vx_ann'); } catch (_) {} annBar(); toast(ANN ? 'Anuncio publicado' : 'Anuncio quitado'); loadAdmin(); } catch (err) { toast(err.message); } return; }
   if (f.id === 'authf') {
     if (BUSY) return; BUSY = true;
     const btn = $('#authBtn'), reg = route() === 'crear-cuenta';
     btn.disabled = true; btn.textContent = reg ? 'Creando…' : 'Entrando…'; $('#authErr').innerHTML = '';
     try {
       const d = await (reg ? api.register({ name: f.name?.value.trim(), email: f.email.value.trim(), password: f.password.value }) : api.login({ email: f.email.value.trim(), password: f.password.value }));
-      USER = d.user; f.reset(); toast(reg ? `¡Bienvenido, ${USER.name}!` : `Hola de nuevo, ${USER.name}`); TAB = 'amigos'; go('cuenta');
+      USER = d.user; f.reset(); toast(reg ? `¡Bienvenido, ${USER.name}!` : `Hola de nuevo, ${USER.name}`); TAB = 'amigos'; go('cuenta'); loadNotifs();
     } catch (err) { $('#authErr').innerHTML = `<div class="err">${esc(err.message)}</div>`; btn.disabled = false; btn.textContent = reg ? 'Crear cuenta' : 'Entrar'; }
     BUSY = false;
   } else if (f.id === 'addf') {
@@ -965,6 +1155,7 @@ document.addEventListener('drop', (e) => { const d = e.target.closest && e.targe
 
 // Casillas del código: saltan solas a la siguiente
 document.addEventListener('input', (e) => {
+  if (e.target.id === 'pf-ram') { $('#pf-ramv').textContent = (e.target.value / 1024).toFixed(1) + ' GB'; return; }
   const t = e.target;
   if (t.id === 'zm' && CROP) { CROP.s = CROP.fitC * t.value / 100; cropRender(); return; }
   if (t.id === 'p-bio') { $('#bioN').textContent = t.value.length; return; }
@@ -1050,6 +1241,10 @@ addEventListener('hashchange', render);
   render();
   [USER, PROV] = await Promise.all([api.me(), api.providers()]);
   $('#app').dataset.view = ''; render();
+  if (USER) loadNotifs(); else api.announcement().then((a) => { ANN = a; annBar(); });
+  setInterval(() => { if (USER && !document.hidden) loadNotifs(true); }, 45000);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && NOPEN) { NOPEN = false; npanel(); } });
+  document.addEventListener('click', (e) => { if (NOPEN && !e.target.closest('#npanel, #bell')) { NOPEN = false; npanel(); } });
   const EMSG = { cancelado: 'Cancelaste el inicio de sesión.', estado: 'El inicio de sesión expiró. Inténtalo de nuevo.', token: 'El servicio rechazó el inicio de sesión. Inténtalo de nuevo.', perfil: 'No pudimos leer tu perfil de ese servicio.', 'no-config': 'Ese servicio aún no está configurado.', 'ya-conectada': 'Esa cuenta ya está conectada a otro usuario de VOXEL.', 'correo-existe': 'Ya existe una cuenta VOXEL con ese correo. Entra con tu contraseña y conéctalo desde Seguridad.', sesion: 'Inicia sesión primero.', servidor: 'Algo falló en el servidor. Inténtalo de nuevo.' };
   const OMSG = { nueva: '¡Cuenta creada! Bienvenido a VOXEL', login: 'Sesión iniciada', conectada: 'Cuenta conectada', premium: '¡Minecraft premium verificado!', 'conectada-sin-premium': 'Microsoft conectado, pero Minecraft premium no se pudo verificar. Mira el motivo abajo.', 'nueva-sin-premium': 'Cuenta creada. Minecraft premium no se pudo verificar: mira el motivo en Seguridad.', 'login-sin-premium': 'Sesión iniciada. Minecraft premium no se pudo verificar: mira el motivo en Seguridad.' };
   if (err) toast(EMSG[err] || 'No se pudo iniciar sesión.');

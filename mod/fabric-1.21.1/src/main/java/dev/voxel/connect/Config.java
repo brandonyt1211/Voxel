@@ -17,6 +17,7 @@ public final class Config {
     public String name = "";
     public boolean notifyInvites = true;
     public boolean showStatus = true;
+    public String seenAnnouncement = "";
 
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("voxel-connect.json"); }
 
