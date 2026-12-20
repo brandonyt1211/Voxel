@@ -20,6 +20,6 @@
   // Limpieza diaria de sesiones y códigos vencidos (05:17 UTC)
   "triggers": { "crons": ["17 5 * * *"] },
   "observability": { "enabled": true },
-  // Cuentas VOXEL con panel de administración (nombres separados por coma)
-  "vars": { "ADMIN_USERS": "brandoncontreras" }
+  // Admins por nombre (vacío: los admins se guardan en la cuenta, columna role)
+  "vars": { "ADMIN_USERS": "" }
 }
