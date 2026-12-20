@@ -41,6 +41,10 @@ function createWindow() {
     if (url.startsWith('file:') || NAV_OK.includes(host)) return;
     e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url);
   });
+  // Si la ventana termina en la página principal de la web (por ejemplo tras iniciar sesión), vuelve al launcher
+  win.webContents.on('did-navigate', (_e, url) => {
+    try { const u = new URL(url); if (u.origin === new URL(ORIGIN).origin && !u.pathname.startsWith('/beta') && !u.pathname.startsWith('/api')) win.loadURL(ORIGIN + '/beta/?desktop=1'); } catch (_) {}
+  });
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => { if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
   win.loadURL(START);
 }

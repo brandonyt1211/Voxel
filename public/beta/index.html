@@ -43,6 +43,16 @@ body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-ra
 .av{flex:none;display:grid;place-items:center;font:700 15px 'Space Grotesk',system-ui,sans-serif;color:#0B0E0D;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}.av.px img{image-rendering:pixelated}
 main{flex:1;overflow:auto;position:relative;scroll-behavior:smooth}
+.pbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:10px;padding:10px 28px;background:rgba(11,14,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.pbar .lb{font-size:12px;color:var(--mut);font-weight:600;flex:none}
+.pbtn2{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 6px;border-radius:12px;border:1px solid var(--ln);background:var(--p1);color:var(--ink);min-width:0;max-width:340px;transition:border-color .2s}
+.pbtn2:hover{border-color:var(--pc,var(--acc))}.pbtn2 .pi{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:17px;flex:none}
+.pbtn2 b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.pbtn2 small{display:block;font-size:11.5px;color:var(--mut);text-align:left;white-space:nowrap}
+.pmenu{position:absolute;top:58px;left:28px;width:min(360px,calc(100% - 32px));background:var(--p1);border:1px solid var(--ln);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.55);padding:6px;z-index:30;animation:npop .2s cubic-bezier(.2,1.2,.4,1);max-height:60vh;overflow:auto}
+.pmenu button{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:11px;background:none;color:var(--ink);text-align:left}
+.pmenu button:hover,.pmenu button.on{background:var(--p2)}.pmenu .pi{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;flex:none}
+.pmenu svg{width:20px;height:20px;flex:none;margin:0 7px}.mi.off{opacity:.55}.mi.off b{text-decoration:line-through}
+@media(max-width:760px){.pbar{padding:8px 12px}.pbar .lb{display:none}.pmenu{left:12px;top:54px}.pbtn2{max-width:none;flex:1}}
 .pg{padding:26px 28px 120px;max-width:1040px;margin:0 auto;animation:fin .35s cubic-bezier(.2,.9,.3,1)}
 @keyframes fin{from{opacity:0;transform:translateY(8px)}}
 .h{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:18px;flex-wrap:wrap}
@@ -217,7 +227,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
   </div>
   <div class="body">
     <nav class="side" id="side" aria-label="Secciones"></nav>
-    <main id="main"><div id="view"></div>
+    <main id="main"><div id="pbarw"></div><div id="view"></div>
       <div class="task" id="task" role="status" aria-live="polite"></div>
     </main>
   </div>
@@ -363,7 +373,7 @@ const COMBO = [
 ];
 const KCOL = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
 const kOf = (it) => Object.keys(KB).filter((k) => (it.slug && KB[k].ids.includes(it.slug)) || KB[k].re.test(it.name || ''));
-const profKeys = (p) => { const m = new Map(); (p ? p.mods : []).forEach((it) => kOf(it).forEach((k) => m.set(k, it))); return m; };
+const profKeys = (p) => { const m = new Map(); (p ? p.mods.filter((x) => !x.off) : []).forEach((it) => kOf(it).forEach((k) => m.set(k, it))); return m; };
 // Qué pasa si añado «it» al perfil
 function issuesFor(it, p) {
   const mine = kOf(it), have = profKeys(p), out = { crash: [], soft: [], combos: [], cfg: mine.some((k) => CFG[k]) };
@@ -459,7 +469,8 @@ function render() {
   $('#simTag').style.display = PC.desktop ? 'none' : '';
   $('#tbInfo').textContent = SYS ? `${Math.round(SYS.ramMB / 1024)} GB RAM · ${SYS.os}` : '';
   const v = $('#view');
-  if (!USER) { v.innerHTML = vLogin(); return; }
+  if (!USER) { $('#pbarw').innerHTML = ''; v.innerHTML = vLogin(); return; }
+  $('#pbarw').innerHTML = VIEW === 'perfiles' && EDIT ? '' : pbar();
   v.innerHTML = ({ inicio: vHome, perfiles: vProfiles, explorar: vExplore, amigos: vFriends, ajustes: vSettings }[VIEW] || vHome)();
   if (VIEW === 'explorar' && !EX.res && !EX.loading) search();
   if (VIEW === 'explorar') loadSuggestions();
@@ -476,6 +487,46 @@ function vLogin() {
     <div class="oa" id="oa"></div>
     <p class="mut" style="text-align:center;font-size:14px;margin-top:18px">¿No tienes cuenta? <a href="/#crear-cuenta" style="color:var(--acc)" target="${PC.desktop ? '_blank' : '_self'}">Créala en la web</a></p>
     <p class="mut" style="text-align:center;font-size:12px;margin-top:22px">No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.</p></div>`;
+}
+
+// ---------------- Perfil activo (arriba, en todas las pantallas) ----------------
+const activeMods = (p) => (p ? p.mods.filter((m) => !m.off) : []);
+function pbar() {
+  const p = cur();
+  if (!p) return `<div class="pbar"><span class="lb">PERFIL</span><button class="btn sm" data-act="newprof">${ic('plus')}Crear tu primer perfil</button></div>`;
+  const n = p.mods.length, on = activeMods(p).length;
+  return `<div class="pbar" style="--pc:${esc(p.color)}"><span class="lb">INSTALANDO EN</span>
+    <button class="pbtn2" data-act="pmenu" aria-haspopup="true" aria-label="Cambiar de perfil"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}66">${PICONS[p.icon] || '🌱'}</span><span style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.version)} · ${LDN[p.loader]}</small></span><span style="margin-left:auto;color:var(--mut)">▾</span></button>
+    <button class="btn sm gh" data-act="pmods">🧩 Mods <span class="tag" style="padding:1px 7px">${on}${on !== n ? '/' + n : ''}</span></button></div>`;
+}
+function pmenu() {
+  $('#pmenuw')?.remove();
+  const el = document.createElement('div'); el.className = 'pmenu'; el.id = 'pmenuw'; el.setAttribute('role', 'menu');
+  el.innerHTML = PROFS.map((p) => `<button role="menuitemradio" aria-checked="${p.id === (cur() || {}).id}" class="${p.id === (cur() || {}).id ? 'on' : ''}" data-act="psel" data-v="${p.id}"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}66">${PICONS[p.icon] || '🌱'}</span><span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}</b><small class="mut">${esc(p.version)} · ${LDN[p.loader]} · ${activeMods(p).length} mods</small></span>${p.id === (cur() || {}).id ? '<span style="color:var(--acc)">✓</span>' : ''}</button>`).join('') +
+    `<button data-act="newprof" style="border-top:1px solid var(--ln);border-radius:0 0 11px 11px;margin-top:4px">${ic('plus')}<b>Nuevo perfil</b></button>`;
+  $('#main').appendChild(el);
+}
+function selectProfile(id) {
+  SEL = id; store.set('sel', id); $('#pmenuw')?.remove();
+  EX.page = 0; EX.res = null; SUG = { key: '', items: null };
+  const y = VIEW === 'explorar' ? 0 : $('#main').scrollTop; render(); $('#main').scrollTop = y;
+  toast(`Ahora instalas en «${cur().name}»`);
+}
+// Lista de mods del perfil activo: activar, desactivar y quitar
+function modsSheet(filled) {
+  const p = cur(); if (!p) return;
+  const iss = profIssues(p);
+  const sec = (k, t) => p[k].length ? `<h3 style="font-size:14px;color:var(--mut);margin:18px 0 6px;text-transform:uppercase;letter-spacing:.05em">${t} · ${p[k].length}</h3>${p[k].map((m) => { const bad = iss.filter((x) => x.a.id === m.id || x.b.id === m.id); return `<div class="mi ${m.off ? 'off' : ''}">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${m.off ? 'Desactivado: no se carga en el juego' : esc(m.version || 'Modrinth')}</small></div><span class="fl">${bad.map((x) => `<span style="background:${x.lv === 'crash' ? '#2B1716;color:#FF8A80' : '#2A2214;color:#FFB547'}" title="${esc(x.msg)}">${x.lv === 'crash' ? '⛔' : '⚠'}</span>`).join('')}</span><button type="button" class="swt ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="${m.off ? 'Activar' : 'Desactivar'} ${esc(m.name)}" data-act="mtoggle" data-k="${k}" data-v="${esc(m.id)}"></button><button class="xbtn" data-act="mremove" data-k="${k}" data-v="${esc(m.id)}" aria-label="Quitar ${esc(m.name)}">×</button></div>`; }).join('')}` : '';
+  openSheet(`<h2 style="font-size:22px;margin-top:4px">🧩 Mods de ${esc(p.name)}</h2><p class="mut" style="margin:4px 0 0">${esc(p.version)} · ${LDN[p.loader]} · ${activeMods(p).length} activos de ${p.mods.length}. Desactiva un mod para probar sin él, sin perderlo.</p>
+    ${iss.map((x) => `<div class="warn ${x.lv === 'crash' ? 'bad' : 'am'}">${x.lv === 'crash' ? '⛔' : '⚠'} <span>${esc(x.a.name)} + ${esc(x.b.name)}: ${esc(x.msg)}</span></div>`).join('')}
+    ${sec('mods', 'Mods') + sec('shaders', 'Shaders') + sec('packs', 'Texturas') || '<div class="empty"><div>📦</div>Este perfil aún no tiene mods.</div>'}
+    <div class="row" style="margin-top:18px"><button class="btn" data-act="gonav" data-v="explorar">${ic('plus')}Añadir mods</button><button class="btn gh" data-act="edit" data-v="${p.id}">Editar perfil</button></div>`);
+  if (!filled && [...p.mods, ...p.shaders, ...p.packs].some((m) => !m.icon)) fillIcons(p).then(() => { if ($('#sheetw') && cur() === p) { const y = $('.sheet').scrollTop; modsSheet(true); $('.sheet').scrollTop = y; } });
+}
+async function modChange(k, id, fn, msg) {
+  const p = cur(); const m = p[k].find((x) => x.id === id); if (!m) return;
+  fn(p, m); const np = await saveProfile(p); const y = $('.sheet') ? $('.sheet').scrollTop : 0; modsSheet(true); $('.sheet').scrollTop = y;
+  const my = $('#main').scrollTop; render(); $('#main').scrollTop = my; toast(msg(m));
 }
 
 // ---------------- Inicio ----------------
@@ -527,7 +578,7 @@ function vProfiles() {
 function vEdit() {
   const p = EDIT, iss = profIssues(p), o = p.options || {}, max = SYS ? Math.min(32768, Math.floor(SYS.ramMB * 0.75 / 512) * 512) : 16384, rec = SYS ? recRam(SYS.ramMB) : 4096;
   const list = (k, t, empty) => `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t} <span class="mut" style="font-weight:500;font-size:15px">· ${(p[k] || []).length}</span></h2><button class="btn sm gh" data-act="addfrom" data-v="${k === 'mods' ? 'mod' : k === 'shaders' ? 'shader' : 'resourcepack'}">${ic('plus')}Añadir</button></div>
-    <div class="mlist">${(p[k] || []).map((m, i) => { const bad = iss.filter((x) => x.a.id === m.id || x.b.id === m.id), cfg = k === 'mods' && kOf(m).some((x) => CFG[x]); return `<div class="mi">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${esc(m.version || 'Modrinth')}</small></div><span class="fl">${bad.map((x) => `<span style="background:${x.lv === 'crash' ? '#2B1716;color:#FF8A80' : '#2A2214;color:#FFB547'}" title="${esc(x.msg)}">${x.lv === 'crash' ? '⛔' : '⚠'}</span>`).join('')}${cfg ? '<span style="background:#14222B;color:#6EC8FF" title="Tiene modo fácil">⚙</span>' : ''}</span><button class="xbtn" data-act="rmitem" data-k="${k}" data-v="${i}" aria-label="Quitar ${esc(m.name)}">×</button></div>`; }).join('') || `<p class="mut" style="margin:6px 0 0">${empty}</p>`}</div></div>`;
+    <div class="mlist">${(p[k] || []).map((m, i) => { const bad = iss.filter((x) => x.a.id === m.id || x.b.id === m.id), cfg = k === 'mods' && kOf(m).some((x) => CFG[x]); return `<div class="mi ${m.off ? 'off' : ''}">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${m.off ? 'Desactivado' : esc(m.version || 'Modrinth')}</small></div><button type="button" class="swt ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="${m.off ? 'Activar' : 'Desactivar'} ${esc(m.name)}" data-act="etoggle" data-k="${k}" data-v="${esc(m.id)}" style="transform:scale(.85)"></button><span class="fl">${bad.map((x) => `<span style="background:${x.lv === 'crash' ? '#2B1716;color:#FF8A80' : '#2A2214;color:#FFB547'}" title="${esc(x.msg)}">${x.lv === 'crash' ? '⛔' : '⚠'}</span>`).join('')}${cfg ? '<span style="background:#14222B;color:#6EC8FF" title="Tiene modo fácil">⚙</span>' : ''}</span><button class="xbtn" data-act="rmitem" data-k="${k}" data-v="${i}" aria-label="Quitar ${esc(m.name)}">×</button></div>`; }).join('') || `<p class="mut" style="margin:6px 0 0">${empty}</p>`}</div></div>`;
   return `<div class="pg"><div class="h"><div><h1>${p.id ? 'Editar perfil' : 'Nuevo perfil'}</h1><p class="mut">Los cambios se guardan en tu cuenta.</p></div><div class="row"><button class="btn gh" data-act="canceledit">Cancelar</button><button class="btn" data-act="saveprof">Guardar</button></div></div>
     <div class="g2">
       <div class="card"><h2>General</h2>
@@ -654,7 +705,7 @@ const PER = 12;
 function vExplore() {
   const p = cur();
   return `<div class="pg"><div class="h"><div><h1>Explorar</h1><p class="mut">${p ? `Mostrando lo que funciona con <b style="color:var(--ink)">${esc(p.name)}</b> (${esc(p.version)} · ${LDN[p.loader]})` : 'Crea un perfil para filtrar por versión'}</p></div>
-      ${PROFS.length > 1 ? `<select class="sel" id="xprof" style="width:auto;min-width:200px" aria-label="Perfil">${PROFS.map((x) => `<option value="${x.id}" ${x.id === (p || {}).id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
+</div>
     <div class="chips" style="margin-bottom:12px">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
     <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><button class="btn">Buscar</button></form>
     <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
@@ -729,6 +780,19 @@ async function modSheet(id) {
       <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="https://modrinth.com/${esc(pr.project_type)}/${esc(pr.slug)}" target="_blank" rel="noopener">${ic('ext')}Modrinth</a></div>
       <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de Modrinth. VOXEL no aloja los archivos: se descargan desde Modrinth.</p>`);
   } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
+}
+// Confirmación dentro de la app: confirm() de Windows deja los campos de texto sin poder escribir en Electron
+function ask(msg, ok = 'Sí', danger = true) {
+  return new Promise((resolve) => {
+    $('#askw')?.remove();
+    const w = document.createElement('div'); w.id = 'askw'; w.className = 'ml';
+    w.innerHTML = `<div class="card" role="alertdialog" aria-modal="true" style="width:min(420px,100%);animation:npop .25s cubic-bezier(.2,1.2,.4,1)"><p style="margin:0 0 18px;font-size:16px">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn gh" data-ask="0">Cancelar</button><button class="btn ${danger ? 'bad' : ''}" data-ask="1">${esc(ok)}</button></div></div>`;
+    const done = (v) => { w.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    w.addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) done(b.dataset.ask === '1'); else if (e.target === w) done(false); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(w); w.querySelector('[data-ask="1"]').focus();
+  });
 }
 function openSheet(html) { closeSheet(); const s = document.createElement('div'); s.id = 'sheetw'; s.innerHTML = `<div class="shade" data-act="closesheet"></div><aside class="sheet" role="dialog" aria-modal="true"><button class="close" data-act="closesheet" aria-label="Cerrar">×</button>${html}</aside>`; document.body.appendChild(s); }
 function closeSheet() { $('#sheetw')?.remove(); }
@@ -820,7 +884,7 @@ function taskUI() {
 const setTask = (o) => { TASK = Object.assign(TASK || { pct: 0, step: 0 }, o); taskUI(); };
 async function resolveFiles(p, log) {
   const files = [], seen = new Set();
-  const want = [...p.mods.map((m) => [m, 'mod']), ...p.shaders.map((m) => [m, 'shader']), ...p.packs.map((m) => [m, 'resourcepack'])];
+  const want = [...p.mods.filter((m) => !m.off).map((m) => [m, 'mod']), ...p.shaders.filter((m) => !m.off).map((m) => [m, 'shader']), ...p.packs.filter((m) => !m.off).map((m) => [m, 'resourcepack'])];
   let i = 0;
   for (const [m, type] of want) {
     i++; log(`Revisando ${m.name} (${i}/${want.length})`);
@@ -853,7 +917,7 @@ async function play(p, force) {
     await loadLcfg();
     if (LCFG.maintenance.on && !USER.admin) throw new Error('🛠️ VOXEL está en mantenimiento: ' + (LCFG.maintenance.msg || 'vuelve en un rato.'));
     if (PC.desktop && LCFG.minVersion && vnum(PC.version) < vnum(LCFG.minVersion)) throw new Error(`Actualiza VOXEL a la versión ${LCFG.minVersion} para seguir jugando.`);
-    const blk = [...p.mods, ...p.shaders, ...p.packs].filter((m) => isBlocked(m.id));
+    const blk = [...p.mods, ...p.shaders, ...p.packs].filter((m) => !m.off && isBlocked(m.id));
     if (blk.length) throw new Error('🚫 Este perfil tiene mods bloqueados por VOXEL: ' + blk.map((m) => `${m.name} (${isBlocked(m.id).reason || 'sin motivo'})`).join(', ') + '. Quítalos para jugar.');
     if (!READY_LOADERS.includes(p.loader) && !PC.forge) throw new Error(`${LDN[p.loader]} se instala solo en el launcher para Windows. En esta simulación usa Fabric o Quilt.`);
     await sleep(250);
@@ -919,7 +983,7 @@ async function saveProfile(p) {
   const i = PROFS.findIndex((x) => x.id === np.id); if (i >= 0) PROFS[i] = np; else PROFS.unshift(np);
   return np;
 }
-const stripItem = (m) => ({ id: m.id, name: m.name, slug: m.slug || '', source: m.source || 'modrinth', version: m.version || '' });
+const stripItem = (m) => ({ id: m.id, name: m.name, slug: m.slug || '', source: m.source || 'modrinth', version: m.version || '', ...(m.off ? { off: true } : {}) });
 // Íconos de mods guardados (no van al servidor)
 async function fillIcons(p) {
   const ids = [...p.mods, ...p.shaders, ...p.packs].filter((m) => !m.icon).map((m) => m.id).slice(0, 80);
@@ -936,6 +1000,7 @@ function readEdit() {
 // EVENTOS
 // =====================================================================
 document.addEventListener('click', async (e) => {
+  if ($('#pmenuw') && !e.target.closest('#pmenuw, [data-act=pmenu]')) $('#pmenuw').remove();
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.v;
   if (b.tagName === 'A' && a) e.preventDefault();
@@ -944,6 +1009,13 @@ document.addEventListener('click', async (e) => {
     else if (a === 'wmin' || a === 'wmax' || a === 'wclose') PC.win(a);
     else if (a === 'play') { const p = cur(); if (p) play(p); }
     else if (a === 'selplay') { SEL = v; store.set('sel', v); VIEW = 'inicio'; render(); play(cur()); }
+    else if (a === 'pmenu') { if ($('#pmenuw')) $('#pmenuw').remove(); else pmenu(); }
+    else if (a === 'psel') selectProfile(v);
+    else if (a === 'pmods') modsSheet();
+    else if (a === 'gonav') { closeSheet(); EDIT = null; VIEW = v; render(); }
+    else if (a === 'mtoggle') await modChange(b.dataset.k, v, (p, m) => { m.off = !m.off; }, (m) => m.off ? `${m.name} desactivado` : `${m.name} activado`);
+    else if (a === 'mremove') { const m = cur()[b.dataset.k].find((x) => x.id === v); if (!m || !(await ask(`¿Quitar ${m.name} de «${cur().name}»? Si solo quieres probar sin él, mejor desactívalo.`, 'Quitar'))) return; await modChange(b.dataset.k, v, (p) => { p[b.dataset.k] = p[b.dataset.k].filter((x) => x.id !== v); }, (m2) => `${m2.name} quitado`); }
+    else if (a === 'etoggle') { readEdit(); const m = EDIT[b.dataset.k].find((x) => x.id === v); if (m) m.off = !m.off; rerenderEdit(); }
     else if (a === 'playforce') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), true); }
     else if (a === 'fixprof') { closeSheet(); EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); VIEW = 'perfiles'; render(); }
     else if (a === 'rmid') { readEdit(); for (const k of ['mods', 'shaders', 'packs']) EDIT[k] = EDIT[k].filter((m) => m.id !== v); rerenderEdit(); toast('Quitado. Recuerda guardar.'); }
@@ -952,9 +1024,9 @@ document.addEventListener('click', async (e) => {
     else if (a === 'cfgsw') { setCfg(b.dataset.k, b.dataset.q, !b.classList.contains('on')); rerenderEdit(); }
     else if (a === 'cfgsel') { setCfg(b.dataset.k, b.dataset.q, v); rerenderEdit(); }
     else if (a === 'combosw') { EDIT.configs = EDIT.configs || {}; EDIT.configs.combos = Object.assign({}, EDIT.configs.combos, { [v]: !b.classList.contains('on') }); rerenderEdit(); }
-    else if (a === 'sel') { SEL = v; store.set('sel', v); render(); toast('Perfil elegido'); }
+    else if (a === 'sel') selectProfile(v);
     else if (a === 'newprof') { EDIT = normProf({ name: '', ram: SYS ? recRam(SYS.ramMB) : 4096, options: { renderDistance: 12, fov: 70, lang: 'es_es', graphics: 'fancy' } }); VIEW = 'perfiles'; render(); $('#e-name')?.focus(); }
-    else if (a === 'edit') { EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); fillIcons(EDIT).then(() => { if (EDIT) { readEdit(); $('#view').innerHTML = vEdit(); } }); }
+    else if (a === 'edit') { closeSheet(); VIEW = 'perfiles'; EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); fillIcons(EDIT).then(() => { if (EDIT && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#view') && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) rerenderEdit(); }); }
     else if (a === 'canceledit') { EDIT = null; render(); }
     else if (a === 'eicon' || a === 'ecolor') { readEdit(); EDIT[a === 'eicon' ? 'icon' : 'color'] = v; const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
     else if (a === 'evsync') { EDIT.options = Object.assign({}, EDIT.options, { vsync: !b.classList.contains('on') }); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }
@@ -965,7 +1037,7 @@ document.addEventListener('click', async (e) => {
       if (a === 'addfrom') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; EDIT = null; VIEW = 'explorar'; render(); toast('Perfil guardado. Elige qué añadir.'); }
       else { EDIT = null; render(); toast('Perfil guardado'); }
     }
-    else if (a === 'delprof') { if (!confirm(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`)) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
+    else if (a === 'delprof') { if (!(await ask(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`, 'Borrar'))) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
     else if (a === 'folder') PC.openFolder(EDIT || cur());
     else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; render(); }
     else if (a === 'xcat') { EX.cat = v; EX.page = 0; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); search(); }
@@ -1003,10 +1075,9 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'xprof') { SEL = t.value; store.set('sel', SEL); EX.page = 0; EX.res = null; render(); }
   if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheet(); $('#fakeml')?.remove(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
   if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }

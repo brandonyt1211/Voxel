@@ -848,8 +848,8 @@ async function oauthCallback(req, env, url, prov, secure) {
   ]);
   const token = await createSession(env, userId, 'web');
   const r = redirect(url.origin, null, 'cuenta', mcn ? 'premium' : prov === 'microsoft' ? (created ? 'nueva-sin-premium' : 'login-sin-premium') : created ? 'nueva' : 'login');
-  const h = new Headers(r.headers); h.append('Set-Cookie', sessionCookie(token, WEB_SESSION_DAYS, secure)); h.append('Set-Cookie', clear);
-  return new Response(null, { status: 302, headers: h });
+  const h = new Headers(r.headers); h.append('Set-Cookie', sessionCookie(token, WEB_SESSION_DAYS, secure));
+  return go(new Response(null, { status: 302, headers: h })); // go() devuelve al launcher si se entró desde ahí
 }
 
 
@@ -870,7 +870,7 @@ function cleanProfile(b) {
   const version = str(b.version, 20); if (!/^\d+\.\d+(\.\d+)?$/.test(version)) fail(400, 'Versión de Minecraft no válida.');
   const loader = LOADERS.includes(b.loader) ? b.loader : 'vanilla';
   const ram = Math.min(32768, Math.max(1024, parseInt(b.ram, 10) || 4096));
-  const list = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => ({ id: str(x && x.id, 80), name: str(x && x.name, 80), slug: str(x && x.slug, 80), source: str(x && x.source, 20), version: str(x && x.version, 40) })).filter((x) => x.id || x.name);
+  const list = (a, n) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => ({ id: str(x && x.id, 80), name: str(x && x.name, 80), slug: str(x && x.slug, 80), source: str(x && x.source, 20), version: str(x && x.version, 40), ...(x && x.off ? { off: true } : {}) })).filter((x) => x.id || x.name);
   return {
     name, version, loader, ram,
     icon: str(b.icon, 20) || 'grass', color: /^#[0-9A-Fa-f]{6}$/.test(b.color || '') ? b.color : '#A6F77B',
