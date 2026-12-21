@@ -243,6 +243,18 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .kli{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
 .sgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 10px;flex-wrap:wrap}.sgh h2{font-size:17px}
 .sg{cursor:pointer}.sg .st{margin-top:2px}.sg.cf{border-color:#2D3F52;background:linear-gradient(160deg,#1A1F2E,var(--p1) 60%)}
+/* jugar con amigos */
+.tunc{border-color:#23485A;background:linear-gradient(160deg,#122029,var(--p1) 55%)}
+.room{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:#0E1210;border:1px solid var(--ln);margin-top:8px;flex-wrap:wrap}
+.room .ri{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#14222B;flex:none}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--acc)}.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 rgba(140,255,110,.6);animation:lv 1.6s infinite}
+@keyframes lv{70%{box-shadow:0 0 0 8px rgba(140,255,110,0)}}
+.cstat{font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px}.cstat.d{background:#14221A;color:var(--acc)}.cstat.r{background:#2A2214;color:var(--acc2)}.cstat.w{background:#1A211E;color:var(--mut)}
+/* servidor */
+.cons{height:300px;overflow:auto;background:#060807;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font:12.5px/1.5 'JetBrains Mono',monospace;color:#B9C5BE;white-space:pre-wrap;word-break:break-word}
+.cons .w{color:var(--acc2)}.cons .e{color:var(--bad)}.cons .g{color:var(--acc)}
+.sv{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);cursor:pointer;transition:border-color .2s}.sv:hover{border-color:#3A4A40}.sv.on{border-color:var(--acc)}
+.sv .si{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:#14222B;flex:none}
 /* teclas */
 .kgrp{border-top:1px solid var(--ln);padding:10px 0}.kgrp:first-of-type{border-top:0}
 .kgrp summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}.kgrp summary::-webkit-details-marker{display:none}
@@ -313,6 +325,7 @@ const IC = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', friends: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-5.6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>', link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>', plus: '<path d="M12 5v14M5 12h14"/>', folder: '<path d="M3 6h6l2 2h10v11H3z"/>', ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'
 };
 const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
@@ -673,7 +686,7 @@ function avatar(u, size) {
 }
 
 function side() {
-  const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['ajustes', 'Ajustes', 'gear']];
+  const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['servidor', 'Servidor', 'server'], ['ajustes', 'Ajustes', 'gear']];
   const badge = (k) => k === 'amigos' && (NOTIF.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
   $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
     `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small></div></div>` : '';
@@ -686,7 +699,8 @@ function render() {
   const v = $('#view');
   if (!USER) { $('#pbarw').innerHTML = ''; v.innerHTML = vLogin(); return; }
   $('#pbarw').innerHTML = VIEW === 'perfiles' && EDIT ? '' : pbar();
-  v.innerHTML = ({ inicio: vHome, perfiles: vProfiles, explorar: vExplore, amigos: vFriends, ajustes: vSettings }[VIEW] || vHome)();
+  v.innerHTML = ({ inicio: vHome, perfiles: vProfiles, explorar: vExplore, amigos: vFriends, servidor: vServer, ajustes: vSettings }[VIEW] || vHome)();
+  if (VIEW === 'servidor') loadServers();
   if (VIEW === 'explorar' && !EX.res && !EX.loading) search();
   if (VIEW === 'explorar') loadSuggestions();
   $('#main').scrollTop = 0;
@@ -753,6 +767,7 @@ function vHome() {
   return `<div class="pg">
     ${LCFG.maintenance.on ? `<div class="ann" style="background:linear-gradient(90deg,#2A2214,#2A1A14);border-color:#4A3A1E">🛠️ <span><b>Mantenimiento:</b> ${esc(LCFG.maintenance.msg || 'Volvemos pronto.')}${USER.admin ? ' <span class="mut">(como admin puedes jugar igual)</span>' : ''}</span></div>` : ''}
     ${PC.desktop && LCFG.minVersion && vnum(PC.version) < vnum(LCFG.minVersion) ? `<div class="ann" style="background:linear-gradient(90deg,#2B1716,#2A1A14);border-color:#4A2422">⬆️ <span>Hay una versión obligatoria del launcher (${esc(LCFG.minVersion)}). ${UPD ? '<button class="btn sm" data-act="upd">Reiniciar y actualizar</button>' : 'Se está descargando…'}</span></div>` : ''}
+    <div id="homerooms">${homeRoomsHtml()}</div>
     ${ANN ? `<div class="ann">${ANN.level === 'evento' ? '🎉' : ANN.level === 'aviso' ? '⚠️' : '📢'} ${esc(ANN.text)}</div>` : ''}
     <section class="hero" style="--hbg:linear-gradient(135deg,${p ? esc(p.color) + '33' : '#16341A'},#0E1A12 70%)">
       <div class="cubes" aria-hidden="true">${CUBES.map(([x, y, s, d], i) => `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-duration:${d}s;animation-delay:-${i * 1.3}s;background:${p ? esc(p.color) : 'var(--acc)'}"></i>`).join('')}</div>
@@ -1239,14 +1254,15 @@ function vFriends() {
   if (!FR) { loadFriends(); return '<div class="pg"><p class="mut">Cargando amigos…</p></div>'; }
   const p = cur();
   const person = (f, mode) => `<div class="fr" style="padding:11px 0">${avatar(f, 40)}<div style="flex:1;min-width:0"><b>${esc(f.name)}</b>${f.badge === 'premium' || f.premium ? ' <span class="tag b">✓</span>' : ''}<div class="mut" style="font-size:13px">${f.online ? esc(f.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:11px">${esc(f.code)}</span></div></div>
-    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && p && p.server ? `<button class="btn sm" data-act="finv" data-v="${f.id}" title="Invitar a ${esc(p.server)}">Invitar</button>` : '') + `<button class="xbtn" data-act="frep" data-v="${f.id}" data-n="${esc(f.name)}" title="Reportar" aria-label="Reportar a ${esc(f.name)}" style="font-size:14px">🚩</button>` + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
+    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && (TUN.room || (p && p.server)) ? `<button class="btn sm" data-act="${TUN.room ? 'tinv' : 'finv'}" data-v="${f.id}" title="Invitar">Invitar</button>` : '') + `<button class="xbtn" data-act="frep" data-v="${f.id}" data-n="${esc(f.name)}" title="Reportar" aria-label="Reportar a ${esc(f.name)}" style="font-size:14px">🚩</button>` + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
   return `<div class="pg"><div class="h"><div><h1>Amigos</h1><p class="mut">Tu código: <b class="mono" style="color:var(--acc)">${esc(USER.code)}</b></p></div></div>
+    <div style="margin-bottom:14px">${tunCard()}</div>
     <form class="row card" id="addf" style="margin-bottom:14px"><input class="in" id="addq" placeholder="Código (VX-AB12) o nombre" style="flex:1 1 200px" aria-label="Código o nombre"><button class="btn">Agregar</button></form>
     <div class="g2">
       <div class="stack" style="display:grid;gap:14px;align-content:start">
         ${FR.incoming.length ? `<div class="card"><h2>Solicitudes · ${FR.incoming.length}</h2>${FR.incoming.map((f) => person(f, 'in')).join('')}</div>` : ''}
         <div class="card"><h2>Tus amigos · ${FR.friends.length}</h2>${FR.friends.map((f) => person(f, 'f')).join('') || '<p class="mut" style="margin:0">Aún no tienes amigos. Comparte tu código.</p>'}
-        ${p && !p.server ? '<p class="mut" style="font-size:12px;margin:10px 0 0">Para invitar desde aquí, ponle un servidor a tu perfil. En el juego usa <span class="mono">/voxel invitar</span>.</p>' : ''}</div>
+        ${!TUN.room && !(p && p.server) ? '<p class="mut" style="font-size:12px;margin:10px 0 0">Para invitar, abre tu mundo en LAN (arriba) o usa <span class="mono">/voxel invitar</span> en el juego.</p>' : ''}</div>
         ${FR.sent.length ? `<div class="card"><h2>Enviadas · ${FR.sent.length}</h2>${FR.sent.map((f) => person(f, 'sent')).join('')}</div>` : ''}
       </div>
       <div class="card" style="align-self:start"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Notificaciones</h2>${NOTIF.items.length ? '<button class="btn sm gh" data-act="nclear">Borrar</button>' : ''}</div>
@@ -1443,6 +1459,256 @@ function showFakeLauncher(p) {
   document.body.appendChild(el);
 }
 
+// =====================================================================
+// JUGAR CON AMIGOS: túnel P2P (WebRTC). Directo entre PCs; si no se puede, por relevo (TURN).
+// En la PC, el launcher conecta cada jugador a tu mundo LAN / servidor, y al invitado le
+// anuncia el mundo en su lista LAN de Multijugador. Funciona con cualquier versión y cargador.
+// =====================================================================
+const HAS_TUN = !!(PC.tun && window.RTCPeerConnection);
+const TUN = { room: null, guests: new Map(), joined: new Map(), rooms: [], n: 0, ice: null, iceAt: 0, turn: false, lan: null, lanAt: 0, auto: store.get('autoOpen', true), opening: false };
+const tconns = new Map();
+async function iceServers() {
+  if (TUN.ice && Date.now() - TUN.iceAt < 3600000) return TUN.ice;
+  const d = await call('/rtc/ice'); TUN.ice = d.iceServers; TUN.turn = !!d.turn; TUN.iceAt = Date.now(); return TUN.ice;
+}
+const waitIce = (pc) => new Promise((res) => { if (pc.iceGatheringState === 'complete') return res(); const t = setTimeout(res, 3500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } }); });
+function pipeDc(dc, id) {
+  dc.binaryType = 'arraybuffer'; dc.bufferedAmountLowThreshold = 256 * 1024;
+  const c = { dc, q: [], paused: false }; tconns.set(id, c);
+  dc.onmessage = (e) => PC.tun.write(id, new Uint8Array(e.data));
+  dc.onbufferedamountlow = () => { if (c.paused) { c.paused = false; PC.tun.resume(id); } };
+  dc.onclose = () => { PC.tun.close(id); tconns.delete(id); };
+  const ready = () => { c.q.forEach((b) => dc.send(b)); c.q = []; PC.tun.resume(id); };
+  if (dc.readyState === 'open') ready(); else dc.onopen = ready;
+  return c;
+}
+if (HAS_TUN) PC.tun.on((ev, a, b) => {
+  if (ev === 'data') { const c = tconns.get(a); if (!c) return; if (c.dc.readyState === 'open') { c.dc.send(b); if (!c.paused && c.dc.bufferedAmount > 2 * 1024 * 1024) { c.paused = true; PC.tun.pause(a); } } else c.q.push(b); }
+  else if (ev === 'close') { const c = tconns.get(a); if (c) { try { c.dc.close(); } catch (_) {} tconns.delete(a); } }
+  else if (ev === 'incoming') { const j = TUN.joined.get(a); if (!j || j.pc.connectionState !== 'connected') { PC.tun.close(b); return; } j.conns++; pipeDc(j.pc.createDataChannel('mc', { ordered: true }), b); }
+  else if (ev === 'lan') onLan(a);
+});
+// ---- anfitrión ----
+async function onLan(w) {
+  TUN.lan = w; TUN.lanAt = Date.now();
+  if (TUN.room && TUN.room.kind === 'lan' && TUN.room.port !== w.port) { TUN.room.port = w.port; paintTun(); }
+  if (!TUN.room && TUN.auto && !TUN.opening && USER) { await openRoom({ port: w.port, kind: 'lan', name: w.motd }); toast(`🌐 Tu mundo «${w.motd}» está abierto a tus amigos`, 5000); }
+  else paintTun();
+}
+setInterval(() => { // si dejas de abrir el mundo en LAN, se cierra la sala
+  if (TUN.room && TUN.room.kind === 'lan' && TUN.lanAt && Date.now() - TUN.lanAt > 9000) { closeRoom(); toast('Cerraste tu mundo: ya no está abierto a tus amigos'); }
+}, 3000);
+async function openRoom({ port, kind, name, srvId }) {
+  if (TUN.opening) return; TUN.opening = true;
+  try {
+    const p = cur(); let shareCode = '';
+    if (kind === 'lan' && p) { try { shareCode = (await call('/profiles/share', { id: p.id })).code; } catch (_) {} }
+    const r = await call('/rooms/open', { name: (name || 'Mundo de ' + USER.name).slice(0, 60), kind, version: kind === 'lan' && p ? p.version : (SRV.list.find((x) => x.id === srvId) || {}).version || '', loader: kind === 'lan' && p ? p.loader : '', shareCode });
+    TUN.room = { ...r.room, port: Number(port), kind, srvId, shareCode }; hostLoop(); paintTun();
+  } finally { TUN.opening = false; }
+}
+async function closeRoom() {
+  const r = TUN.room; TUN.room = null;
+  for (const g of TUN.guests.values()) { try { g.pc.close(); } catch (_) {} }
+  TUN.guests.clear(); paintTun();
+  if (r) call('/rooms/close', {}).catch(() => {});
+}
+async function hostLoop() {
+  const me = TUN.room;
+  while (TUN.room === me) {
+    try {
+      const d = await call('/rooms/poll', { room: me.id, players: [...TUN.guests.values()].filter((g) => g.pc.connectionState === 'connected').length });
+      for (const o of d.offers) acceptGuest(o).catch(() => {});
+    } catch (e) { if (/cerró/.test(e.message)) { if (TUN.room === me) { TUN.room = null; paintTun(); } return; } }
+    await sleep(document.hidden ? 2500 : 1500);
+  }
+}
+async function acceptGuest(o) {
+  const room = TUN.room; if (!room) return;
+  const pc = new RTCPeerConnection({ iceServers: await iceServers() });
+  const g = { pc, name: o.fromName, id: o.from, conns: 0 }; TUN.guests.set(o.sid, g);
+  pc.ondatachannel = (e) => { if (e.channel.label !== 'mc') return; const id = 'h' + (++TUN.n) + o.sid.slice(0, 6); g.conns++; pipeDc(e.channel, id); PC.tun.connect(id, TUN.room ? TUN.room.port : room.port).catch(() => {}); };
+  pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) TUN.guests.delete(o.sid); if (pc.connectionState === 'connected') toast(`🎮 ${o.fromName} se conectó a tu mundo`); paintTun(); };
+  await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp });
+  await pc.setLocalDescription(await pc.createAnswer()); await waitIce(pc);
+  await call(`/rooms/${room.id}/answer`, { sid: o.sid, to: o.from, sdp: pc.localDescription.sdp });
+  paintTun();
+}
+// ---- invitado ----
+async function joinRoom(room) {
+  if (!HAS_TUN) { toast('Para unirte necesitas el launcher VOXEL para Windows'); return; }
+  if (TUN.joined.has(room.id)) return;
+  const pc = new RTCPeerConnection({ iceServers: await iceServers() });
+  pc.createDataChannel('ctl');
+  const j = { pc, room, state: 'conectando', conns: 0, port: 0 }; TUN.joined.set(room.id, j); paintTun();
+  const fail = (m) => { j.state = 'error'; j.err = m; try { pc.close(); } catch (_) {} PC.tun.unlisten(room.id).catch(() => {}); paintTun(); };
+  try {
+    await pc.setLocalDescription(await pc.createOffer()); await waitIce(pc);
+    const { sid } = await call(`/rooms/${room.id}/offer`, { sdp: pc.localDescription.sdp });
+    let ans = null;
+    for (let i = 0; i < 30 && !ans; i++) { const a = await call(`/rooms/${room.id}/answer?sid=${sid}`); if (a.sdp) ans = a.sdp; else if (a.rejected) throw new Error(a.reason || 'No te dejó entrar.'); else await sleep(1000); }
+    if (!ans) throw new Error('El anfitrión no respondió. ¿Tiene VOXEL abierto?');
+    await pc.setRemoteDescription({ type: 'answer', sdp: ans });
+    await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('No se pudo conectar con tu amigo. Prueba de nuevo.')), 20000); const chk = () => { if (pc.connectionState === 'connected') { clearTimeout(t); res(); } else if (pc.connectionState === 'failed') { clearTimeout(t); rej(new Error(TUN.turn ? 'La conexión falló.' : 'Sus redes no permiten conexión directa y el relevo de VOXEL aún no está activado.')); } }; pc.addEventListener('connectionstatechange', chk); chk(); });
+    j.port = await PC.tun.listen(room.id, `${room.name} · VOXEL`);
+    j.state = 'ok';
+    pc.addEventListener('connectionstatechange', () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState) && j.state === 'ok') { j.state = pc.connectionState === 'disconnected' ? 'reconectando' : 'cerrado'; if (j.state === 'cerrado') { PC.tun.unlisten(room.id).catch(() => {}); } paintTun(); } else if (pc.connectionState === 'connected' && j.state === 'reconectando') { j.state = 'ok'; paintTun(); } });
+    toast(`✓ Conectado con ${room.host.name}: abre Minecraft → Multijugador`, 6000);
+    paintTun();
+  } catch (e) { fail(e.message); }
+}
+function leaveRoom(id) { const j = TUN.joined.get(id); if (!j) return; try { j.pc.close(); } catch (_) {} PC.tun.unlisten(id).catch(() => {}); TUN.joined.delete(id); paintTun(); }
+// tipo de conexión y ping, desde las estadísticas de WebRTC
+async function linkInfo(pc) {
+  try {
+    const st = await pc.getStats(); let pair = null; const by = {};
+    st.forEach((x) => { by[x.id] = x; if (x.type === 'transport' && x.selectedCandidatePairId) pair = x.selectedCandidatePairId; });
+    let cp = pair && by[pair]; if (!cp) st.forEach((x) => { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') cp = x; });
+    if (!cp) return null;
+    const lc = by[cp.localCandidateId], rc = by[cp.remoteCandidateId];
+    return { relay: (lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay'), ms: cp.currentRoundTripTime != null ? Math.round(cp.currentRoundTripTime * 1000) : null };
+  } catch (_) { return null; }
+}
+const statHtml = (li) => !li ? '<span class="cstat w">Conectando…</span>' : `<span class="cstat ${li.relay ? 'r' : 'd'}">${li.relay ? '↻ Por relevo' : '⚡ Directa'}${li.ms != null ? ' · ' + li.ms + ' ms' : ''}</span>`;
+setInterval(async () => { // refresca ping y tipo de conexión
+  if (!document.getElementById('tunc')) return;
+  for (const g of TUN.guests.values()) g.li = await linkInfo(g.pc);
+  for (const j of TUN.joined.values()) if (j.state === 'ok') j.li = await linkInfo(j.pc);
+  paintTun();
+}, 3000);
+async function loadRooms() {
+  try {
+    const d = await call('/rooms/friends'); TUN.rooms = d.rooms;
+    for (const id of d.autoJoin || []) { const r = d.rooms.find((x) => x.id === id); if (r && HAS_TUN) { toast(`Uniéndote al mundo de ${r.host.name}…`); joinRoom(r); } }
+    paintTun(); if (VIEW === 'inicio') paintHomeRooms();
+  } catch (_) {}
+}
+function tunCard() {
+  const p = cur(), r = TUN.room, online = FR ? FR.friends.filter((f) => f.online) : [];
+  const guests = [...TUN.guests.values()].filter((g) => g.pc.connectionState !== 'closed');
+  const host = !HAS_TUN ? `<p class="mut" style="margin:0">Abrir tu mundo a tus amigos funciona en el <b style="color:var(--ink)">launcher VOXEL para Windows</b>.</p>`
+    : r ? `<div class="room"><span class="ri">${r.kind === 'server' ? '🖥️' : '🌍'}</span><div style="flex:1 1 200px;min-width:0"><span class="live">ABIERTO A TUS AMIGOS</span><b style="display:block">${esc(r.name)}</b><small class="mut">${r.kind === 'server' ? 'Tu servidor de VOXEL' : 'Tu mundo LAN'} · puerto ${r.port}${r.shareCode ? ` · perfil ${esc(r.shareCode)}` : ''}</small></div><button class="btn sm bad" data-act="tclose">Cerrar</button></div>
+        ${guests.length ? guests.map((g) => `<div class="fr"><span class="dot" style="background:${g.pc.connectionState === 'connected' ? 'var(--acc)' : 'var(--acc2)'}"></span><b style="flex:1">${esc(g.name)}</b>${statHtml(g.li)}</div>`).join('') : '<p class="mut" style="font-size:13px;margin:10px 0 0">Nadie conectado todavía. Invita a un amigo:</p>'}
+        <div class="row" style="gap:6px;margin-top:8px">${online.length ? online.map((f) => `<button class="btn sm gh" data-act="tinv" data-v="${f.id}">${ic('plus')}${esc(f.name)}</button>`).join('') : '<span class="mut" style="font-size:13px">Ninguno de tus amigos está en línea ahora.</span>'}</div>`
+    : `<div class="room"><span class="ri">🌍</span><div style="flex:1 1 220px;min-width:0"><b>Abre tu mundo a tus amigos</b><small class="mut" style="display:block">En Minecraft: <b style="color:var(--ink)">Esc → Abrir en LAN → Abrir mundo en LAN</b>. ${TUN.auto ? 'VOXEL lo abre solo a tus amigos, desde cualquier casa.' : 'Luego toca «Abrir».'}</small>${TUN.lan && Date.now() - TUN.lanAt < 9000 ? `<small class="mut" style="display:block">Detectado: «${esc(TUN.lan.motd)}» (puerto ${TUN.lan.port})</small>` : ''}</div>
+        <form class="row" id="tportf" style="gap:6px"><input class="in" id="tport" inputmode="numeric" placeholder="Puerto (ej. 55391)" value="${TUN.lan && Date.now() - TUN.lanAt < 9000 ? TUN.lan.port : ''}" style="width:150px;height:38px"><button class="btn sm">Abrir</button></form></div>
+      <div class="opt" style="padding-bottom:0"><div><b>Abrir solo a mis amigos al abrir en LAN</b><small>Solo tus amigos de VOXEL pueden entrar</small></div><button class="swt ${TUN.auto ? 'on' : ''}" role="switch" aria-checked="${TUN.auto}" data-act="tauto" aria-label="Abrir automáticamente"></button></div>`;
+  const rooms = TUN.rooms.filter((x) => !TUN.room || x.id !== TUN.room.id);
+  const joined = [...TUN.joined.values()];
+  const roomRow = (x) => { const j = TUN.joined.get(x.id), mine = p && x.version === p.version && x.loader === p.loader; return `<div class="room"><span class="ri">${x.kind === 'server' ? '🖥️' : '🌍'}</span><div style="flex:1 1 200px;min-width:0"><b>${esc(x.name)}</b><small class="mut" style="display:block">de ${esc(x.host.name)} · ${x.version ? esc(x.version) : ''} ${x.loader ? LDN[x.loader] || '' : ''} · ${x.players} jugando</small>
+      ${!j && x.shareCode && !mine ? `<small style="color:var(--acc2)">Tu perfil no coincide: <a href="#" data-act="tprof" data-v="${esc(x.shareCode)}" style="color:var(--acc)">cargar su perfil</a></small>` : ''}
+      ${j ? (j.state === 'ok' ? `<div class="row" style="gap:6px;margin-top:6px">${statHtml(j.li)}<small class="mut">En Minecraft: <b style="color:var(--ink)">Multijugador</b> → aparece abajo como «${esc(x.name)} · VOXEL». O agrega <span class="mono" style="color:var(--ink)">localhost:${j.port}</span></small><button class="btn sm gh" data-act="copy" data-v="localhost:${j.port}">Copiar</button></div>` : j.state === 'error' ? `<div class="err" style="margin-top:6px">${esc(j.err)}</div>` : `<small class="mut">${j.state === 'reconectando' ? 'Reconectando…' : j.state === 'cerrado' ? 'Tu amigo cerró el mundo.' : 'Conectando con ' + esc(x.host.name) + '…'}</small>`) : ''}</div>
+      ${j && j.state !== 'error' && j.state !== 'cerrado' ? `<button class="btn sm gh" data-act="tleave" data-v="${x.id}">Salir</button>` : `<button class="btn sm" data-act="tjoin" data-v="${x.id}" ${HAS_TUN ? '' : 'disabled title="Solo en el launcher para Windows"'}>${j ? 'Reintentar' : 'Unirme'}</button>`}</div>`; };
+  return `<div class="card tunc" id="tunc"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🎮 Jugar con amigos</h2><small class="mut">${HAS_TUN ? (TUN.ice ? (TUN.turn ? 'Directo o por relevo' : 'Conexión directa') : 'Sin abrir puertos') : ''}</small></div>
+    <p class="mut" style="font-size:13px;margin:6px 0 4px">Juega desde casas distintas sin abrir puertos ni servidores. La conexión va <b style="color:var(--ink)">directa entre las PCs</b> (la de menor latencia), y funciona con cualquier versión y cargador.</p>
+    ${host}
+    <h3 style="font-size:14px;margin:16px 0 0">Mundos abiertos de tus amigos · ${rooms.length}</h3>
+    ${rooms.length ? rooms.map(roomRow).join('') : '<p class="mut" style="font-size:13px;margin:6px 0 0">Ninguno ahora. Cuando un amigo abra su mundo, aparece aquí.</p>'}
+    ${joined.filter((j) => !rooms.some((x) => x.id === j.room.id)).map((j) => roomRow(j.room)).join('')}</div>`;
+}
+function paintTun() { const el = $('#tunc'); if (!el) return; if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; el.outerHTML = tunCard(); }
+function paintHomeRooms() { const el = $('#homerooms'); if (el) el.innerHTML = homeRoomsHtml(); }
+const homeRoomsHtml = () => TUN.rooms.length ? `<div class="ann" style="background:linear-gradient(90deg,#122029,#14222B);border-color:#23485A">🎮 <span style="flex:1"><b>${esc(TUN.rooms[0].host.name)}</b> tiene su mundo abierto${TUN.rooms.length > 1 ? ` (y ${TUN.rooms.length - 1} más)` : ''}.</span><button class="btn sm" data-act="nav" data-v="amigos">Ver</button></div>` : '';
+
+// =====================================================================
+// MODO SERVIDOR: tu propio servidor en tu PC, abierto a tus amigos por el túnel
+// =====================================================================
+const SRVT = { paper: ['Paper', 'Plugins (como Spigot), muy optimizado'], fabric: ['Fabric', 'Mods de Fabric'], forge: ['Forge', 'Mods de Forge (1.17+)'], neoforge: ['NeoForge', 'Mods de NeoForge (1.20.2+)'], vanilla: ['Vanilla', 'El servidor oficial, sin mods'] };
+const SRV = { list: [], sel: store.get('srvSel', ''), logs: {}, st: {}, edit: null };
+const srvApi = () => PC.srv;
+async function loadServers() {
+  if (!PC.srv) { paintSrv(); return; }
+  try { SRV.list = await PC.srv.list(); for (const s2 of SRV.list) SRV.st[s2.id] = Object.assign(SRV.st[s2.id] || {}, await PC.srv.status(s2.id)); } catch (e) { toast(e.message); }
+  if (!SRV.list.some((x) => x.id === SRV.sel)) SRV.sel = (SRV.list[0] || {}).id || '';
+  paintSrv();
+}
+if (PC.srv) PC.srv.on((ev, id, a, b) => {
+  const L = (SRV.logs[id] = SRV.logs[id] || []);
+  if (ev === 'line' || ev === 'log') { L.push(String(a)); if (L.length > 800) L.splice(0, L.length - 800); const c = $('#cons'); if (c && SRV.sel === id) { const near = c.scrollHeight - c.scrollTop - c.clientHeight < 40; c.insertAdjacentHTML('beforeend', lineHtml(String(a))); while (c.childElementCount > 800) c.firstElementChild.remove(); if (near) c.scrollTop = c.scrollHeight; } }
+  else if (ev === 'state') { SRV.st[id] = Object.assign(SRV.st[id] || {}, { running: a !== 'stopped', ready: a === 'ready' }); if (a === 'ready') { toast('🟢 Servidor encendido'); const sv = SRV.list.find((x) => x.id === id); if (sv && store.get('srvOpen:' + id, true) && HAS_TUN && !TUN.room) openRoom({ port: sv.port, kind: 'server', name: sv.name, srvId: id }).catch(() => {}); } if (a === 'stopped') { if (TUN.room && TUN.room.srvId === id) closeRoom(); SRV.st[id].players = []; } paintSrv(); }
+  else if (ev === 'players') { SRV.st[id] = Object.assign(SRV.st[id] || {}, { players: a }); paintSrv(); }
+  else if (ev === 'progress') { const el = $('#srvprog'); if (el) el.textContent = `${Math.round(a * 100)} % · ${b}`; }
+});
+const lineHtml = (l) => `<div class="${/WARN|⚠/.test(l) ? 'w' : /ERROR|Exception|FAILED/.test(l) ? 'e' : /Done \(|joined the game|✓/.test(l) ? 'g' : ''}">${esc(l)}</div>`;
+function vServer() {
+  if (!PC.srv) return `<div class="pg"><div class="h"><div><h1>Servidor</h1><p class="mut">Tu propio servidor de Minecraft en tu PC, abierto a tus amigos sin abrir puertos.</p></div></div>
+    <div class="card" style="text-align:center;padding:40px 20px"><div style="font-size:48px">🖥️</div><h2>Disponible en el launcher para Windows</h2><p class="mut">El servidor corre en tu PC: elige Paper (plugins), Fabric, Forge, NeoForge o Vanilla, la RAM, premium o no premium, y tus amigos entran con un clic.</p><a class="btn" href="https://github.com/brandonyt1211/Voxel/releases/latest/download/VOXEL-Launcher-Setup.exe">Descargar VOXEL para Windows</a></div></div>`;
+  return `<div class="pg" id="srvpg">${srvHtml()}</div>`;
+}
+function paintSrv() { const el = $('#srvpg'); if (!el) return; if (el.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.id !== 'srvcmd') return; const y = $('#main').scrollTop, cy = $('#cons') ? $('#cons').scrollTop : null; el.innerHTML = srvHtml(); $('#main').scrollTop = y; const c = $('#cons'); if (c) c.scrollTop = cy == null ? c.scrollHeight : cy; }
+function srvForm(c, isNew) {
+  const max = SYS ? Math.min(32768, Math.floor(SYS.ramMB * 0.6 / 512) * 512) : 8192;
+  const sel = (id, opts, v) => `<select class="sel" id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  return `<div class="card" id="srvform"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${isNew ? '➕ Nuevo servidor' : '⚙ Ajustes del servidor'}</h2>${isNew ? '<button class="btn sm gh" data-act="srvcancel">Cancelar</button>' : ''}</div>
+    <div class="g2" style="gap:10px">
+      <div><label class="l" for="s-name">Nombre</label><input class="in" id="s-name" maxlength="40" value="${esc(c.name || '')}" placeholder="Servidor de amigos"></div>
+      <div><label class="l" for="s-ver">Versión</label>${sel('s-ver', MCV.map((v) => [v, v]), c.version || '1.21.1')}</div></div>
+    <label class="l">Tipo de servidor</label><div class="chips">${Object.entries(SRVT).map(([k, [n, d]]) => `<button type="button" class="${(c.type || 'paper') === k ? 'on' : ''}" data-act="stype" data-v="${k}" title="${esc(d)}">${n}</button>`).join('')}</div>
+    <small class="mut">${esc(SRVT[c.type || 'paper'][1])}</small>
+    <label class="l" for="s-ram">RAM del servidor: <b id="s-ramv">${((c.ram || 4096) / 1024).toFixed(1)} GB</b></label><input type="range" class="rng" id="s-ram" min="1024" max="${max}" step="512" value="${Math.min(c.ram || 4096, max)}">
+    <small class="mut">Si juegas en esta misma PC, deja RAM para Minecraft y Windows.</small>
+    <label class="l">¿Quién puede entrar?</label><div class="chips"><button type="button" class="${c.online !== false ? 'on' : ''}" data-act="sonline" data-v="1">✓ Solo cuentas premium</button><button type="button" class="${c.online === false ? 'on' : ''}" data-act="sonline" data-v="0">Premium y no premium</button></div>
+    ${c.online === false ? '<div class="warn am">⚠ <span>Sin verificación de Mojang cualquiera puede entrar con cualquier nombre. Activa la lista blanca para que solo entren tus amigos.</span></div>' : ''}
+    <div class="g2" style="gap:10px">
+      <div><label class="l" for="s-mode">Modo de juego</label>${sel('s-mode', [['survival', 'Supervivencia'], ['creative', 'Creativo'], ['adventure', 'Aventura'], ['spectator', 'Espectador']], c.gamemode || 'survival')}</div>
+      <div><label class="l" for="s-diff">Dificultad</label>${sel('s-diff', [['peaceful', 'Pacífico'], ['easy', 'Fácil'], ['normal', 'Normal'], ['hard', 'Difícil']], c.difficulty || 'normal')}</div>
+      <div><label class="l" for="s-max">Jugadores máximos</label><input class="in" id="s-max" type="number" min="1" max="200" value="${c.maxPlayers || 10}"></div>
+      <div><label class="l" for="s-motd">Mensaje del servidor</label><input class="in" id="s-motd" maxlength="59" value="${esc(c.motd || 'Servidor de VOXEL')}"></div>
+      ${isNew ? `<div><label class="l" for="s-seed">Semilla (opcional)</label><input class="in" id="s-seed" maxlength="40" value="${esc(c.seed || '')}"></div>` : ''}
+      <div><label class="l" for="s-prof">Mods de un perfil <span class="mut" style="font-weight:500">(opcional)</span></label>${sel('s-prof', [['', 'Ninguno'], ...PROFS.map((x) => [x.id, `${x.name} · ${x.version} ${LDN[x.loader]}`])], c.profileId || '')}</div></div>
+    ${[['pvp', 'PvP', 'Los jugadores pueden atacarse', c.pvp !== false], ['whitelist', 'Lista blanca', 'Solo entran los que agregues con /whitelist add', !!c.whitelist], ['commandBlocks', 'Bloques de comandos', '', !!c.commandBlocks], ['open', 'Abrir a mis amigos al encender', 'Tus amigos de VOXEL lo ven y entran sin abrir puertos', c.open !== false]].map(([k, t, d, on]) => `<div class="opt"><div><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div><button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="ssw" data-k="${k}" aria-label="${t}"></button></div>`).join('')}
+    <label class="opt" style="cursor:pointer;border-top:1px solid var(--ln)"><div><b>Acepto el EULA de Minecraft</b><small>Es obligatorio para encender un servidor. <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener" style="color:var(--acc)">Leer el EULA</a></small></div><input type="checkbox" id="s-eula" ${c.eula ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--acc)"></label>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="${isNew ? 'srvcreate' : 'srvsave'}">${isNew ? 'Crear servidor' : 'Guardar ajustes'}</button>${!isNew ? '<button class="btn bad" data-act="srvdel">Borrar servidor</button>' : ''}</div></div>`;
+}
+function readSrvForm() {
+  const c = SRV.edit || {};
+  return Object.assign(c, { name: $('#s-name').value.trim(), version: $('#s-ver').value, ram: +$('#s-ram').value, gamemode: $('#s-mode').value, difficulty: $('#s-diff').value, maxPlayers: +$('#s-max').value, motd: $('#s-motd').value, seed: $('#s-seed') ? $('#s-seed').value : c.seed, profileId: $('#s-prof').value, eula: $('#s-eula').checked });
+}
+function srvHtml() {
+  if (SRV.edit && SRV.edit.isNew) return `<div class="h"><div><h1>Servidor</h1></div></div>${srvForm(SRV.edit, true)}`;
+  const s2 = SRV.list.find((x) => x.id === SRV.sel), st = s2 ? SRV.st[s2.id] || {} : {};
+  return `<div class="h"><div><h1>Servidor</h1><p class="mut">Tu propio servidor en tu PC. Tus amigos entran por VOXEL sin abrir puertos.</p></div><button class="btn" data-act="srvnew">${ic('plus')}Nuevo servidor</button></div>
+    ${SRV.list.length ? `<div class="g3" style="margin-top:0">${SRV.list.map((x) => { const t = SRV.st[x.id] || {}; return `<div class="sv ${x.id === SRV.sel ? 'on' : ''}" data-act="srvsel" data-v="${x.id}"><span class="si">${t.ready ? '🟢' : t.running ? '🟡' : '🖥️'}</span><div style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.name)}</b><small class="mut">${SRVT[x.type][0]} ${esc(x.version)} · ${t.ready ? 'Encendido' : t.running ? 'Encendiendo…' : 'Apagado'}</small></div></div>`; }).join('')}</div>`
+      : `<div class="card" style="text-align:center;padding:40px 20px"><div style="font-size:48px">🖥️</div><h2>Crea tu primer servidor</h2><p class="mut">Paper para plugins, Fabric/Forge/NeoForge para mods, o Vanilla. VOXEL descarga todo y lo deja listo.</p><button class="btn" data-act="srvnew">${ic('plus')}Nuevo servidor</button></div>`}
+    ${s2 ? `<div class="g2" style="margin-top:14px;align-items:start">
+      <div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(s2.name)}</h2><small class="mut">${SRVT[s2.type][0]} ${esc(s2.version)} · ${(s2.ram / 1024).toFixed(1)} GB · ${s2.online ? 'solo premium' : 'premium y no premium'} · puerto ${s2.port}</small></div>
+        ${st.running ? `<button class="btn bad" data-act="srvstop" data-v="${s2.id}">■ Apagar</button>` : `<button class="btn" data-act="srvstart" data-v="${s2.id}" ${s2.eula ? '' : 'disabled title="Acepta el EULA en los ajustes"'}>${ic('play')}Encender</button>`}</div>
+        ${!s2.eula ? '<div class="warn am">⚠ <span>Para encenderlo acepta el EULA de Minecraft en los ajustes de abajo.</span></div>' : ''}
+        ${st.ready ? `<div class="room"><span class="ri">🌐</span><div style="flex:1 1 200px"><b>${TUN.room && TUN.room.srvId === s2.id ? '<span class="live">ABIERTO A TUS AMIGOS</span>' : 'Solo en esta PC'}</b><small class="mut" style="display:block">Tú entras con <span class="mono" style="color:var(--ink)">localhost:${s2.port}</span>${TUN.room && TUN.room.srvId === s2.id ? ' · tus amigos con «Unirme» en Amigos' : ''}</small></div>${HAS_TUN ? (TUN.room && TUN.room.srvId === s2.id ? '<button class="btn sm gh" data-act="tclose">Cerrar a amigos</button>' : `<button class="btn sm" data-act="srvopen" data-v="${s2.id}">Abrir a amigos</button>`) : ''}<button class="btn sm gh" data-act="copy" data-v="localhost:${s2.port}">Copiar</button></div>` : ''}
+        <div class="row" style="justify-content:space-between;margin:14px 0 6px"><b>Consola</b><span class="mut" style="font-size:12px">${(st.players || []).length ? '👥 ' + st.players.map(esc).join(', ') : 'Sin jugadores'}</span></div>
+        <div class="cons" id="cons" role="log" aria-live="off">${(SRV.logs[s2.id] || []).map(lineHtml).join('') || '<span class="mut">El servidor está apagado.</span>'}</div>
+        <form class="row" id="srvcmdf" style="margin-top:8px;flex-wrap:nowrap"><input class="in mono" id="srvcmd" placeholder="${st.running ? 'Comando: op Kenji_Nak, whitelist add …' : 'Enciende el servidor para escribir comandos'}" ${st.running ? '' : 'disabled'} aria-label="Comando"><button class="btn" ${st.running ? '' : 'disabled'}>Enviar</button></form>
+        <div class="row" style="gap:6px;margin-top:8px">${[['op ' + (USER.mcName || USER.name), '👑 Hacerme OP'], ['list', '👥 Jugadores'], ['save-all', '💾 Guardar'], ['time set day', '☀️ Día'], ['weather clear', '🌤 Despejado']].map(([cmd, l]) => `<button class="btn sm gh" data-act="srvquick" data-v="${esc(cmd)}" ${st.running ? '' : 'disabled'}>${l}</button>`).join('')}</div></div>
+      <div style="display:grid;gap:14px">
+        <div class="card"><h2>${s2.type === 'paper' ? '🧩 Plugins' : s2.type === 'vanilla' ? '📦 Sin mods' : '🧩 Mods'}</h2>
+          ${s2.type === 'vanilla' ? '<p class="mut" style="margin:0">El servidor Vanilla no usa mods ni plugins. Cambia el tipo a Paper o Fabric si quieres.</p>'
+            : s2.type === 'paper' ? `<p class="mut" style="font-size:13px;margin:0 0 8px">Busca plugins para ${esc(s2.version)} en Modrinth.</p><form class="row" id="plgf" style="flex-wrap:nowrap"><input class="in" id="plgq" placeholder="EssentialsX, LuckPerms, WorldEdit…"><button class="btn">Buscar</button></form><div id="plgres"></div>`
+            : `<p class="mut" style="font-size:13px;margin:0 0 8px">${s2.profileId && PROFS.find((x) => x.id === s2.profileId) ? `Usa los mods de «${esc(PROFS.find((x) => x.id === s2.profileId).name)}». VOXEL deja fuera los que son solo para el cliente.` : 'Elige un perfil en los ajustes para copiar sus mods.'}</p>${s2.profileId ? `<button class="btn sm" data-act="srvmods" data-v="${s2.id}" ${st.running ? 'disabled title="Apágalo primero"' : ''}>Instalar los mods del perfil</button>` : ''}`}
+          <div class="mut" id="srvprog" style="font-size:12px;margin-top:6px"></div>
+          <button class="btn sm gh" style="margin-top:8px" data-act="srvfolder" data-v="${s2.id}">${ic('folder')}Abrir la carpeta</button></div>
+        ${SRV.edit && SRV.edit.id === s2.id ? srvForm(SRV.edit, false) : `<button class="btn gh" data-act="srvedit" data-v="${s2.id}">⚙ Ajustes del servidor</button>`}
+      </div></div>` : ''}`;
+}
+async function srvInstallMods(id) {
+  const sv = SRV.list.find((x) => x.id === id), prof = PROFS.find((x) => x.id === sv.profileId); if (!prof) return;
+  const pseudo = { ...prof, version: sv.version, loader: sv.type };
+  const el = () => $('#srvprog'); if (el()) el().textContent = 'Revisando los mods del perfil…';
+  const files = [], skipped = [];
+  for (const m of prof.mods.filter((x) => !x.off)) {
+    try {
+      if (!isCf(m.id)) { const pr = await proj(m.id); if (pr.server_side === 'unsupported') { skipped.push(m.name); continue; } }
+      const v = await bestVersion(m.id, pseudo, 'mod'); if (!v) { skipped.push(m.name); continue; }
+      if (v.cf && !v.cf.allowed) { skipped.push(m.name + ' (descarga manual)'); continue; }
+      const f = v.files.find((x) => x.primary) || v.files[0];
+      files.push({ url: f.url, filename: f.filename, sha1: f.hashes.sha1, size: f.size, kind: 'mod' });
+      for (const d of v.dependencies.filter((d2) => d2.dependency_type === 'required' && d2.project_id && !prof.mods.some((x) => x.id === d2.project_id))) { const dv = await bestVersion(d.project_id, pseudo, 'mod'); const df = dv && (dv.files.find((x) => x.primary) || dv.files[0]); if (df && !files.some((x) => x.filename === df.filename)) files.push({ url: df.url, filename: df.filename, sha1: df.hashes.sha1, size: df.size, kind: 'mod' }); }
+    } catch (_) { skipped.push(m.name); }
+  }
+  await PC.srv.addons(id, files);
+  if (el()) el().textContent = `✓ ${files.length} mods en el servidor${skipped.length ? ` · sin instalar (solo cliente o sin versión): ${skipped.join(', ')}` : ''}`;
+  toast(`✓ ${files.length} mods instalados en el servidor`);
+}
+
 // ---------------- Compartir perfiles con un código ----------------
 const shareLink = (code) => `${location.origin}/beta/?perfil=${code}`;
 async function shareSheet(id, withServer) {
@@ -1593,6 +1859,34 @@ document.addEventListener('click', async (e) => {
     else if (a === 'copy') { try { await navigator.clipboard.writeText(v); toast('Copiado ✓'); } catch (_) { const t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copiado ✓'); } catch (__) { toast(v, 6000); } t.remove(); } }
     else if (a === 'loadcode') loadCodeSheet('');
     else if (a === 'doimport') await importShare(v, b);
+    else if (a === 'tjoin') { const x = TUN.rooms.find((y) => y.id === v) || (TUN.joined.get(v) || {}).room; if (x) { TUN.joined.delete(v); joinRoom(x); } }
+    else if (a === 'tleave') leaveRoom(v);
+    else if (a === 'tclose') { await closeRoom(); toast('Tu mundo ya no está abierto a tus amigos'); }
+    else if (a === 'tauto') { TUN.auto = !TUN.auto; store.set('autoOpen', TUN.auto); paintTun(); }
+    else if (a === 'tinv') { if (!TUN.room) return; await call('/invites', { to: v, address: 'voxel:' + TUN.room.id, world: TUN.room.name }); toast('Invitación enviada: le aparece en VOXEL y en el juego'); }
+    else if (a === 'tprof') { previewShare(v); }
+    else if (a === 'srvnew') { SRV.edit = { isNew: true, type: 'paper', version: '1.21.1', ram: Math.min(4096, SYS ? Math.floor(SYS.ramMB * 0.3 / 512) * 512 : 4096), online: true, pvp: true, open: true }; paintSrv(); }
+    else if (a === 'srvcancel') { SRV.edit = null; paintSrv(); }
+    else if (a === 'srvsel') { SRV.sel = v; store.set('srvSel', v); SRV.edit = null; paintSrv(); }
+    else if (a === 'srvedit') { SRV.edit = JSON.parse(JSON.stringify(SRV.list.find((x) => x.id === v))); SRV.edit.open = store.get('srvOpen:' + v, true); paintSrv(); $('#srvform')?.scrollIntoView({ behavior: 'smooth' }); }
+    else if (a === 'stype') { readSrvForm(); SRV.edit.type = v; paintSrv(); }
+    else if (a === 'sonline') { readSrvForm(); SRV.edit.online = v === '1'; paintSrv(); }
+    else if (a === 'ssw') { readSrvForm(); SRV.edit[b.dataset.k] = !b.classList.contains('on'); paintSrv(); }
+    else if (a === 'srvcreate' || a === 'srvsave') {
+      const c = readSrvForm(); if (!c.name) { toast('Ponle un nombre'); return; }
+      const out = a === 'srvcreate' ? await PC.srv.create(c) : await PC.srv.update(c.id, c);
+      // «abrir a amigos» se guarda junto a los ajustes del launcher
+      SRV.edit = null; SRV.sel = out.id; store.set('srvSel', out.id); store.set('srvOpen:' + out.id, c.open !== false);
+      await loadServers(); toast(a === 'srvcreate' ? '✓ Servidor creado. Al encenderlo, VOXEL descarga todo.' : 'Ajustes guardados (se aplican al encender)');
+    }
+    else if (a === 'srvdel') { const sv = SRV.list.find((x) => x.id === SRV.edit.id); if (!(await ask(`¿Borrar «${sv.name}» y su mundo? No se puede deshacer.`, 'Borrar'))) return; await PC.srv.remove(sv.id); SRV.edit = null; await loadServers(); toast('Servidor borrado'); }
+    else if (a === 'srvstart') { b.disabled = true; SRV.logs[v] = []; SRV.st[v] = { running: true }; paintSrv(); try { await PC.srv.start(v); } catch (e2) { SRV.st[v] = { running: false }; paintSrv(); throw e2; } }
+    else if (a === 'srvstop') { await PC.srv.stop(v); toast('Apagando (guarda el mundo primero)…'); }
+    else if (a === 'srvopen') { const sv = SRV.list.find((x) => x.id === v); await openRoom({ port: sv.port, kind: 'server', name: sv.name, srvId: v }); toast('🌐 Tu servidor está abierto a tus amigos'); paintSrv(); }
+    else if (a === 'srvquick') { await PC.srv.command(SRV.sel, v); }
+    else if (a === 'srvfolder') PC.srv.folder(v);
+    else if (a === 'srvmods') { b.disabled = true; try { await srvInstallMods(v); } finally { b.disabled = false; } }
+    else if (a === 'plgadd') { const sv = SRV.list.find((x) => x.id === SRV.sel); b.disabled = true; b.textContent = 'Instalando…'; try { const vs = await mr(`/project/${v}/version?game_versions=${encodeURIComponent(JSON.stringify([sv.version]))}&loaders=${encodeURIComponent(JSON.stringify(['paper', 'spigot', 'bukkit']))}`); const f = vs[0] && (vs[0].files.find((x) => x.primary) || vs[0].files[0]); if (!f) throw new Error('No tiene versión para ' + sv.version); const cur2 = store.get('plg:' + sv.id, []); const list = cur2.filter((x) => x.filename !== f.filename).concat([{ url: f.url, filename: f.filename, sha1: f.hashes.sha1, size: f.size, kind: 'mod', id: v }]); await PC.srv.addons(sv.id, list); store.set('plg:' + sv.id, list); b.textContent = '✓ Instalado'; toast('✓ Plugin instalado (se carga al encender)'); } catch (e2) { b.disabled = false; b.textContent = 'Instalar'; throw e2; } }
     else if (a === 'kcancel') { KCAP = null; rerenderEdit(); }
     else if (a === 'kreset') { readEdit(); const ks = Object.assign({}, (EDIT.options || {}).keys); delete ks[b.dataset.id]; EDIT.options.keys = ks; rerenderEdit(); }
     else if (a === 'kresetall') { if (!(await ask('¿Volver todas las teclas a las de cada mod?', 'Restablecer', false))) return; readEdit(); EDIT.options.keys = {}; rerenderEdit(); }
@@ -1631,6 +1925,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
   if (t.id === 'codein') { const pos = t.value.length; const v2 = fmtCode(t.value); if (v2 !== t.value && !(e.inputType || '').startsWith('delete')) t.value = v2; }
+  if (t.id === 's-ram') $('#s-ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'kq') { const q = t.value.trim().toLowerCase(); document.querySelectorAll('#keys .krow').forEach((x) => { x.hidden = !!q && !x.dataset.q.includes(q); }); document.querySelectorAll('#keys .kgrp').forEach((g) => { if (q) g.open = true; g.hidden = !!q && ![...g.querySelectorAll('.krow')].some((x) => !x.hidden); }); }
   if (t.classList && t.classList.contains('ox')) { t.dataset.d = '1'; const l = document.getElementById(t.id + '-v'); if (l) l.textContent = t.value; }
   if (t.classList && t.classList.contains('cfgr')) { setCfg(t.dataset.k, t.dataset.q, +t.value); const l = document.getElementById(`cv-${t.dataset.k}-${t.dataset.q}`); if (l) l.textContent = t.value; }
@@ -1660,6 +1955,17 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
+  if (f.id === 'tportf') { const port = parseInt($('#tport').value, 10); if (!(port > 0 && port < 65536)) { toast('Escribe el puerto que muestra Minecraft al abrir en LAN'); return; } try { await openRoom({ port, kind: 'lan', name: (TUN.lan && TUN.lan.motd) || 'Mundo de ' + USER.name }); toast('🌐 Tu mundo está abierto a tus amigos'); } catch (err) { toast(err.message); } return; }
+  if (f.id === 'srvcmdf') { const t = $('#srvcmd').value.trim(); if (!t) return; $('#srvcmd').value = ''; try { await PC.srv.command(SRV.sel, t); } catch (err) { toast(err.message); } return; }
+  if (f.id === 'plgf') {
+    const sv = SRV.list.find((x) => x.id === SRV.sel), q = $('#plgq').value.trim(), out = $('#plgres'); out.innerHTML = '<p class="mut">Buscando…</p>';
+    try {
+      const r2 = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([['project_type:plugin'], ['categories:paper', 'categories:spigot', 'categories:bukkit'], ['versions:' + sv.version]]))}&limit=8&index=relevance`);
+      const have = new Set(store.get('plg:' + sv.id, []).map((x) => x.id));
+      out.innerHTML = r2.hits.length ? r2.hits.map((h) => `<div class="mi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b>${esc(h.title)}</b><small>${esc(h.description)}</small></div>${have.has(h.project_id) ? '<span class="tag">✓</span>' : `<button class="btn sm" data-act="plgadd" data-v="${esc(h.project_id)}">Instalar</button>`}</div>`).join('') : '<p class="mut">No encontré plugins para esa versión.</p>';
+    } catch (err) { out.innerHTML = `<div class="err">${esc(err.message)}</div>`; }
+    return;
+  }
   if (f.id === 'codef') { const c = fmtCode($('#codein').value); if (!/^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) { $('#codeerr').innerHTML = '<div class="err">El código tiene la forma VX-XXXX-XXXX.</div>'; return; } previewShare(c); return; }
   if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }
   if (f.id === 'addf') { const q = $('#addq').value.trim(); if (!q) return; try { const r = await call('/friends/add', { q }); toast(r.friends ? `Ahora eres amigo de ${r.user.name}` : `Solicitud enviada a ${r.user.name}`); loadFriends(); } catch (err) { toast(err.message); } return; }
@@ -1682,6 +1988,8 @@ async function boot() {
   render(); loadFriends();
   let pc = ''; try { pc = sessionStorage.getItem('vx_code') || ''; sessionStorage.removeItem('vx_code'); } catch (_) {}
   if (/^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(pc)) previewShare(pc);
+  if (HAS_TUN) { PC.tun.watchLan().catch(() => {}); iceServers().catch(() => {}); }
+  loadRooms();
   call('/presence', { status: 'En el launcher' }).catch(() => {});
 }
 (async () => {
@@ -1699,6 +2007,7 @@ async function boot() {
     if (qs.get('oauth_error')) toast('No se pudo iniciar sesión con ese servicio.');
   }
   setInterval(() => { if (USER && !document.hidden) { loadNotifs(); call('/presence', { status: TASK && TASK.step >= 7 ? 'Jugando · ' + (cur() || {}).name : 'En el launcher' }).catch(() => {}); if (VIEW === 'amigos' || VIEW === 'inicio') loadFriends(); } }, 45000);
+  setInterval(() => { if (USER && (!document.hidden || PC.desktop)) loadRooms(); }, 10000);
 })();
 </script>
 </body>

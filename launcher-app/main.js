@@ -5,6 +5,9 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const core = require('./core');
+const { Tunnel } = require('./tunnel');
+const servers = require('./server');
+const tunnel = new Tunnel();
 let autoUpdater = null;
 try { ({ autoUpdater } = require('electron-updater')); } catch (_) {}
 
@@ -31,7 +34,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1240, height: 780, minWidth: 940, minHeight: 620, frame: false, backgroundColor: '#0B0E0D', show: false,
     title: 'VOXEL Launcher', icon: path.join(__dirname, 'build', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false }
   });
   Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => win.show());
@@ -75,6 +78,41 @@ handle('vx:connectToken', () => getToken() ? 'device' : '');
 handle('vx:setConnectToken', (_e, t) => { if (typeof t === 'string' && /^[a-f0-9]{64}$/i.test(t)) setToken(t); return true; });
 handle('vx:openFolder', async (_e, prof) => { const d = core.instanceDir(prof); fs.mkdirSync(d, { recursive: true }); await shell.openPath(d); return true; });
 handle('vx:win', (_e, a) => { if (a === 'wmin') win.minimize(); else if (a === 'wmax') win.isMaximized() ? win.unmaximize() : win.maximize(); else if (a === 'wclose') win.close(); return true; });
+// ---------- Túnel para jugar con amigos ----------
+const toUi = (...a) => { if (win && !win.isDestroyed()) win.webContents.send('vx:tun', ...a); };
+tunnel.on('open', (id) => toUi('open', id));
+tunnel.on('data', (id, buf) => toUi('data', id, buf));
+tunnel.on('close', (id) => toUi('close', id));
+tunnel.on('incoming', (key, id) => toUi('incoming', key, id));
+tunnel.on('lan', (w) => toUi('lan', w));
+handle('vx:tunConnect', (_e, id, port) => tunnel.connect(String(id), Number(port)));
+handle('vx:tunListen', (_e, key, motd) => tunnel.listen(String(key), String(motd || 'Mundo de un amigo')));
+handle('vx:tunUnlisten', (_e, key) => tunnel.unlisten(String(key)));
+handle('vx:tunWatchLan', () => tunnel.watchLan());
+const onFast = (name, fn) => ipcMain.on(name, (e, ...a) => { if (fromVoxel(e)) { try { fn(...a); } catch (_) {} } });
+onFast('vx:tunWrite', (id, data) => tunnel.write(String(id), data));
+onFast('vx:tunPause', (id) => tunnel.pause(String(id)));
+onFast('vx:tunResume', (id) => tunnel.resume(String(id)));
+onFast('vx:tunClose', (id) => tunnel.close(String(id)));
+
+// ---------- Modo servidor ----------
+const toSrv = (...a) => { if (win && !win.isDestroyed()) win.webContents.send('vx:srv', ...a); };
+servers.bus.on('line', (id, l) => toSrv('line', id, l));
+servers.bus.on('state', (id, st, code) => toSrv('state', id, st, code));
+servers.bus.on('players', (id, p) => toSrv('players', id, p));
+handle('vx:srvList', () => servers.list());
+handle('vx:srvCreate', (_e, c) => servers.create(c));
+handle('vx:srvUpdate', (_e, id, c) => servers.update(String(id), c));
+handle('vx:srvRemove', (_e, id) => servers.remove(String(id)));
+handle('vx:srvInstall', (e, id) => servers.install(String(id), (m) => e.sender.send('vx:srv', 'log', String(id), String(m))));
+handle('vx:srvStart', (e, id) => servers.start(String(id), (m) => e.sender.send('vx:srv', 'log', String(id), String(m))));
+handle('vx:srvStop', (_e, id) => servers.stop(String(id)));
+handle('vx:srvCommand', (_e, id, t) => servers.command(String(id), t));
+handle('vx:srvStatus', (_e, id) => servers.status(String(id)));
+handle('vx:srvAddons', (e, id, files) => servers.downloadAddons(String(id), files, (x, n) => e.sender.send('vx:srv', 'progress', String(id), x, n)));
+handle('vx:srvFolder', async (_e, id) => { const d = servers.dirOf(String(id)); fs.mkdirSync(d, { recursive: true }); await shell.openPath(d); return true; });
+app.on('before-quit', () => { tunnel.stopAll(); servers.stopAll(); });
+
 handle('vx:openLauncher', async () => {
   const s = readSettings();
   if (process.platform === 'win32') {

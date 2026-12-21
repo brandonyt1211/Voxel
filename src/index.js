@@ -521,6 +521,92 @@ async function route(req, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // ---------- Jugar con amigos: salas y señalización P2P (WebRTC) ----------
+  // La partida va directa entre las PCs; el servidor solo presenta a las dos partes. Si no se puede, va por TURN.
+  if (p === '/api/rtc/ice' && m === 'GET') {
+    const s = await auth(req, env);
+    const stun = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.cloudflare.com:53'] }, { urls: ['stun:stun.l.google.com:19302'] }];
+    if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return json({ iceServers: stun, turn: false });
+    await limit(env, 'ice:' + s.user.id, 60, 3600000);
+    try {
+      const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, { method: 'POST', headers: { Authorization: 'Bearer ' + env.TURN_KEY_API_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify({ ttl: 86400, customIdentifier: s.user.id.slice(0, 24) }) });
+      if (!r.ok) throw new Error(String(r.status));
+      const d = await r.json();
+      return json({ iceServers: (d.iceServers || []).concat(stun.slice(1)), turn: true });
+    } catch (_) { return json({ iceServers: stun, turn: false }); }
+  }
+  const ROOM_TTL = 25000;
+  if (p === '/api/rooms/open' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), now = Date.now();
+    await limit(env, 'room:' + s.user.id, 120, 3600000);
+    const id = newId(), kind = b.kind === 'server' ? 'server' : 'lan';
+    await env.DB.prepare('DELETE FROM rooms WHERE host_id = ?').bind(s.user.id).run();
+    await env.DB.prepare('INSERT INTO rooms (id, host_id, name, kind, version, loader, share_code, players, created_at, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, s.user.id, str(b.name, 60) || 'Mundo de ' + s.user.name, kind, str(b.version, 20), LOADERS.includes(b.loader) ? b.loader : '', /^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(b.shareCode || '') ? b.shareCode : '', 0, now, now).run();
+    return json({ room: { id, name: str(b.name, 60) || 'Mundo de ' + s.user.name, kind } });
+  }
+  if (p === '/api/rooms/close' && m === 'POST') {
+    const s = await auth(req, env);
+    const r = await env.DB.prepare('SELECT id FROM rooms WHERE host_id = ?').bind(s.user.id).first();
+    if (r) await env.DB.batch([env.DB.prepare('DELETE FROM rooms WHERE id = ?').bind(r.id), env.DB.prepare('DELETE FROM room_signals WHERE room_id = ?').bind(r.id)]);
+    return json({ ok: true });
+  }
+  // El anfitrión pregunta cada ~2 s: mantiene la sala viva y recibe a quien quiere entrar
+  if (p === '/api/rooms/poll' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), now = Date.now();
+    const r = await env.DB.prepare('SELECT * FROM rooms WHERE id = ? AND host_id = ?').bind(str(b.room, 24), s.user.id).first();
+    if (!r) fail(404, 'La sala se cerró.');
+    await env.DB.prepare('UPDATE rooms SET last_seen = ?, players = ? WHERE id = ?').bind(now, Math.max(0, Math.min(100, parseInt(b.players, 10) || 0)), r.id).run();
+    const rows = await env.DB.prepare("SELECT rs.*, u.name AS from_name FROM room_signals rs JOIN users u ON u.id = rs.from_id WHERE rs.to_id = ? AND rs.room_id = ? AND rs.kind = 'offer' AND rs.created_at > ?").bind(s.user.id, r.id, now - 60000).all();
+    if (rows.results.length) await env.DB.prepare(`DELETE FROM room_signals WHERE id IN (${rows.results.map(() => '?').join(',')})`).bind(...rows.results.map((x) => x.id)).run();
+    if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM room_signals WHERE created_at < ?').bind(now - 120000).run();
+    return json({ offers: rows.results.map((x) => ({ sid: x.sid, from: x.from_id, fromName: x.from_name, sdp: x.data })) });
+  }
+  if (p === '/api/rooms/friends' && m === 'GET') {
+    const s = await auth(req, env), me = s.user.id;
+    const rows = await env.DB.prepare(`SELECT r.*, u.name AS host_name FROM rooms r JOIN users u ON u.id = r.host_id
+      WHERE r.last_seen > ? AND r.host_id != ? AND EXISTS(SELECT 1 FROM friends WHERE a = ?3 AND b = r.host_id) AND EXISTS(SELECT 1 FROM friends WHERE a = r.host_id AND b = ?3)`).bind(Date.now() - ROOM_TTL, me, me).all();
+    const mine = await env.DB.prepare('SELECT id FROM rooms WHERE host_id = ? AND last_seen > ?').bind(me, Date.now() - ROOM_TTL).first();
+    // invitaciones aceptadas desde el juego (VOXEL Connect): el launcher entra solo a esas salas
+    const acc = await env.DB.prepare("SELECT id, address FROM invites WHERE to_id = ? AND status = 'accepted' AND address LIKE 'voxel:%' AND created_at > ?").bind(me, Date.now() - 600000).all();
+    if (acc.results.length) await env.DB.prepare(`UPDATE invites SET status = 'joined' WHERE id IN (${acc.results.map(() => '?').join(',')})`).bind(...acc.results.map((x) => x.id)).run();
+    return json({ autoJoin: acc.results.map((x) => x.address.slice(6)).filter((x) => /^[a-f0-9]{24}$/.test(x)), rooms: rows.results.map((r) => ({ id: r.id, name: r.name, kind: r.kind, version: r.version, loader: r.loader, shareCode: r.share_code, players: r.players, host: { id: r.host_id, name: r.host_name } })), mine: mine ? mine.id : '' });
+  }
+  const ro = p.match(/^\/api\/rooms\/([a-f0-9]{24})\/(offer|answer)$/);
+  if (ro) {
+    const s = await auth(req, env), me = s.user.id, now = Date.now();
+    const r = await env.DB.prepare('SELECT * FROM rooms WHERE id = ?').bind(ro[1]).first();
+    if (!r || r.last_seen < now - ROOM_TTL) fail(404, 'Ese mundo ya no está abierto.');
+    if (ro[2] === 'offer' && m === 'POST') {
+      // invitado → anfitrión (solo amigos mutuos)
+      if (r.host_id === me) fail(400, 'Es tu propio mundo.');
+      const both = await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(me, r.host_id).first();
+      if (both.c < 2) fail(403, 'Solo los amigos pueden entrar a este mundo.');
+      await limit(env, 'offer:' + me, 60, 600000);
+      const b = await body(req), sdp = String(b.sdp || '');
+      if (!sdp || sdp.length > 20000) fail(400, 'Conexión no válida.');
+      const sid = newId();
+      await env.DB.prepare('INSERT INTO room_signals (id, room_id, sid, from_id, to_id, kind, data, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(newId(), r.id, sid, me, r.host_id, 'offer', sdp, now).run();
+      return json({ sid });
+    }
+    if (ro[2] === 'answer' && m === 'POST') {
+      // anfitrión → invitado
+      if (r.host_id !== me) fail(403, 'No es tu mundo.');
+      const b = await body(req), sdp = String(b.sdp || ''), sid = str(b.sid, 24), to = str(b.to, 24);
+      if (!sdp || sdp.length > 20000 || !sid || !to) fail(400, 'Conexión no válida.');
+      await env.DB.prepare('INSERT INTO room_signals (id, room_id, sid, from_id, to_id, kind, data, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(newId(), r.id, sid, me, to, b.reject ? 'reject' : 'answer', sdp, now).run();
+      return json({ ok: true });
+    }
+    if (ro[2] === 'answer' && m === 'GET') {
+      const sid = str(url.searchParams.get('sid'), 24);
+      const a = await env.DB.prepare("SELECT * FROM room_signals WHERE sid = ? AND to_id = ? AND kind IN ('answer','reject')").bind(sid, me).first();
+      if (!a) return json({ waiting: true });
+      await env.DB.prepare('DELETE FROM room_signals WHERE id = ?').bind(a.id).run();
+      return json(a.kind === 'reject' ? { rejected: true, reason: a.data } : { sdp: a.data });
+    }
+    fail(405, 'Método no permitido.');
+  }
+
   // ---------- Compartir perfiles con un código ----------
   // El código guarda una copia del perfil (versión, cargador, mods y su configuración). Compartir de nuevo la actualiza.
   if (p === '/api/profiles/share' && m === 'POST') {
@@ -816,6 +902,8 @@ async function route(req, env, url, ctx) {
       env.DB.prepare('DELETE FROM hidden WHERE user_id = ? OR other_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM invites WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM profile_shares WHERE owner_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM rooms WHERE host_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM room_signals WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM profiles WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id)
     ]);

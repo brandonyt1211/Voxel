@@ -226,8 +226,18 @@ public final class VoxelConnect implements ClientModInitializer {
             if (!accept) { say("Invitación rechazada."); return; }
             String addr = str(r, "address", "");
             if (addr.isEmpty()) { say("Esa invitación no tiene dirección para entrar."); return; }
+            if (addr.startsWith("voxel:")) { tunnelJoin(); return; }
             join(addr);
         }).exceptionally(t -> { say(Api.message(t)); return null; });
+    }
+    // Mundo abierto con el túnel de VOXEL: el launcher conecta y el mundo aparece en Multijugador (como mundo LAN)
+    private static void tunnelJoin() {
+        say(Text.literal("VOXEL te está conectando… ").formatted(Formatting.GREEN).append(Text.literal("En unos segundos el mundo aparece en Multijugador, abajo, como mundo LAN.").formatted(Formatting.WHITE)));
+        MinecraftClient mc = MinecraftClient.getInstance();
+        new Thread(() -> {
+            try { Thread.sleep(4000); } catch (InterruptedException ignored) {}
+            mc.execute(() -> { if (mc.world == null) mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(new TitleScreen())); });
+        }, "voxel-tunnel-join").start();
     }
     private static void join(String addr) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -244,7 +254,7 @@ public final class VoxelConnect implements ClientModInitializer {
         if (!Config.get().linked()) { needLink(); return; }
         mc.setScreen(new FriendsScreen(mc.currentScreen));
     }
-    static String inviteAddress() { return currentAddress(); }
+    static String inviteAddress() { String a = currentAddress(); return a != null ? a : MinecraftClient.getInstance().isInSingleplayer() ? "voxel" : null; }
     static void addFriend(String q) {
         if (needLink()) return;
         JsonObject b = new JsonObject(); b.addProperty("q", q.trim());
@@ -339,7 +349,7 @@ public final class VoxelConnect implements ClientModInitializer {
         Api.get("/friends").thenAccept(r -> {
             JsonArray fr = r.getAsJsonArray("friends");
             JsonArray inc = r.getAsJsonArray("incoming");
-            boolean canInvite = currentAddress() != null;
+            boolean canInvite = currentAddress() != null || MinecraftClient.getInstance().isInSingleplayer();
             MutableText out = Text.literal("Amigos (" + fr.size() + ")").formatted(Formatting.WHITE, Formatting.BOLD);
             if (fr.isEmpty()) out.append(Text.literal("\nAún no tienes amigos. Agrégalos en la web con su código VX-.").formatted(Formatting.GRAY).styled(s -> s.withBold(false)));
             for (JsonElement e : fr) {
@@ -353,7 +363,7 @@ public final class VoxelConnect implements ClientModInitializer {
                 out.append(line);
             }
             if (inc != null && !inc.isEmpty()) out.append(Text.literal("\n" + inc.size() + " solicitud(es) pendiente(s): acéptalas en la web.").formatted(Formatting.YELLOW).styled(s -> s.withBold(false)));
-            if (!canInvite) out.append(Text.literal("\nEntra a un servidor para poder invitar.").formatted(Formatting.GRAY).styled(s -> s.withBold(false)));
+            if (!canInvite) out.append(Text.literal("\nEntra a un mundo o servidor para poder invitar.").formatted(Formatting.GRAY).styled(s -> s.withBold(false)));
             say(out);
         }).exceptionally(t -> { say(Api.message(t)); return null; });
     }
@@ -365,14 +375,21 @@ public final class VoxelConnect implements ClientModInitializer {
     }
     static void invite(String name) {
         if (needLink()) return;
-        String addr = currentAddress();
-        if (addr == null) {
-            say(MinecraftClient.getInstance().isInSingleplayer() ? "Invitar a tu mundo de un jugador llegará con el túnel P2P de VOXEL. Por ahora, invita desde un servidor." : "Entra a un servidor para invitar.");
-            return;
-        }
+        String addr0 = currentAddress();
+        boolean single = MinecraftClient.getInstance().isInSingleplayer();
+        if (addr0 == null && !single) { say("Entra a un mundo o a un servidor para invitar."); return; }
         ServerInfo si = MinecraftClient.getInstance().getCurrentServerEntry();
-        String world = si != null && si.name != null && !si.name.isBlank() ? si.name : addr;
-        Api.get("/friends").thenCompose(r -> {
+        // En tu mundo de un jugador se usa la sala que abrió el launcher VOXEL (túnel)
+        java.util.concurrent.CompletableFuture<String[]> where = addr0 != null
+            ? java.util.concurrent.CompletableFuture.completedFuture(new String[]{addr0, si != null && si.name != null && !si.name.isBlank() ? si.name : addr0})
+            : Api.get("/rooms/friends").thenApply(r -> {
+                String mine = str(r, "mine", "");
+                if (mine.isEmpty()) throw new Api.ApiException(400, "Primero abre tu mundo en LAN (Esc → Abrir en LAN): VOXEL lo abre a tus amigos y luego puedes invitar.");
+                return new String[]{"voxel:" + mine, "su mundo"};
+            });
+        where.thenCompose(w -> Api.get("/friends").thenApply(r -> new Object[]{w, r})).thenCompose(o -> {
+            String addr = ((String[]) o[0])[0], world = ((String[]) o[0])[1];
+            JsonObject r = (JsonObject) o[1];
             for (JsonElement e : r.getAsJsonArray("friends")) {
                 JsonObject f = e.getAsJsonObject();
                 if (f.get("name").getAsString().equalsIgnoreCase(name)) {

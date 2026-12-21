@@ -106,9 +106,8 @@ function run(cmd, args, onLine = () => {}, opts = {}) {
 }
 
 // ---------- Forge y NeoForge con sus instaladores oficiales ----------
-async function installForgeLike(prof, log = () => {}) {
-  const mc = prof.version, neo = prof.loader === 'neoforge';
-  let ver, url, id;
+async function forgeInstallerUrl(mc, neo) {
+  let ver, url;
   if (neo) {
     const parts = mc.split('.'); // 1.21.1 -> 21.1.x · 1.21 -> 21.0.x
     if (Number(parts[1]) < 20 || mc === '1.20.1') throw new Error('NeoForge empieza en Minecraft 1.20.2. Para ' + mc + ' usa Forge.');
@@ -117,13 +116,19 @@ async function installForgeLike(prof, log = () => {}) {
     const all = [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]).filter((v) => v.startsWith(prefix));
     ver = all.filter((v) => !/beta|alpha/.test(v)).pop() || all.pop();
     if (!ver) throw new Error(`NeoForge no está disponible para ${mc}.`);
-    url = `https://maven.neoforged.net/releases/net/neoforged/neoforge/${ver}/neoforge-${ver}-installer.jar`; id = `neoforge-${ver}`;
+    url = `https://maven.neoforged.net/releases/net/neoforged/neoforge/${ver}/neoforge-${ver}-installer.jar`;
   } else {
     const promos = (await getJson('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos || {};
     ver = promos[`${mc}-recommended`] || promos[`${mc}-latest`];
     if (!ver) throw new Error(`Forge no está disponible para ${mc}.`);
-    url = `https://maven.minecraftforge.net/net/minecraftforge/forge/${mc}-${ver}/forge-${mc}-${ver}-installer.jar`; id = `${mc}-forge-${ver}`;
+    url = `https://maven.minecraftforge.net/net/minecraftforge/forge/${mc}-${ver}/forge-${mc}-${ver}-installer.jar`;
   }
+  return { ver, url };
+}
+async function installForgeLike(prof, log = () => {}) {
+  const mc = prof.version, neo = prof.loader === 'neoforge';
+  const { ver, url } = await forgeInstallerUrl(mc, neo);
+  const id = neo ? `neoforge-${ver}` : `${mc}-forge-${ver}`;
   const name = neo ? 'NeoForge' : 'Forge';
   const vjson = path.join(mcDir(), 'versions', id, id + '.json');
   if (fs.existsSync(vjson)) { log(`${name} ${ver} ya estaba instalado.`); return { versionId: id, loaderVersion: ver }; }
@@ -165,6 +170,30 @@ function checkUrl(u, extraHosts = []) {
   return url;
 }
 const SUB = { mod: 'mods', shader: 'shaderpacks', resourcepack: 'resourcepacks' };
+// Descarga una lista de archivos a una carpeta (4 a la vez, 3 intentos, verificando sha1)
+async function downloadInto(dir, files, progress = () => {}) {
+  await fsp.mkdir(dir, { recursive: true });
+  const total = files.reduce((a, f) => a + (Number(f.size) || 1), 0) || 1; let done = 0;
+  const queue = files.slice();
+  const one = async (f) => {
+    if (!SAFE_NAME.test(f.filename)) throw new Error('Nombre de archivo no válido: ' + f.filename);
+    checkUrl(f.url);
+    const dest = path.join(dir, f.filename);
+    let ok = false;
+    try { ok = !f.sha1 ? fs.existsSync(dest) : sha1(await fsp.readFile(dest)) === f.sha1; } catch (_) {}
+    for (let i = 0; !ok && i < 3; i++) {
+      try {
+        const r = await fetch(f.url, { headers: { 'User-Agent': 'VOXEL-Launcher/0.3' } });
+        if (!r.ok) throw new Error(`No se pudo descargar ${f.filename} (${r.status})`);
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (f.sha1 && sha1(buf) !== f.sha1) throw new Error(`${f.filename} llegó dañado.`);
+        await fsp.writeFile(dest + '.part', buf); await fsp.rename(dest + '.part', dest); ok = true;
+      } catch (e) { if (i === 2) throw new Error(e.message + ' Revisa tu internet e inténtalo de nuevo.'); await new Promise((r2) => setTimeout(r2, 800 * (i + 1))); }
+    }
+    done += Number(f.size) || 1; progress(done / total, f.filename);
+  };
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => { while (queue.length) await one(queue.shift()); }));
+}
 
 // Descarga mods, shaders y texturas a la carpeta del perfil, verificando cada archivo
 async function downloadFiles(prof, files, progress = () => {}) {
@@ -379,4 +408,4 @@ function launcherCandidates(custom) {
     'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe')].filter(Boolean);
 }
 
-module.exports = { applyModConfigs, ensureJava, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };
+module.exports = { applyModConfigs, ensureJava, javaMajorFor, run, checkUrl, forgeInstallerUrl, downloadInto, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };

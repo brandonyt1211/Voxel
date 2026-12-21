@@ -23,6 +23,8 @@
       "main.js",
       "preload.js",
       "core.js",
+      "tunnel.js",
+      "server.js",
       "offline.html",
       "build/icon.png"
     ],

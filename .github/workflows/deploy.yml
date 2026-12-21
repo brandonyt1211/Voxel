@@ -51,6 +51,8 @@ jobs:
       - name: Pasar las claves de Microsoft, Google, Discord y CurseForge a Cloudflare
         env:
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+          TURN_KEY_ID: ${{ secrets.TURN_KEY_ID }}
+          TURN_KEY_API_TOKEN: ${{ secrets.TURN_KEY_API_TOKEN }}
           MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
           MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -69,6 +71,9 @@ jobs:
             const cf = (process.env.CURSEFORGE_API_KEY || "").trim();
             if (cf) out.CURSEFORGE_API_KEY = cf;
             console.log("CURSEFORGE: " + (cf ? "listo" : "sin configurar"));
+            const tk = (process.env.TURN_KEY_ID || "").trim(), tt = (process.env.TURN_KEY_API_TOKEN || "").trim();
+            if (tk && tt) { out.TURN_KEY_ID = tk; out.TURN_KEY_API_TOKEN = tt; }
+            console.log("TURN: " + (tk && tt ? "listo" : tk || tt ? "FALTA " + (tk ? "TURN_KEY_API_TOKEN" : "TURN_KEY_ID") : "sin configurar (solo conexión directa)"));
             require("fs").writeFileSync("/tmp/oauth.json", JSON.stringify(out));
           '
           if [ "$(cat /tmp/oauth.json)" != "{}" ]; then npx wrangler secret bulk /tmp/oauth.json; fi
