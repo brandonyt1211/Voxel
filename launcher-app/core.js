@@ -159,6 +159,8 @@ function checkUrl(u, extraHosts = []) {
   // Descargas de CurseForge: pasan por el servidor de VOXEL con un enlace firmado
   const voxel = new URL(ORIGIN);
   if (url.host === voxel.host && url.protocol === voxel.protocol && url.pathname.startsWith('/api/cf/dl/')) return url;
+  // Mods propios de VOXEL (p. ej. Nombres Ocultos), servidos desde /downloads/ de la misma web
+  if (url.host === voxel.host && url.protocol === voxel.protocol && /^\/downloads\/[\w.+-]+\.jar$/.test(url.pathname)) return url;
   if (![...DOWNLOAD_HOSTS, ...extraHosts].includes(url.host)) throw new Error('Origen de descarga no permitido: ' + url.host);
   return url;
 }

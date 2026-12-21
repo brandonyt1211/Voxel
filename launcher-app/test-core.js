@@ -77,6 +77,7 @@ srv.listen(0, async () => {
     t('pendientes informados', res.pending.includes('ftbchunks-world.snbt') && res.applied.includes('tombstone-server.toml'), JSON.stringify(res));
     t('no escribe fuera del perfil', !fs.existsSync(path.join(tmp, 'voxel', 'evil.toml')) && !fs.existsSync(path.join(tmp, 'evil.toml')));
     await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), url: process.env.VOXEL_ORIGIN.replace('://', '://') + '/api/cf/dl/1/2?exp=1&sig=x', filename: 'cf-mod.jar', sha1: '' }]).then(() => t('acepta descargas firmadas de VOXEL', true), (e) => t('acepta descargas firmadas de VOXEL', /\(404\)/.test(e.message), e.message));
+    await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), url: process.env.VOXEL_ORIGIN + '/downloads/voxel-nombres-ocultos-fabric-1.21.1.jar', filename: 'puente.jar', sha1: '' }]).then(() => t('acepta mods propios de VOXEL', true), (e) => t('acepta mods propios de VOXEL', /\(404\)/.test(e.message), e.message));
     t('RAM detectada', core.system().ramMB > 500);
   } catch (e) { console.log('ERROR', e); bad++; }
   console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);

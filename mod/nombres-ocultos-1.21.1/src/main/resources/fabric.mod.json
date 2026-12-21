@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "voxel_nombres_ocultos",
+  "version": "${version}",
+  "name": "VOXEL Nombres Ocultos",
+  "description": "Cuando Hidden Names oculta a un jugador, también lo oculta en JourneyMap y en Simple Voice Chat. Añade /ocultarnombre y /mostrarnombre.",
+  "authors": [
+    "VOXEL"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.voxel.nombres.NombresOcultos"
+    ],
+    "client": [
+      "dev.voxel.nombres.NombresOcultosClient"
+    ]
+  },
+  "mixins": [
+    "voxel_nombres_ocultos.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15",
+    "fabric-api": "*",
+    "minecraft": "~1.21"
+  },
+  "suggests": {
+    "journeymap": "*",
+    "voicechat": "*",
+    "hiddennames": "*"
+  }
+}

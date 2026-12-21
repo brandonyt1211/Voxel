@@ -1,0 +1,14 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.voxel.nombres.mixin",
+  "plugin": "dev.voxel.nombres.mixin.Plugin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "voicechat.GroupEntryMixin",
+    "voicechat.PlayerVolumeEntryMixin",
+    "voicechat.JoinGroupEntryMixin",
+    "voicechat.AdjustVolumeListMixin"
+  ],
+  "injectors": { "defaultRequire": 0 }
+}
