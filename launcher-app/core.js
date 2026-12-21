@@ -62,7 +62,8 @@ async function installLoader(prof, log = () => {}) {
 }
 
 // ---------- Java portátil (Temurin) para los instaladores de Forge y NeoForge ----------
-const javaMajorFor = (mc) => { const [, b] = String(mc).split('.').map(Number); return b >= 17 ? 21 : 8; };
+// Java para los instaladores: Minecraft 26.x pide Java 25; 1.17+ usa 21; lo antiguo, 8
+const javaMajorFor = (mc) => { const [a, b] = String(mc).split('.').map(Number); return a >= 26 ? 25 : b >= 17 ? 21 : 8; };
 async function ensureJava(major, log = () => {}) {
   if (process.env.VOXEL_JAVA) return process.env.VOXEL_JAVA;
   const dir = path.join(voxelDir(), 'java', String(major)), exe = process.platform === 'win32' ? 'java.exe' : 'java';
@@ -108,19 +109,26 @@ function run(cmd, args, onLine = () => {}, opts = {}) {
 }
 
 // ---------- Forge y NeoForge con sus instaladores oficiales ----------
+function neoMc(v) {
+  const p = String(v).split('-')[0].split('.');
+  if (Number(p[0]) >= 26) { const m = p.slice(0, -1); if (m.length === 3 && m[2] === '0') m.pop(); return m.join('.'); }
+  if (Number(p[0]) < 20 || p.length < 2) return '';
+  return '1.' + p[0] + (p[1] !== '0' ? '.' + p[1] : '');
+}
+async function neoVersionsFor(mc) {
+  const xml = await (await fetch('https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml')).text();
+  return [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]).filter((v) => neoMc(v) === mc);
+}
 async function forgeInstallerUrl(mc, neo, want) {
   let ver, url;
   if (want && /^[\w.+-]{1,40}$/.test(want)) {
     ver = want;
     url = neo ? `https://maven.neoforged.net/releases/net/neoforged/neoforge/${ver}/neoforge-${ver}-installer.jar` : `https://maven.minecraftforge.net/net/minecraftforge/forge/${mc}-${ver}/forge-${mc}-${ver}-installer.jar`;
   } else if (neo) {
-    const parts = mc.split('.'); // 1.21.1 -> 21.1.x · 1.21 -> 21.0.x
-    if (Number(parts[1]) < 20 || mc === '1.20.1') throw new Error('NeoForge empieza en Minecraft 1.20.2. Para ' + mc + ' usa Forge.');
-    const prefix = `${parts[1]}.${parts[2] || 0}.`;
-    const xml = await (await fetch('https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml')).text();
-    const all = [...xml.matchAll(/<version>([^<]+)<\/version>/g)].map((m) => m[1]).filter((v) => v.startsWith(prefix));
+    // NeoForge: 21.1.x → 1.21.1, 20.2.x → 1.20.2, desde 26.x la versión empieza con la de Minecraft
+    const all = await neoVersionsFor(mc);
+    if (!all.length) throw new Error(mc === '1.20.1' || /^1\.(1?\d)(\.|$)/.test(mc) ? 'NeoForge empieza en Minecraft 1.20.2. Para ' + mc + ' usa Forge.' : `NeoForge no está disponible para ${mc}.`);
     ver = all.filter((v) => !/beta|alpha/.test(v)).pop() || all.pop();
-    if (!ver) throw new Error(`NeoForge no está disponible para ${mc}.`);
     url = `https://maven.neoforged.net/releases/net/neoforged/neoforge/${ver}/neoforge-${ver}-installer.jar`;
   } else {
     const promos = (await getJson('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json')).promos || {};
@@ -542,4 +550,4 @@ function launcherCandidates(custom) {
     'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe')].filter(Boolean);
 }
 
-module.exports = { unzip, safeRel, parsePack, packInfo, applyPack, applyModConfigs, ensureJava, javaMajorFor, run, checkUrl, forgeInstallerUrl, downloadInto, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };
+module.exports = { neoMc, unzip, safeRel, parsePack, packInfo, applyPack, applyModConfigs, ensureJava, javaMajorFor, run, checkUrl, forgeInstallerUrl, downloadInto, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };

@@ -165,6 +165,11 @@ async function route(req, env, url, ctx) {
   const secure = url.protocol === 'https:';
 
   if (p === '/api/health') return json({ ok: true, time: Date.now() });
+  // Todas las versiones de Minecraft y de cada cargador (Fabric, Quilt, Forge, NeoForge), guardadas 6 h
+  if (p === '/api/versions' && m === 'GET') {
+    await limit(env, 'ver:' + ipOf(req), 60, 60000);
+    return json(await allVersions(url.searchParams.get('fresh') === '1'));
+  }
   // Buscador inteligente: entiende descripciones y nombres mal escritos
   if (p === '/api/smart' && m === 'GET') {
     await limit(env, 'smart:' + ipOf(req), 90, 60000);
@@ -1088,6 +1093,41 @@ async function activeAnnouncement(env) {
   return a ? { id: a.id, text: a.text, level: a.level, createdAt: a.created_at } : null;
 }
 const LOADERS = ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'];
+// ---------- Versiones de Minecraft y cargadores ----------
+// NeoForge: 21.1.77 → Minecraft 1.21.1 · 20.2.x → 1.20.2 · 21.0.x → 1.21 · desde 26.x: 26.4.1.5 → 26.4.1
+export function neoMc(v) {
+  const p = String(v).split('-')[0].split('.');
+  if (Number(p[0]) >= 26) { const mc = p.slice(0, -1); if (mc.length === 3 && mc[2] === '0') mc.pop(); return mc.join('.'); }
+  if (Number(p[0]) < 20 || p.length < 2) return '';
+  return '1.' + p[0] + (p[1] !== '0' ? '.' + p[1] : '');
+}
+const vcmp = (a, b) => { const x = String(a).split(/[.-]/).map((n) => parseInt(n, 10) || 0), y = String(b).split(/[.-]/).map((n) => parseInt(n, 10) || 0); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+async function allVersions(fresh) {
+  const key = new Request('https://voxel.cache/versions/v3');
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  if (cache && !fresh) { const hit = await cache.match(key); if (hit) return hit.json(); }
+  const get = async (u, kind = 'json') => { try { const r = await fetch(u, { headers: { 'User-Agent': 'VOXEL/1.0' } }); if (!r.ok) return null; return kind === 'json' ? await r.json() : await r.text(); } catch (_) { return null; } };
+  const [man, fg, fl, qg, ql, forge, promos, neo] = await Promise.all([
+    get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'),
+    get('https://meta.fabricmc.net/v2/versions/game'), get('https://meta.fabricmc.net/v2/versions/loader'),
+    get('https://meta.quiltmc.org/v3/versions/game'), get('https://meta.quiltmc.org/v3/versions/loader'),
+    get('https://files.minecraftforge.net/net/minecraftforge/forge/maven-metadata.json'), get('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json'),
+    get('https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml', 'text')
+  ]);
+  const REL = /^\d+\.\d+(\.\d+)?$/;
+  const out = { updated: Date.now(), releases: [], fabric: [], fabricLoaders: [], quilt: [], quiltLoaders: [], forge: {}, forgeRec: {}, neoforge: {} };
+  if (man) out.releases = man.versions.filter((v) => v.type === 'release' && REL.test(v.id)).map((v) => ({ id: v.id, date: (v.releaseTime || '').slice(0, 10) }));
+  if (fg) out.fabric = fg.filter((v) => v.stable && REL.test(v.version)).map((v) => v.version);
+  if (fl) out.fabricLoaders = fl.slice(0, 40).map((v) => ({ v: v.version, stable: !!v.stable }));
+  if (qg) out.quilt = qg.filter((v) => v.stable && REL.test(v.version)).map((v) => v.version);
+  if (ql) out.quiltLoaders = ql.slice(0, 40).map((v) => ({ v: v.version, stable: !/beta|alpha|pre|rc/i.test(v.version) }));
+  if (forge) for (const [mc, list] of Object.entries(forge)) if (REL.test(mc)) out.forge[mc] = list.map((x) => x.slice(mc.length + 1)).sort(vcmp).reverse().slice(0, 30);
+  if (promos && promos.promos) for (const [k, v] of Object.entries(promos.promos)) { const mc = k.replace(/-(recommended|latest)$/, ''); if (REL.test(mc) && (k.endsWith('-recommended') || !out.forgeRec[mc])) out.forgeRec[mc] = v; }
+  if (neo) for (const v of [...neo.matchAll(/<version>([^<]+)<\/version>/g)].map((x) => x[1])) { const mc = neoMc(v); if (!mc || !REL.test(mc)) continue; (out.neoforge[mc] = out.neoforge[mc] || []).push(v); }
+  for (const mc of Object.keys(out.neoforge)) out.neoforge[mc] = out.neoforge[mc].sort(vcmp).reverse().slice(0, 30);
+  if (cache && out.releases.length) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=21600' } }));
+  return out;
+}
 // Quién puede entrar a una sala: amigos mutuos y, si es «solo invitados», con invitación del anfitrión
 async function roomAccess(env, r, me) {
   const both = await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(me, r.host_id).first();
@@ -1108,7 +1148,8 @@ function cleanProfile(b) {
     icon: str(b.icon, 20) || 'grass', color: /^#[0-9A-Fa-f]{6}$/.test(b.color || '') ? b.color : '#A6F77B',
     mods: list(b.mods, 300), shaders: list(b.shaders, 30), packs: list(b.packs, 50),
     jvmArgs: str(b.jvmArgs, 300), resolution: str(b.resolution, 20), server: str(b.server, 120), notes: str(b.notes, 300),
-    options: cleanOptions(b.options), configs: cleanConfigs(b.configs), ...cleanPack(b.pack)
+    options: cleanOptions(b.options), configs: cleanConfigs(b.configs), ...cleanPack(b.pack),
+    loaderVersion: loader !== 'vanilla' && /^[\w.+-]{1,40}$/.test(b.loaderVersion || '') ? b.loaderVersion : ''
   };
 }
 // Modpack del perfil (de dónde viene y qué versión)

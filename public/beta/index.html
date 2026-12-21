@@ -263,6 +263,13 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .spk:hover{border-color:var(--acc)}.spk img,.spk .ph{width:40px;height:40px;border-radius:10px;flex:none;background:#1A211E}
 .spk b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spk small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:11.5px;line-height:1.3}
 .lnk{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+/* selector de versiones */
+.vpick{border:1px solid var(--ln);border-radius:14px;padding:10px;background:#0E1210;margin-top:6px}
+.vnow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px;font-size:14px}
+.vres{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:230px;overflow:auto;margin-top:8px}
+.vres button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 10px;border-radius:10px;border:1px solid var(--ln);background:#121816;color:var(--ink);text-align:left;cursor:pointer}
+.vres button:hover{border-color:var(--acc)}.vres button.on{border-color:var(--acc);background:#16251A}
+.vres b{font-size:13.5px}.vres small{color:var(--mut);font-size:11.5px}
 /* mensajes */
 .chatb{display:flex;flex-direction:column;gap:6px;height:min(52vh,460px);overflow:auto;padding:10px;border-radius:14px;background:#0B0E0D;border:1px solid var(--ln);margin-top:12px}
 .bub{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -346,6 +353,65 @@ const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const PICONS = { grass: '🌱', sword: '⚔️', pick: '⛏️', castle: '🏰', dragon: '🐉', rocket: '🚀', potion: '🧪', heart: '❤️' };
 const ACC = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
 const MCV = ['1.21.4', '1.21.1', '1.20.6', '1.20.1', '1.19.2', '1.18.2', '1.16.5', '1.12.2'];
+// Todas las versiones de Minecraft y de cada cargador (las da el servidor de VOXEL, se guardan 1 día)
+let VERS = store.get('vers', null);
+async function loadVersions() {
+  if (VERS && Date.now() - VERS.updated < 86400000 && VERS.releases.length) return VERS;
+  try { const d = await (await fetch('/api/versions')).json(); if (d.releases && d.releases.length) { VERS = d; store.set('vers', d); } } catch (_) {}
+  return VERS;
+}
+const mcList = () => VERS && VERS.releases.length ? VERS.releases.map((r) => r.id) : MCV;
+function ldOk(ld, mc) {
+  if (ld === 'vanilla') return true;
+  if (!VERS) return ld === 'neoforge' ? !/^1\.(1?\d|20(\.1)?)$/.test(mc) && mc !== '1.20.1' : true;
+  if (ld === 'fabric') return VERS.fabric.includes(mc);
+  if (ld === 'quilt') return VERS.quilt.length ? VERS.quilt.includes(mc) : VERS.fabric.includes(mc) && vnum(mc) >= vnum('1.14.4');
+  if (ld === 'forge') return !!(VERS.forge[mc] && VERS.forge[mc].length);
+  if (ld === 'neoforge') return !!(VERS.neoforge[mc] && VERS.neoforge[mc].length);
+  return false;
+}
+function ldVersions(ld, mc) {
+  if (!VERS) return [];
+  if (ld === 'fabric') return VERS.fabricLoaders.map((x) => ({ v: x.v, tag: x.stable ? '' : 'beta' }));
+  if (ld === 'quilt') return VERS.quiltLoaders.map((x) => ({ v: x.v, tag: x.stable ? '' : 'beta' }));
+  if (ld === 'forge') return (VERS.forge[mc] || []).map((v) => ({ v, tag: VERS.forgeRec[mc] === v ? 'recomendada' : '' }));
+  if (ld === 'neoforge') return (VERS.neoforge[mc] || []).map((v) => ({ v, tag: /beta|alpha/.test(v) ? 'beta' : '' }));
+  return [];
+}
+const LDALIAS = { fabric: 'fabric', fab: 'fabric', forge: 'forge', neoforge: 'neoforge', neo: 'neoforge', quilt: 'quilt', vanilla: 'vanilla', vainilla: 'vanilla', normal: 'vanilla' };
+// «1.20.1 forge», «fabric 1.21», «neo», «47.3» → combinaciones de versión + cargador
+function vresHtml(q) {
+  const p = EDIT; if (!p) return '';
+  const toks = String(q || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+  const lds = toks.map((t) => LDALIAS[t] || Object.keys(LDALIAS).find((k) => k.startsWith(t) && t.length >= 3)).filter(Boolean).map((k) => LDALIAS[k] || k);
+  const vt = toks.filter((t) => /^\d/.test(t));
+  const loaders = lds.length ? [...new Set(lds)] : ['fabric', 'forge', 'neoforge', 'quilt', 'vanilla'];
+  const out = [];
+  // sin buscar: primero la versión elegida, después las más nuevas
+  const order = toks.length ? mcList() : [p.version, ...mcList().filter((v) => v !== p.version)];
+  for (const mc of order) {
+    for (const ld of loaders) {
+      if (!ldOk(ld, mc)) continue;
+      let lv = '';
+      if (vt.length) {
+        const okMc = vt.every((t) => mc === t || mc.startsWith(t + '.') || mc.startsWith(t));
+        if (!okMc) { // ¿escribió la versión del cargador? (p. ej. 47.3)
+          const hit = ldVersions(ld, mc).find((x) => vt.some((t) => x.v.startsWith(t)));
+          if (!hit) continue; lv = hit.v;
+        }
+      }
+      out.push({ mc, ld, lv });
+      if (out.length >= (toks.length ? 60 : 15)) break;
+    }
+    if (out.length >= (toks.length ? 60 : 15)) break;
+  }
+  if (!out.length) {
+    const mc = vt.length ? mcList().find((v) => v === vt[0] || v.startsWith(vt[0])) : '';
+    const alt = mc ? ['fabric', 'forge', 'neoforge', 'quilt'].filter((l) => ldOk(l, mc)).map((l) => LDN[l]) : [];
+    return `<p class="mut" style="margin:6px 2px">${mc && lds.length ? `${esc(LDN[lds[0]])} no existe para Minecraft ${esc(mc)}.${alt.length ? ' Para esa versión hay: ' + esc(alt.join(', ')) + '.' : ' Para esa versión solo hay Vanilla.'}` : 'No encontré esa combinación. Prueba «1.20.1 forge» o «fabric 1.21».'}</p>`;
+  }
+  return out.map((x) => `<button type="button" class="${p.version === x.mc && p.loader === x.ld && (p.loaderVersion || '') === x.lv ? 'on' : ''}" data-act="vpick" data-v="${esc(x.mc + '|' + x.ld + '|' + x.lv)}"><b>${esc(x.mc)} · ${esc(LDN[x.ld])}</b><small>${x.lv ? esc(LDN[x.ld] + ' ' + x.lv) : x.ld === 'vanilla' ? 'Sin mods' : 'Versión recomendada'}</small></button>`).join('');
+}
 const LDN = { vanilla: 'Vanilla', fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
 const READY_LOADERS = ['vanilla', 'fabric', 'quilt']; // los que la beta ya instala sola
 const THEMES = { '': ['#0B0E0D', '#121715', '#181F1C', '#24302A'], medianoche: ['#090B14', '#10131F', '#161A2A', '#232A40'], bosque: ['#0A110C', '#101A13', '#16241A', '#22362A'], oceano: ['#081014', '#0E1820', '#14222C', '#1F3442'], nether: ['#120A0A', '#1C1010', '#261616', '#3A2222'], end: ['#0E0A14', '#17101F', '#1F162B', '#322444'] };
@@ -676,7 +742,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
-const UI_VER = '2026.12.21-5'; // sube con cada cambio de la interfaz
+const UI_VER = '2026.12.21-6'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -709,7 +775,7 @@ function side() {
   const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['servidor', 'Servidor', 'server'], ['ajustes', 'Ajustes', 'gear']];
   const badge = (k) => k === 'amigos' && (NOTIF.unread || MSG.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + MSG.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
   $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
-    `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small><small style="opacity:.55;font-size:10.5px">Interfaz ${UI_VER}${PC.desktop ? ' · app ' + esc(PC.version || '') : ''}</small></div></div>` : '';
+    `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small><small style="display:block;opacity:.55;font-size:10.5px">Interfaz ${UI_VER}${PC.desktop ? ' · app ' + esc(PC.version || '') : ''}</small></div></div>` : '';
 }
 function applySide() { const on = store.get('noside', false); document.querySelector('.body').classList.toggle('noside', on); const t = $('#sbt'); if (t) { t.setAttribute('aria-label', on ? 'Mostrar la barra lateral' : 'Ocultar la barra lateral'); t.setAttribute('aria-pressed', String(on)); } }
 function render() {
@@ -834,8 +900,16 @@ function vEdit() {
     <div class="g2">
       <div class="card"><h2>General</h2>
         <label class="l" for="e-name">Nombre</label><input class="in" id="e-name" maxlength="40" value="${esc(p.name || '')}" placeholder="Survival con amigos">
-        <div class="g2" style="gap:10px"><div><label class="l" for="e-ver">Versión</label><select class="sel" id="e-ver">${MCV.map((v) => `<option ${p.version === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-        <div><label class="l" for="e-ld">Cargador</label><select class="sel" id="e-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${p.loader === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+        <label class="l" for="e-vq">Versión y cargador</label>
+        <div class="vpick">
+          <input class="in" id="e-vq" autocomplete="off" placeholder="Busca: «1.20.1 forge», «fabric 1.21», «neoforge»…" aria-label="Buscar versión y cargador">
+          <div class="vnow"><span class="mut">Elegido:</span><b>Minecraft ${esc(p.version)}</b><span class="tag">${esc(LDN[p.loader])}${p.loader !== 'vanilla' ? ' ' + esc(p.loaderVersion || '· recomendada') : ''}</span>${VERS ? `<small class="mut">${VERS.releases.length} versiones de Minecraft</small>` : ''}</div>
+          <div class="vres" id="vres">${vresHtml('')}</div>
+        </div>
+        <div class="g2" style="gap:10px"><div><label class="l" for="e-ver">Minecraft</label><select class="sel" id="e-ver">${(mcList().includes(p.version) ? mcList() : [p.version, ...mcList()]).map((v) => `<option ${p.version === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div><label class="l" for="e-ld">Cargador</label><select class="sel" id="e-ld">${Object.entries(LDN).map(([k, l]) => `<option value="${k}" ${p.loader === k ? 'selected' : ''} ${ldOk(k, p.version) || p.loader === k ? '' : 'disabled'}>${l}${ldOk(k, p.version) ? '' : ' (no existe para ' + p.version + ')'}</option>`).join('')}</select></div></div>
+        ${p.loader !== 'vanilla' && ldVersions(p.loader, p.version).length ? `<label class="l" for="e-lv">Versión de ${LDN[p.loader]}</label><select class="sel" id="e-lv"><option value="">Recomendada (automática)</option>${ldVersions(p.loader, p.version).map((x) => `<option value="${esc(x.v)}" ${p.loaderVersion === x.v ? 'selected' : ''}>${esc(x.v)}${x.tag ? ' · ' + x.tag : ''}</option>`).join('')}</select>` : ''}
+        ${p.loader === 'forge' && vnum(p.version) < vnum('1.12.2') ? '<div class="warn am">⚠ <span>Forge para versiones anteriores a 1.12.2 puede no instalarse solo: si falla, usa su instalador oficial una vez.</span></div>' : ''}
         ${READY_LOADERS.includes(p.loader) ? '' : `<div class="warn inf">ℹ️ ${LDN[p.loader]} se instala solo con su instalador oficial. La primera vez tarda un poco más porque VOXEL descarga Java.${p.loader === 'neoforge' && p.version === '1.20.1' ? ' Para 1.20.1 usa Forge: NeoForge empieza en 1.20.2.' : ''}</div>`}
         <label class="l">Ícono</label><div class="chips">${Object.entries(PICONS).map(([k, e]) => `<button type="button" class="${p.icon === k ? 'on' : ''}" data-act="eicon" data-v="${k}" aria-label="${k}">${e}</button>`).join('')}</div>
         <label class="l">Color</label><div class="chips">${ACC.map((c) => `<button type="button" class="${p.color === c ? 'on' : ''}" data-act="ecolor" data-v="${c}" style="width:36px;padding:0;background:${c};border-color:${p.color === c ? '#fff' : c}" aria-label="Color ${c}"></button>`).join('')}</div>
@@ -1755,7 +1829,7 @@ function srvForm(c, isNew) {
   return `<div class="card" id="srvform"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${isNew ? '➕ Nuevo servidor' : '⚙ Ajustes del servidor'}</h2>${isNew ? '<button class="btn sm gh" data-act="srvcancel">Cancelar</button>' : ''}</div>
     <div class="g2" style="gap:10px">
       <div><label class="l" for="s-name">Nombre</label><input class="in" id="s-name" maxlength="40" value="${esc(c.name || '')}" placeholder="Servidor de amigos"></div>
-      <div><label class="l" for="s-ver">Versión</label>${sel('s-ver', MCV.map((v) => [v, v]), c.version || '1.21.1')}</div></div>
+      <div><label class="l" for="s-ver">Versión</label>${sel('s-ver', mcList().map((v) => [v, v]), c.version || '1.21.1')}</div></div>
     <label class="l">Tipo de servidor</label><div class="chips">${Object.entries(SRVT).map(([k, [n, d]]) => `<button type="button" class="${(c.type || 'paper') === k ? 'on' : ''}" data-act="stype" data-v="${k}" title="${esc(d)}">${n}</button>`).join('')}</div>
     <small class="mut">${esc(SRVT[c.type || 'paper'][1])}</small>
     <label class="l" for="s-ram">RAM del servidor: <b id="s-ramv">${((c.ram || 4096) / 1024).toFixed(1)} GB</b></label><input type="range" class="rng" id="s-ram" min="1024" max="${max}" step="512" value="${Math.min(c.ram || 4096, max)}">
@@ -1976,7 +2050,7 @@ async function packRef(pk) {
 async function loadProfiles() { try { PROFS = (await call('/profiles')).profiles.map(normProf); } catch (_) { PROFS = []; } if (!PROFS.some((p) => p.id === SEL) && PROFS[0]) SEL = PROFS[0].id; }
 const normProf = (p) => Object.assign({ mods: [], shaders: [], packs: [], options: {}, configs: {}, ram: 4096, icon: 'grass', color: ACC[0], loader: 'fabric', version: '1.21.1' }, p);
 async function saveProfile(p) {
-  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {}, configs: p.configs || {}, ...(p.pack ? { pack: p.pack } : {}) });
+  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, loaderVersion: p.loaderVersion || '', ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {}, configs: p.configs || {}, ...(p.pack ? { pack: p.pack } : {}) });
   const np = normProf(out.profile);
   // el servidor no guarda los íconos: se conservan aquí
   ['mods', 'shaders', 'packs'].forEach((k) => np[k].forEach((m) => { const o = p[k].find((x) => x.id === m.id); if (o && o.icon) m.icon = o.icon; }));
@@ -1992,7 +2066,9 @@ async function fillIcons(p) {
 }
 function readEdit() {
   if (!EDIT || !$('#e-name')) return;
-  Object.assign(EDIT, { name: $('#e-name').value.trim(), version: $('#e-ver').value, loader: $('#e-ld').value, server: $('#e-srv').value.trim(), ram: +$('#e-ram').value });
+  Object.assign(EDIT, { name: $('#e-name').value.trim(), version: $('#e-ver').value, loader: $('#e-ld').value, loaderVersion: $('#e-lv') ? $('#e-lv').value : '', server: $('#e-srv').value.trim(), ram: +$('#e-ram').value });
+  // si cambió la versión o el cargador, la versión exacta del cargador ya no sirve
+  if (EDIT.loaderVersion && !ldVersions(EDIT.loader, EDIT.version).some((x) => x.v === EDIT.loaderVersion)) EDIT.loaderVersion = '';
   EDIT.options = Object.assign({}, EDIT.options, { renderDistance: +$('#o-rd').value, fov: +$('#o-fov').value, lang: $('#o-lang').value, graphics: $('#o-gfx').value });
   document.querySelectorAll('.ox').forEach((x) => { if (x.dataset.d === '1') EDIT.options[x.dataset.k] = +x.value; });
 }
@@ -2066,6 +2142,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'doimport') await importShare(v, b);
     else if (a === 'fchat') openChat(v, b.dataset.n);
     else if (a === 'packinst') packSheet(v);
+    else if (a === 'vpick') { readEdit(); const [mc, ld, lv] = v.split('|'); Object.assign(EDIT, { version: mc, loader: ld, loaderVersion: lv || '' }); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; toast(`Minecraft ${mc} · ${LDN[ld]}${lv ? ' ' + lv : ''}`); }
     else if (a === 'packgo') await packGo(b);
     else if (a === 'xexact') { EX.exact = true; EX.page = 0; search(); }
     else if (a === 'tjoin') { const x = TUN.rooms.find((y) => y.id === v) || (TUN.joined.get(v) || {}).room; if (x) { TUN.joined.delete(v); joinRoom(x); } }
@@ -2129,6 +2206,7 @@ document.addEventListener('click', async (e) => {
 let XQT;
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'e-vq') { $('#vres').innerHTML = vresHtml(t.value); return; }
   if (t.id === 'xq') { clearTimeout(XQT); XQT = setTimeout(() => { if (EX.q === t.value.trim()) return; EX.q = t.value.trim(); EX.page = 0; EX.exact = false; EX.ai = false; clearTimeout(EX.aiT); const hadSug = !!$('#sug'); if (hadSug && EX.q) $('#sug').remove(); search(); }, 380); }
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
@@ -2149,7 +2227,8 @@ document.addEventListener('change', (e) => {
   if (t.classList && t.classList.contains('ox')) t.dataset.d = '1';
   if (t.id === 'pkv') { paintPackInfo(); return; }
   if (t.id === 'xcat') { EX.cat = t.value; EX.page = 0; const hadSug = $('#sug'); if (hadSug && EX.cat) hadSug.remove(); search(); return; }
-  if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
+  if (t.id === 'e-ver' && EDIT && !ldOk(EDIT.loader, t.value)) { $('#e-ld').value = 'vanilla'; const ok = ['fabric', 'forge', 'neoforge', 'quilt'].find((l) => ldOk(l, t.value)); if (ok && EDIT.loader !== 'vanilla') $('#e-ld').value = ok; }
+  if (t.id === 'e-ld' || t.id === 'e-ver' || t.id === 'e-lv') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
 });
 document.addEventListener('keydown', (e) => {
   if (KCAP !== null && EDIT) {
@@ -2210,6 +2289,7 @@ async function boot() {
 }
 (async () => {
   [SYS, SET] = await Promise.all([PC.system(), PC.settings()]);
+  loadVersions().then(() => { if (VIEW === 'perfiles' && EDIT && $('#vres')) { const y = $('#main').scrollTop; readEdit(); $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; } });
   if (PC.onUpdateError) PC.onUpdateError((m) => { if (UPD) updManual('Error: ' + m); });
   if (PC.onUpdate) { PC.onUpdate(showUpd); PC.updateState().then((v) => { if (v) showUpd(v); }).catch(() => {}); }
   if (SET.connect === undefined) SET.connect = true;
