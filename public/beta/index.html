@@ -782,13 +782,13 @@ const recRam = (mb) => mb >= 15000 ? 6144 : mb >= 11000 ? 5120 : mb >= 7000 ? 40
 // ---------------- Perfiles ----------------
 function vProfiles() {
   if (EDIT) return vEdit();
-  return `<div class="pg"><div class="h"><div><h1>Perfiles</h1><p class="mut">Cada perfil tiene su versión, sus mods y su RAM. Se guardan en tu cuenta.</p></div><button class="btn" data-act="newprof">${ic('plus')}Nuevo perfil</button></div>
+  return `<div class="pg"><div class="h"><div><h1>Perfiles</h1><p class="mut">Cada perfil tiene su versión, sus mods y su RAM. Se guardan en tu cuenta.</p></div><div class="row"><button class="btn gh" data-act="loadcode">📥 Cargar código</button><button class="btn" data-act="newprof">${ic('plus')}Nuevo perfil</button></div></div>
     <div class="pgrid">${PROFS.map((p) => { const sel = p.id === (cur() || {}).id, iss = profIssues(p), crash = iss.filter((x) => x.lv === 'crash').length; return `<div class="prof ${sel ? 'inuse' : ''}" style="--pc:${esc(p.color)}">
       <div class="ban"><span class="pi">${PICONS[p.icon] || '🌱'}</span>${sel ? '<span class="selb">● En uso</span>' : ''}</div>
       <div class="pb"><div><span class="nm">${esc(p.name)}</span><small class="mut">${p.lastPlayed ? 'Jugado ' + ago(p.lastPlayed) : 'Sin jugar todavía'}</small></div>
         <div class="row" style="gap:6px"><span class="tag">${esc(p.version)}</span><span class="tag g">${LDN[p.loader]}</span><span class="tag g">${(p.ram / 1024).toFixed(1)} GB</span><span class="tag g">${(p.mods || []).length} mods</span>${(p.shaders || []).length ? `<span class="tag b">${p.shaders.length} shaders</span>` : ''}</div>
         ${crash ? `<div class="st" style="margin:0"><span class="crash">⛔ ${crash} posible${crash > 1 ? 's' : ''} crash</span></div>` : iss.length ? '<div class="st" style="margin:0"><span class="soft">⚠ Mods que chocan</span></div>' : ''}
-        <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button>${sel ? '' : `<button class="btn sm gh" data-act="sel" data-v="${p.id}">Usar</button>`}</div></div></div>`; }).join('')}
+        <div class="act"><button class="btn sm" data-act="selplay" data-v="${p.id}">${ic('play')}Jugar</button><button class="btn sm gh" data-act="edit" data-v="${p.id}">Editar</button>${sel ? '' : `<button class="btn sm gh" data-act="sel" data-v="${p.id}">Usar</button>`}<button class="btn sm gh" data-act="share" data-v="${p.id}" title="Compartir con un código" aria-label="Compartir ${esc(p.name)}">🔗</button></div></div></div>`; }).join('')}
       <button class="newp" data-act="newprof">${ic('plus')}<span>Nuevo perfil</span></button></div></div>`;
 }
 function vEdit() {
@@ -825,7 +825,7 @@ function vEdit() {
     ${moreOptsCard(p)}
     ${list('shaders', 'Shaders', 'Sin shaders. Necesitan Iris en Fabric.')}
     ${list('packs', 'Paquetes de texturas', 'Sin paquetes de texturas.')}
-    ${p.id ? `<div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn bad" data-act="delprof">Borrar perfil</button><button class="btn gh" data-act="folder">${ic('folder')}Abrir carpeta</button></div>` : ''}
+    ${p.id ? `<div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn bad" data-act="delprof">Borrar perfil</button><div class="row"><button class="btn gh" data-act="share" data-v="${p.id}">🔗 Compartir con un código</button><button class="btn gh" data-act="folder">${ic('folder')}Abrir carpeta</button></div></div>` : ''}
   </div>`;
 }
 
@@ -1250,7 +1250,7 @@ function vFriends() {
         ${FR.sent.length ? `<div class="card"><h2>Enviadas · ${FR.sent.length}</h2>${FR.sent.map((f) => person(f, 'sent')).join('')}</div>` : ''}
       </div>
       <div class="card" style="align-self:start"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Notificaciones</h2>${NOTIF.items.length ? '<button class="btn sm gh" data-act="nclear">Borrar</button>' : ''}</div>
-        ${NOTIF.items.length ? NOTIF.items.slice(0, 20).map((n) => `<div class="news"><span class="ni" style="background:#1B2420">${{ solicitud: '👋', amigo: '🤝', invitacion: '🎮', premium: '✓', admin: '📢' }[n.kind] || '•'}</span><div style="flex:1"><div style="${n.read ? 'color:var(--mut)' : ''}">${esc(n.text)}</div><small class="mut">${ago(n.createdAt)}</small></div></div>`).join('') : '<p class="mut" style="margin:10px 0 0">Nada nuevo por ahora.</p>'}</div>
+        ${NOTIF.items.length ? NOTIF.items.slice(0, 20).map((n) => `<div class="news"><span class="ni" style="background:#1B2420">${{ solicitud: '👋', amigo: '🤝', invitacion: '🎮', premium: '✓', admin: '📢', perfil: '📦' }[n.kind] || '•'}</span><div style="flex:1"><div style="${n.read ? 'color:var(--mut)' : ''}">${esc(n.text)}</div><small class="mut">${ago(n.createdAt)}</small></div></div>`).join('') : '<p class="mut" style="margin:10px 0 0">Nada nuevo por ahora.</p>'}</div>
     </div></div>`;
 }
 async function loadFriends() { try { FR = await call('/friends'); } catch (_) { FR = { friends: [], incoming: [], sent: [] }; } side(); if (VIEW === 'amigos' || VIEW === 'inicio') { const y = $('#main').scrollTop; $('#view').innerHTML = (VIEW === 'amigos' ? vFriends : vHome)(); $('#main').scrollTop = y; } }
@@ -1362,10 +1362,11 @@ async function keyGate(p) {
 async function play(p, skip = {}) {
   if (TASK && !TASK.err) return;
   if (skip === true) skip = { crash: true };
-  if (!skip.crash && crashGate(p)) return;
-  if (!skip.keys && await keyGate(p)) return;
+  // al solo instalar no se pregunta: los choques ya se mostraron antes de aceptar y las teclas se revisan al jugar
+  if (!skip.crash && !skip.install && crashGate(p)) return;
+  if (!skip.keys && !skip.install && await keyGate(p)) return;
   TASK = null;
-  setTask({ title: `Preparando ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
+  setTask({ title: `${skip.install ? 'Instalando' : 'Preparando'} ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
   try {
     await loadLcfg();
     if (LCFG.maintenance.on && !USER.admin) throw new Error('🛠️ VOXEL está en mantenimiento: ' + (LCFG.maintenance.msg || 'vuelve en un rato.'));
@@ -1405,6 +1406,12 @@ async function play(p, skip = {}) {
     }
     setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
     await PC.writeLauncherProfile(p, ld.versionId);
+    if (skip.install) {
+      if (MANUAL.length) manualSheet(p);
+      setTask({ step: 7, pct: 1, title: '✓ Perfil instalado', detail: `«${p.name}» está listo. Toca JUGAR cuando quieras.` });
+      setTimeout(() => { TASK = null; taskUI(); rerenderHome(); }, 6000);
+      rerenderHome(); return;
+    }
     await PC.openLauncher(p);
     if (MANUAL.length) manualSheet(p);
     setTask({ step: 7, pct: 1, title: '¡Listo!', detail: 'Pulsa JUGAR en el Minecraft Launcher (perfil «VOXEL · ' + p.name + '»)' });
@@ -1434,6 +1441,64 @@ function showFakeLauncher(p) {
     <div class="bt"><div class="pf"><span style="font-size:20px">${PICONS[p.icon] || '🌱'}</span><div><b>VOXEL · ${esc(p.name)}</b><div style="font-size:12px;color:#aaa">${p.loader === 'vanilla' ? 'release ' + esc(p.version) : esc(p.loader) + '-loader · ' + esc(p.version)}</div></div></div><button class="go" data-act="mlgo">JUGAR</button></div>
     <p style="margin:0;padding:12px 16px;background:#262626;color:#bbb;font-size:13px">En tu PC, VOXEL abre el Minecraft Launcher oficial con este perfil ya elegido. Ahí entras con tu cuenta de Microsoft y pulsas JUGAR. <button class="btn sm gh" data-act="mlclose" style="margin-left:6px">Cerrar</button></p></div>`;
   document.body.appendChild(el);
+}
+
+// ---------------- Compartir perfiles con un código ----------------
+const shareLink = (code) => `${location.origin}/beta/?perfil=${code}`;
+async function shareSheet(id, withServer) {
+  const p = PROFS.find((x) => x.id === id); if (!p) return;
+  openSheet('<p class="mut">Creando el código…</p>');
+  try {
+    const d = await call('/profiles/share', { id, withServer: !!withServer });
+    let uses = 0; try { uses = ((await call('/profiles/shared')).shares.find((x) => x.code === d.code) || {}).uses || 0; } catch (_) {}
+    openSheet(`<h2 style="font-size:22px;margin-top:6px">🔗 Compartir «${esc(p.name)}»</h2>
+      <p class="mut">Quien tenga este código puede cargar tu perfil: la versión, el cargador, los ${p.mods.length} mods${p.shaders.length ? `, ${p.shaders.length} shaders` : ''}${p.packs.length ? `, ${p.packs.length} texturas` : ''} y su configuración fácil. Antes de instalar, VOXEL le pregunta si quiere hacerlo.</p>
+      <div class="card" style="text-align:center;margin-top:14px;background:#0E1210"><div class="mut" style="font-size:12px;font-weight:700;letter-spacing:.08em">CÓDIGO</div>
+        <div class="mono" id="shcode" style="font-size:30px;font-weight:700;letter-spacing:.06em;color:var(--acc);margin:6px 0 12px;user-select:all">${esc(d.code)}</div>
+        <div class="row" style="justify-content:center"><button class="btn" data-act="copy" data-v="${esc(d.code)}">Copiar código</button><button class="btn gh" data-act="copy" data-v="${esc(shareLink(d.code))}">Copiar enlace</button></div></div>
+      ${p.server ? `<div class="opt" style="margin-top:10px"><div><b>Incluir la dirección del servidor</b><small>${esc(p.server)} · así entran directo</small></div><button class="swt ${withServer ? 'on' : ''}" role="switch" aria-checked="${!!withServer}" data-act="sharesrv" data-v="${p.id}" aria-label="Incluir servidor"></button></div>` : ''}
+      <p class="mut" style="font-size:13px;margin-top:12px">📦 Cargado ${uses} ${uses === 1 ? 'vez' : 'veces'}. El código no cambia: si editas el perfil, toca Compartir otra vez y se actualiza con tus cambios. Tus teclas y opciones personales no se comparten.</p>
+      <button class="btn sm bad" style="margin-top:6px" data-act="unshare" data-v="${p.id}">Dejar de compartir</button>`);
+  } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
+}
+const fmtCode = (v) => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^VX/, '').slice(0, 8); return c ? 'VX-' + c.slice(0, 4) + (c.length > 4 ? '-' + c.slice(4) : '') : ''; };
+function loadCodeSheet(pre) {
+  openSheet(`<h2 style="font-size:22px;margin-top:6px">📥 Cargar un perfil</h2><p class="mut">Pega el código que te pasaron. Antes de instalar nada te mostramos qué trae.</p>
+    <form id="codef" style="margin-top:12px"><input class="in mono" id="codein" value="${esc(fmtCode(pre))}" placeholder="VX-XXXX-XXXX" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Código del perfil" style="font-size:20px;letter-spacing:.06em;text-align:center;height:56px">
+    <button class="btn" style="width:100%;margin-top:12px">Ver el perfil</button></form><div id="codeerr"></div>`);
+  setTimeout(() => $('#codein')?.focus(), 50);
+}
+async function previewShare(code) {
+  openSheet('<p class="mut">Buscando el perfil…</p>');
+  try {
+    const d = await call('/share/' + encodeURIComponent(code)), sp = normProf(d.profile);
+    const iss = profIssues(sp), crash = iss.filter((x) => x.lv === 'crash');
+    const ready = READY_LOADERS.includes(sp.loader) || PC.forge;
+    const items = (k, t) => sp[k].length ? `<h3 style="font-size:13px;color:var(--mut);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.05em">${t} · ${sp[k].length}</h3><div class="mlist" style="max-height:220px">${sp[k].map((m) => `<div class="mi ${m.off ? 'off' : ''}"><span class="ph"></span><div style="flex:1;min-width:0"><b>${esc(m.name)}</b><small>${m.off ? 'Viene desactivado' : esc(m.version || '')} · ${m.source === 'curseforge' ? 'CurseForge' : 'Modrinth'}</small></div></div>`).join('')}</div>` : '';
+    openSheet(`<div class="top"><span class="pi" style="width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:32px;background:${esc(sp.color)}22;border:2px solid ${esc(sp.color)}">${PICONS[sp.icon] || '🌱'}</span><div style="min-width:0"><h2 style="font-size:22px">${esc(sp.name)}</h2><div class="mut" style="font-size:13px">Compartido por <b style="color:var(--blue)">${esc(d.owner)}</b> · ${esc(d.code)}</div></div></div>
+      <div class="row" style="gap:6px;margin-top:12px"><span class="tag">${esc(sp.version)}</span><span class="tag g">${LDN[sp.loader]}</span><span class="tag g">${sp.mods.length} mods</span>${sp.shaders.length ? `<span class="tag b">${sp.shaders.length} shaders</span>` : ''}${sp.packs.length ? `<span class="tag b">${sp.packs.length} texturas</span>` : ''}${Object.keys(sp.configs || {}).length ? '<span class="tag b">⚙ con configuración</span>' : ''}${sp.server ? `<span class="tag w">🌐 ${esc(sp.server)}</span>` : ''}</div>
+      ${d.mine ? '<div class="warn inf">ℹ️ <span>Es tu propio perfil: se creará una copia.</span></div>' : ''}
+      ${crash.map((x) => `<div class="warn bad">⛔ <span><b>Ojo:</b> ${esc(x.a.name)} + ${esc(x.b.name)}. ${esc(x.msg)}</span></div>`).join('')}
+      ${!ready ? `<div class="warn am">⚠ <span>${LDN[sp.loader]} se instala solo en el launcher para Windows.</span></div>` : ''}
+      ${items('mods', 'Mods') + items('shaders', 'Shaders') + items('packs', 'Texturas')}
+      <div class="card" style="margin-top:16px;background:#0E1210"><h2 style="font-size:18px;margin:0 0 4px">¿Quieres instalar este perfil?</h2><p class="mut" style="font-size:13px;margin:0">Se crea un perfil nuevo en tu cuenta y VOXEL descarga todo. No abre el juego hasta que tú toques JUGAR.</p>
+        <label class="l" for="impname">Nombre del perfil</label><input class="in" id="impname" maxlength="40" value="${esc(sp.name)}">
+        <div class="row" style="margin-top:14px"><button class="btn" data-act="doimport" data-v="${esc(d.code)}">Sí, instalar</button><button class="btn gh" data-act="closesheet">Cancelar</button></div></div>`);
+    if (!sp.mods.length && !sp.shaders.length && !sp.packs.length) return;
+    // íconos (sin bloquear)
+    namesOf([...sp.mods, ...sp.shaders, ...sp.packs].map((m) => m.id).slice(0, 80)).then((ps) => { document.querySelectorAll('#sheetw .mi').forEach((el, i) => { const m = [...sp.mods, ...sp.shaders, ...sp.packs][i], x = m && ps[m.id]; if (x && x.icon_url) el.querySelector('.ph').outerHTML = `<img src="${esc(x.icon_url)}" alt="">`; }); }).catch(() => {});
+  } catch (e) { loadCodeSheet(code); $('#codeerr').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+async function importShare(code, btn) {
+  const name = ($('#impname') ? $('#impname').value.trim() : '');
+  btn.disabled = true; btn.textContent = 'Creando el perfil…';
+  const d = await call('/share/' + encodeURIComponent(code) + '/import', { name });
+  const np = normProf(d.profile); PROFS.unshift(np);
+  SEL = np.id; store.set('sel', SEL); closeSheet();
+  VIEW = 'inicio'; EDIT = null; render();
+  toast(`✓ «${np.name}» creado. Instalando sus mods…`, 4000);
+  fillIcons(np);
+  play(np, { install: true });
 }
 
 // ---------------- Perfiles: guardar ----------------
@@ -1522,6 +1587,12 @@ document.addEventListener('click', async (e) => {
       toast(a === 'iremove' ? `${m.name} quitado` : m.off ? `${m.name} desactivado` : `${m.name} activado`);
     }
     else if (a === 'kcap') { if (!b.dataset.id) return; readEdit(); KCAP = b.dataset.id; rerenderEdit(); $(`[data-act=kcap][data-id="${CSS.escape(KCAP)}"]`)?.focus(); }
+    else if (a === 'share') { if (EDIT && EDIT.id === v) { readEdit(); await saveProfile(EDIT); } shareSheet(v); }
+    else if (a === 'sharesrv') shareSheet(v, !b.classList.contains('on'));
+    else if (a === 'unshare') { if (!(await ask('¿Dejar de compartir? El código dejará de funcionar para todos.', 'Dejar de compartir'))) return; await call('/profiles/unshare', { id: v }); closeSheet(); toast('Ya no se comparte'); }
+    else if (a === 'copy') { try { await navigator.clipboard.writeText(v); toast('Copiado ✓'); } catch (_) { const t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copiado ✓'); } catch (__) { toast(v, 6000); } t.remove(); } }
+    else if (a === 'loadcode') loadCodeSheet('');
+    else if (a === 'doimport') await importShare(v, b);
     else if (a === 'kcancel') { KCAP = null; rerenderEdit(); }
     else if (a === 'kreset') { readEdit(); const ks = Object.assign({}, (EDIT.options || {}).keys); delete ks[b.dataset.id]; EDIT.options.keys = ks; rerenderEdit(); }
     else if (a === 'kresetall') { if (!(await ask('¿Volver todas las teclas a las de cada mod?', 'Restablecer', false))) return; readEdit(); EDIT.options.keys = {}; rerenderEdit(); }
@@ -1559,6 +1630,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
+  if (t.id === 'codein') { const pos = t.value.length; const v2 = fmtCode(t.value); if (v2 !== t.value && !(e.inputType || '').startsWith('delete')) t.value = v2; }
   if (t.id === 'kq') { const q = t.value.trim().toLowerCase(); document.querySelectorAll('#keys .krow').forEach((x) => { x.hidden = !!q && !x.dataset.q.includes(q); }); document.querySelectorAll('#keys .kgrp').forEach((g) => { if (q) g.open = true; g.hidden = !!q && ![...g.querySelectorAll('.krow')].some((x) => !x.hidden); }); }
   if (t.classList && t.classList.contains('ox')) { t.dataset.d = '1'; const l = document.getElementById(t.id + '-v'); if (l) l.textContent = t.value; }
   if (t.classList && t.classList.contains('cfgr')) { setCfg(t.dataset.k, t.dataset.q, +t.value); const l = document.getElementById(`cv-${t.dataset.k}-${t.dataset.q}`); if (l) l.textContent = t.value; }
@@ -1588,6 +1660,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
+  if (f.id === 'codef') { const c = fmtCode($('#codein').value); if (!/^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) { $('#codeerr').innerHTML = '<div class="err">El código tiene la forma VX-XXXX-XXXX.</div>'; return; } previewShare(c); return; }
   if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }
   if (f.id === 'addf') { const q = $('#addq').value.trim(); if (!q) return; try { const r = await call('/friends/add', { q }); toast(r.friends ? `Ahora eres amigo de ${r.user.name}` : `Solicitud enviada a ${r.user.name}`); loadFriends(); } catch (err) { toast(err.message); } return; }
   if (f.id === 'lf') {
@@ -1607,6 +1680,8 @@ async function boot() {
   VIEW = 'inicio';
   await Promise.all([loadProfiles(), loadNotifs(), loadLcfg()]);
   render(); loadFriends();
+  let pc = ''; try { pc = sessionStorage.getItem('vx_code') || ''; sessionStorage.removeItem('vx_code'); } catch (_) {}
+  if (/^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(pc)) previewShare(pc);
   call('/presence', { status: 'En el launcher' }).catch(() => {});
 }
 (async () => {
@@ -1614,6 +1689,8 @@ async function boot() {
   if (PC.onUpdate) { PC.onUpdate(showUpd); PC.updateState().then((v) => { if (v) showUpd(v); }).catch(() => {}); }
   if (SET.connect === undefined) SET.connect = true;
   const qs = new URLSearchParams(location.search);
+  const pcode = fmtCode(qs.get('perfil') || '');
+  if (pcode) { try { sessionStorage.setItem('vx_code', pcode); } catch (_) {} qs.delete('perfil'); history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '')); }
   if (qs.get('oauth_error') || qs.get('oauth_ok')) history.replaceState(null, '', location.pathname + (PC.desktop ? '?desktop=1' : ''));
   try { USER = (await call('/me')).user; } catch (_) { USER = null; }
   if (USER) await boot(); else {

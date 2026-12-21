@@ -512,12 +512,68 @@ async function route(req, env, url, ctx) {
   if (p === '/api/profiles/delete' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
     await env.DB.prepare('DELETE FROM profiles WHERE id = ? AND user_id = ?').bind(str(b.id, 24), s.user.id).run();
+    await env.DB.prepare('DELETE FROM profile_shares WHERE profile_id = ? AND owner_id = ?').bind(str(b.id, 24), s.user.id).run();
     return json({ ok: true });
   }
   if (p === '/api/profiles/played' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
     await env.DB.prepare('UPDATE profiles SET last_played = ? WHERE id = ? AND user_id = ?').bind(Date.now(), str(b.id, 24), s.user.id).run();
     return json({ ok: true });
+  }
+
+  // ---------- Compartir perfiles con un código ----------
+  // El código guarda una copia del perfil (versión, cargador, mods y su configuración). Compartir de nuevo la actualiza.
+  if (p === '/api/profiles/share' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), now = Date.now();
+    await limit(env, 'share:' + s.user.id, 30, 86400000);
+    const row = await env.DB.prepare('SELECT * FROM profiles WHERE id = ? AND user_id = ?').bind(str(b.id, 24), s.user.id).first();
+    if (!row) fail(404, 'Ese perfil no existe.');
+    const d = JSON.parse(row.data);
+    const snap = { name: d.name, version: d.version, loader: d.loader, ram: d.ram, icon: d.icon, color: d.color, server: b.withServer ? d.server : '', notes: d.notes, mods: d.mods, shaders: d.shaders, packs: d.packs, configs: d.configs };
+    const ex = await env.DB.prepare('SELECT code FROM profile_shares WHERE profile_id = ?').bind(row.id).first();
+    let code = ex && ex.code;
+    if (code) await env.DB.prepare('UPDATE profile_shares SET data = ?, updated_at = ? WHERE code = ?').bind(JSON.stringify(snap), now, code).run();
+    else {
+      for (let i = 0; i < 5 && !code; i++) { const c = 'VX-' + randCode(4) + '-' + randCode(4); if (!(await env.DB.prepare('SELECT code FROM profile_shares WHERE code = ?').bind(c).first())) code = c; }
+      if (!code) fail(500, 'No se pudo crear el código. Intenta de nuevo.');
+      await env.DB.prepare('INSERT INTO profile_shares (code, owner_id, profile_id, data, created_at, updated_at) VALUES (?,?,?,?,?,?)').bind(code, s.user.id, row.id, JSON.stringify(snap), now, now).run();
+    }
+    return json({ code, updatedAt: now });
+  }
+  if (p === '/api/profiles/unshare' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    await env.DB.prepare('DELETE FROM profile_shares WHERE profile_id = ? AND owner_id = ?').bind(str(b.id, 24), s.user.id).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/profiles/shared' && m === 'GET') {
+    const s = await auth(req, env);
+    const rows = await env.DB.prepare('SELECT code, profile_id, uses, updated_at FROM profile_shares WHERE owner_id = ?').bind(s.user.id).all();
+    return json({ shares: rows.results.map((r) => ({ code: r.code, profileId: r.profile_id, uses: r.uses, updatedAt: r.updated_at })) });
+  }
+  const shareM = p.match(/^\/api\/share\/(VX-[A-Z0-9]{4}-[A-Z0-9]{4})(\/import)?$/);
+  if (p.startsWith('/api/share/')) {
+    const s = await auth(req, env);
+    await limit(env, 'sharelook:' + s.user.id, 60, 600000);
+    if (!shareM) fail(404, 'Ese código no existe. Revisa que esté bien escrito (VX-XXXX-XXXX).');
+    const sh = await env.DB.prepare('SELECT ps.*, u.name AS owner_name FROM profile_shares ps JOIN users u ON u.id = ps.owner_id WHERE ps.code = ?').bind(shareM[1]).first();
+    if (!sh) fail(404, 'Ese código no existe o ya no se comparte.');
+    const d = JSON.parse(sh.data);
+    if (!shareM[2] && m === 'GET') return json({ code: sh.code, owner: sh.owner_name, mine: sh.owner_id === s.user.id, uses: sh.uses, updatedAt: sh.updated_at, profile: d });
+    if (shareM[2] && m === 'POST') {
+      await limit(env, 'shareimp:' + s.user.id, 30, 86400000);
+      const b = await body(req), now = Date.now();
+      const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM profiles WHERE user_id = ?').bind(s.user.id).first();
+      if (c.c >= 20) fail(400, 'Ya tienes 20 perfiles: borra uno para cargar este.');
+      const data = cleanProfile({ ...d, name: str(b.name, 40) || d.name, options: {} });
+      const id = newId();
+      await env.DB.prepare('INSERT INTO profiles (id, user_id, data, created_at, updated_at) VALUES (?,?,?,?,?)').bind(id, s.user.id, JSON.stringify(data), now, now).run();
+      if (sh.owner_id !== s.user.id) {
+        await env.DB.prepare('UPDATE profile_shares SET uses = uses + 1 WHERE code = ?').bind(sh.code).run();
+        await notify(env, sh.owner_id, 'perfil', `${s.user.name} cargó tu perfil «${d.name}» con el código ${sh.code}.`);
+      }
+      return json({ profile: profileOut(await env.DB.prepare('SELECT * FROM profiles WHERE id = ?').bind(id).first()) });
+    }
+    fail(405, 'Método no permitido.');
   }
 
   // ---------- CurseForge (la clave vive solo aquí, en el servidor) ----------
@@ -759,6 +815,8 @@ async function route(req, env, url, ctx) {
       env.DB.prepare('DELETE FROM friends WHERE a = ? OR b = ?').bind(id, id),
       env.DB.prepare('DELETE FROM hidden WHERE user_id = ? OR other_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM invites WHERE from_id = ? OR to_id = ?').bind(id, id),
+      env.DB.prepare('DELETE FROM profile_shares WHERE owner_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM profiles WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id)
     ]);
     return json({ ok: true }, 200, { 'Set-Cookie': 'vx_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (secure ? '; Secure' : '') });
