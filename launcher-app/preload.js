@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('voxelDesktop', {
   },
   writeConnect: (p, token, url) => inv('writeConnect', plain(p), token, url),
   writeOptions: (p, o) => inv('writeOptions', plain(p), plain(o)),
+  readKeys: (p) => inv('readKeys', plain(p)),
   writeEasy: (p, e) => inv('writeEasy', plain(p), plain(e)),
   applyModConfigs: (p, w) => inv('applyModConfigs', plain(p), plain(w)),
   writeLauncherProfile: (p, v) => inv('writeLauncherProfile', plain(p), v),

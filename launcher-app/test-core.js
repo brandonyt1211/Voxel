@@ -80,5 +80,17 @@ srv.listen(0, async () => {
     await core.downloadFiles(prof, [{ ...F('sodium-1.0.jar'), url: process.env.VOXEL_ORIGIN + '/downloads/voxel-nombres-ocultos-fabric-1.21.1.jar', filename: 'puente.jar', sha1: '' }]).then(() => t('acepta mods propios de VOXEL', true), (e) => t('acepta mods propios de VOXEL', /\(404\)/.test(e.message), e.message));
     t('RAM detectada', core.system().ramMB > 500);
   } catch (e) { console.log('ERROR', e); bad++; }
-  console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
+    // teclas y opciones extra en options.txt
+  {
+    const prof2 = { id: 'keys-test', name: 'Teclas', version: '1.21.1', loader: 'fabric' };
+    await core.writeOptions(prof2, { renderDistance: 10, keys: { 'key.voice_chat': 'key.keyboard.j', 'malo;rm': 'key.keyboard.x', 'iris.keybind.reload': 'nada' }, gamma: 80, toggleSprint: true, particles: 1 });
+    const txt = fs.readFileSync(path.join(core.instanceDir(prof2), 'options.txt'), 'utf8');
+    t('escribe teclas de mods', /^key_key\.voice_chat:key\.keyboard\.j$/m.test(txt));
+    t('rechaza teclas raras', !/malo|nada/.test(txt));
+    t('escribe opciones extra', /^gamma:0\.80$/m.test(txt) && /^toggleSprint:true$/m.test(txt) && /^particles:1$/m.test(txt));
+    fs.appendFileSync(path.join(core.instanceDir(prof2), 'options.txt'), 'key_key.journeymap.map_toggle_alt:key.keyboard.j\n');
+    const rk = await core.readKeys(prof2);
+    t('lee las teclas reales', rk['key.journeymap.map_toggle_alt'] === 'key.keyboard.j' && rk['key.voice_chat'] === 'key.keyboard.j');
+  }
+console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
 });

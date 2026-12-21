@@ -252,11 +252,34 @@ async function writeOptions(prof, o = {}) {
     enableVsync: o.vsync ? 'true' : 'false',
     graphicsMode: o.graphics === 'fast' ? '0' : '1'
   };
+  // Opciones extra (solo si el perfil las eligió)
+  const bool = (v) => (v ? 'true' : 'false');
+  if (o.simulationDistance !== undefined) want.simulationDistance = num(o.simulationDistance, 5, 32, 12);
+  if (o.particles !== undefined) want.particles = num(o.particles, 0, 2, 0);
+  if (o.gamma !== undefined) want.gamma = (num(o.gamma, 0, 100, 50) / 100).toFixed(2);
+  if (o.entityShadows !== undefined) want.entityShadows = bool(o.entityShadows);
+  if (o.autoJump !== undefined) want.autoJump = bool(o.autoJump);
+  if (o.toggleSprint !== undefined) want.toggleSprint = bool(o.toggleSprint);
+  if (o.toggleCrouch !== undefined) want.toggleCrouch = bool(o.toggleCrouch);
+  if (o.volMaster !== undefined) want.soundCategory_master = (num(o.volMaster, 0, 100, 100) / 100).toFixed(2);
+  if (o.volMusic !== undefined) want.soundCategory_music = (num(o.volMusic, 0, 100, 100) / 100).toFixed(2);
+  // Teclas: key_<id>:key.keyboard.x (las de mods también: el juego las lee al cargar el mod)
+  if (o.keys && typeof o.keys === 'object') for (const [id, code] of Object.entries(o.keys).slice(0, 300)) {
+    if (/^[\w.-]{3,100}$/.test(id) && /^key\.(keyboard|mouse)\.[\w.]{1,30}$/.test(String(code))) want['key_' + id] = code;
+  }
   const seen = new Set();
   lines = lines.map((l) => { const k = l.split(':')[0]; if (k in want) { seen.add(k); return `${k}:${want[k]}`; } return l; });
   for (const k of Object.keys(want)) if (!seen.has(k)) lines.push(`${k}:${want[k]}`);
   await fsp.writeFile(file, lines.join('\n') + '\n');
   return { ok: true };
+}
+
+// Lee las teclas reales del perfil (las escribe Minecraft al cerrar, incluidas las de cada mod)
+async function readKeys(prof) {
+  const file = path.join(instanceDir(prof), 'options.txt'), out = {};
+  let text = ''; try { text = await fsp.readFile(file, 'utf8'); } catch (_) { return out; }
+  for (const l of text.split(/\r?\n/)) { const m = /^key_([\w.-]{3,100}):(key\.(?:keyboard|mouse)\.[\w.]{1,30})$/.exec(l.trim()); if (m) out[m[1]] = m[2]; }
+  return out;
 }
 
 // Guarda la configuración fácil elegida en el launcher (config/voxel-easy.json)
@@ -356,4 +379,4 @@ function launcherCandidates(custom) {
     'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe')].filter(Boolean);
 }
 
-module.exports = { applyModConfigs, ensureJava, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };
+module.exports = { applyModConfigs, ensureJava, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };

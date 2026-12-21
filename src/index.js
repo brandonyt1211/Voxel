@@ -902,11 +902,21 @@ function cleanConfigs(c) {
 function cleanOptions(o) {
   o = o && typeof o === 'object' ? o : {};
   const num = (v, a, z, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(z, Math.max(a, Math.round(n))) : d; };
-  return {
+  const base = {
     renderDistance: num(o.renderDistance, 2, 32, 12), fov: num(o.fov, 30, 110, 70), guiScale: num(o.guiScale, 0, 4, 0),
     maxFps: num(o.maxFps, 30, 260, 120), lang: ['es_es', 'es_mx', 'es_cl', 'en_us', 'pt_br'].includes(o.lang) ? o.lang : 'es_es',
     vsync: !!o.vsync, graphics: ['fast', 'fancy'].includes(o.graphics) ? o.graphics : 'fancy'
   };
+  // opciones extra: solo se guardan si el jugador las eligió
+  const out = base;
+  for (const [k, a, z] of [['simulationDistance', 5, 32], ['particles', 0, 2], ['gamma', 0, 100], ['volMaster', 0, 100], ['volMusic', 0, 100]]) if (o[k] !== undefined) out[k] = num(o[k], a, z, a);
+  for (const k of ['entityShadows', 'autoJump', 'toggleSprint', 'toggleCrouch']) if (o[k] !== undefined) out[k] = !!o[k];
+  if (o.keys && typeof o.keys === 'object') {
+    const keys = {};
+    for (const [id, code] of Object.entries(o.keys).slice(0, 300)) if (/^[\w.-]{3,100}$/.test(id) && /^key\.(keyboard|mouse)\.[\w.]{1,30}$/.test(String(code))) keys[id] = String(code);
+    out.keys = keys;
+  }
+  return out;
 }
 function profileOut(r) { return { id: r.id, ...JSON.parse(r.data), createdAt: r.created_at, updatedAt: r.updated_at, lastPlayed: r.last_played }; }
 
@@ -944,6 +954,7 @@ async function cfGet(env, path) {
 const cfMod = (x) => ({
   id: 'cf:' + x.id, cfId: x.id, source: 'curseforge', slug: x.slug, title: x.name, description: x.summary || '', downloads: Math.round(x.downloadCount || 0),
   author: (x.authors && x.authors[0] && x.authors[0].name) || '', icon: (x.logo && (x.logo.thumbnailUrl || x.logo.url)) || '', url: (x.links && x.links.websiteUrl) || '',
+  updated: x.dateModified || x.dateReleased || '', source_url: (x.links && x.links.sourceUrl) || '', wiki_url: (x.links && x.links.wikiUrl) || '', issues_url: (x.links && x.links.issuesUrl) || '',
   allowed: x.allowModDistribution !== false, classId: x.classId, gallery: (x.screenshots || []).slice(0, 6).map((g) => ({ url: g.url, title: g.title || '' })),
   versions: [...new Set((x.latestFilesIndexes || []).map((f) => f.gameVersion))], loaders: [...new Set((x.latestFilesIndexes || []).map((f) => Object.keys(CF_LOADER).find((k) => CF_LOADER[k] === f.modLoader)).filter(Boolean))]
 });

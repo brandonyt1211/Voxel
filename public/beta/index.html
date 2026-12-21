@@ -18,7 +18,7 @@ button{cursor:pointer}
 h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;margin:0;letter-spacing:-.01em}
 /* ventana tipo escritorio */
 .desk{min-height:100%;display:grid;place-items:center;padding:18px;background:radial-gradient(1000px 600px at 70% 10%,rgba(140,255,110,.08),transparent 60%),radial-gradient(800px 600px at 10% 90%,rgba(110,200,255,.06),transparent 60%),#050706}
-.win{width:min(1240px,100%);height:min(780px,calc(100vh - 36px));display:flex;flex-direction:column;background:var(--bg);border:1px solid #1E2823;border-radius:14px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02)}
+.win{width:min(1440px,100%);height:min(780px,calc(100vh - 36px));display:flex;flex-direction:column;background:var(--bg);border:1px solid #1E2823;border-radius:14px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02)}
 body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-radius:0;border:0}
 .tb{height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 0 0 14px;border-bottom:1px solid var(--ln);background:#0A0D0C;-webkit-app-region:drag;user-select:none}
 .tb .lg{width:15px;height:15px;border-radius:4px;background:var(--acc);transform:rotate(45deg)}
@@ -43,6 +43,7 @@ body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-ra
 .av{flex:none;display:grid;place-items:center;font:700 15px 'Space Grotesk',system-ui,sans-serif;color:#0B0E0D;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}.av.px img{image-rendering:pixelated}
 main{flex:1;overflow:auto;position:relative;scroll-behavior:smooth}
+#pbarw{position:sticky;top:0;z-index:15}
 .pbar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:10px;padding:10px 28px;background:rgba(11,14,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
 .pbar .lb{font-size:12px;color:var(--mut);font-weight:600;flex:none}
 .pbtn2{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 6px;border-radius:12px;border:1px solid var(--ln);background:var(--p1);color:var(--ink);min-width:0;max-width:340px;transition:border-color .2s}
@@ -201,6 +202,55 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .oa button i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;color:#0B0E0D}
 .err{background:#2B1716;color:#FFC3BD;border:1px solid #4A2422;padding:10px 12px;border-radius:12px;margin-top:12px;font-size:14px}
 .empty{text-align:center;padding:40px 10px;color:var(--mut)}.empty div{font-size:44px;margin-bottom:6px}
+/* explorar estilo TLauncher */
+.xp{padding:16px 22px 120px;animation:fin .35s cubic-bezier(.2,.9,.3,1)}
+.xtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.xtabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:#0E1210;border:1px solid var(--ln)}
+.xtabs button{height:38px;padding:0 16px;border:0;border-radius:10px;background:none;color:var(--mut);font-weight:700;position:relative;white-space:nowrap}
+.xtabs button.on{background:var(--p2);color:var(--ink)}.xtabs button.on::after{content:"";position:absolute;left:14px;right:14px;bottom:2px;height:3px;border-radius:3px;background:var(--acc)}
+.xtop .sbar{flex:1 1 240px;margin:0}.xtop .sel{width:auto;min-width:190px}
+.xgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.xgrid.nomin{grid-template-columns:minmax(0,1fr)}
+.xgrid.det{grid-template-columns:240px minmax(0,1fr) 390px}.xgrid.nomin.det{grid-template-columns:minmax(0,1fr) 390px}
+.xinst,.xdet{position:sticky;top:78px;max-height:calc(100vh - 190px);overflow:auto;background:var(--p1);border:1px solid var(--ln);border-radius:16px}
+.xinst{padding:12px}.xinst h3{font-size:14px;margin:0}
+.xinst .mi{padding:6px}.xinst .mi img,.xinst .mi .ph{width:30px;height:30px}
+.xinst .swt{width:38px;height:22px}.xinst .swt::after{width:16px;height:16px}.xinst .swt.on::after{transform:translateX(16px)}
+.xdet{padding:18px;animation:sl2 .3s cubic-bezier(.2,1,.3,1)}
+@keyframes sl2{from{opacity:0;transform:translateX(18px)}}
+.xr{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:16px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;animation:fin .3s both}
+.xr+.xr{margin-top:10px}.xr:hover{border-color:#3A4A40;background:#141A17}
+.xr.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(140,255,110,.12)}.xr.bad{border-color:#4A2422}.xr.warn{border-color:#4A3A1E}
+.xr .xi{display:flex;flex-direction:column;gap:8px}
+.xr .xi img,.xr .xi .ph{width:104px;height:104px;border-radius:14px;object-fit:cover;background:#1A211E;display:block}
+.xr .xi .btn,.xr .xi .tag{width:100%;justify-content:center}
+.xr h3{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xr .au{font-size:13px;color:var(--mut)}.xr .au b{color:var(--blue);font-weight:600}
+.xr p{margin:6px 0 8px;font-size:13.5px;color:#B9C5BE;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xr .meta{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}.xr .meta b{color:var(--blue);font-weight:600}
+.xr .xb{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.lb2{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;background:#1A1F1D;color:var(--mut);white-space:nowrap}.lb2.g{background:#1B2420;color:var(--acc)}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13.5px;margin:14px 0 0}.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.dsec{border-top:1px solid var(--ln);margin-top:16px;padding-top:12px}.dsec h4{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+.dsec ul{margin:0;padding-left:18px;font-size:13.5px}.dsec li{margin:3px 0}
+.kbd{display:inline-flex;min-width:26px;height:26px;padding:0 7px;border-radius:7px;background:#0E1210;border:1px solid #33413A;border-bottom-width:3px;font:600 12px 'JetBrains Mono',monospace;align-items:center;justify-content:center;flex:none;color:var(--ink)}
+.kbd.bad{border-color:#7A3530;color:var(--bad)}
+.kli{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:13.5px}
+.sgh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0 10px;flex-wrap:wrap}.sgh h2{font-size:17px}
+.sg{cursor:pointer}.sg .st{margin-top:2px}.sg.cf{border-color:#2D3F52;background:linear-gradient(160deg,#1A1F2E,var(--p1) 60%)}
+/* teclas */
+.kgrp{border-top:1px solid var(--ln);padding:10px 0}.kgrp:first-of-type{border-top:0}
+.kgrp summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}.kgrp summary::-webkit-details-marker{display:none}
+.kgrp summary::before{content:"▸";color:var(--mut);transition:transform .2s}.kgrp[open] summary::before{transform:rotate(90deg)}
+.krow{display:flex;align-items:center;gap:10px;padding:6px 0 6px 18px}
+.kbtn{min-width:104px;height:34px;border-radius:9px;border:1px solid #33413A;border-bottom-width:3px;background:#0E1210;font:600 13px 'JetBrains Mono',monospace;color:var(--ink);padding:0 10px}
+.kbtn:hover{border-color:var(--acc)}.kbtn.cap{border-color:var(--acc);color:var(--acc);animation:pulse 1.2s ease-in-out infinite}
+.kbtn.bad{border-color:#7A3530;color:var(--bad);background:#2B1716}.kbtn:disabled{opacity:.55;cursor:help}
+.ch{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--blue);margin:14px 0 2px}
+.cfgm details>summary{cursor:pointer;list-style:none}.cfgm details>summary::-webkit-details-marker{display:none}
+.pplay{margin-left:auto}
+.xgrid.det.tight{grid-template-columns:minmax(0,1fr) 370px}.xgrid.det.tight .xinst{display:none}
+@media(max-width:900px){.xgrid,.xgrid.det{grid-template-columns:minmax(0,1fr)}.xinst{position:static;max-height:260px}}
 /* móvil: la «ventana» se adapta y la barra lateral pasa abajo */
 @media(max-width:760px){
   .desk{padding:0}.win{height:100vh;height:100dvh;border-radius:0;border:0}
@@ -214,6 +264,9 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
   .g3{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}
   .tb .wc button{width:38px}.tb .hidem{display:none}.tb .sim{font-size:9px}.fr{flex-wrap:wrap}
   .mgrid{grid-template-columns:1fr}
+  .xp{padding:12px 12px 150px}.xtop .sel{flex:1 1 100%}.xtabs{flex:1 1 100%}.xtabs button{flex:1;padding:0 8px}
+  .xr{grid-template-columns:72px minmax(0,1fr);gap:12px}.xr .xi img,.xr .xi .ph{width:72px;height:72px}.xr .xb{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .xr h3{font-size:16px}.pplay{padding:0 12px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
@@ -290,7 +343,7 @@ const isCf = (id) => String(id).startsWith('cf:');
 const cfNum = (id) => String(id).slice(3);
 const cfCache = new Map();
 const safeFile = (n) => String(n || 'mod.jar').replace(/[^\w.+\-() \[\]]/g, '_').slice(0, 120);
-function cfToProj(x) { return { id: x.id, project_id: x.id, title: x.title, slug: x.slug, description: x.description, downloads: x.downloads, author: x.author, icon_url: x.icon, categories: [], loaders: x.loaders || [], game_versions: x.versions || [], versions: x.versions || [], gallery: x.gallery || [], project_type: EX.type, cf: true, url: x.url, allowed: x.allowed }; }
+function cfToProj(x) { return { id: x.id, project_id: x.id, title: x.title, slug: x.slug, description: x.description, downloads: x.downloads, author: x.author, icon_url: x.icon, date_modified: x.updated || '', updated: x.updated || '', source_url: x.source_url || '', wiki_url: x.wiki_url || '', categories: [], loaders: x.loaders || [], game_versions: x.versions || [], versions: x.versions || [], gallery: x.gallery || [], project_type: EX.type, cf: true, url: x.url, allowed: x.allowed }; }
 async function proj(id) {
   if (!isCf(id)) return mr('/project/' + id);
   if (!cfCache.has('p' + id)) cfCache.set('p' + id, call('/cf/mod/' + cfNum(id)).then(cfToProj).catch((e) => { cfCache.delete('p' + id); throw e; }));
@@ -357,6 +410,7 @@ const KB = {
   voicechat: { n: 'Simple Voice Chat', ids: ['simple-voice-chat'], re: /simple voice chat/i },
   waystones: { n: 'Waystones', ids: ['waystones'], re: /^waystones/i },
   ftbchunks: { n: 'FTB Chunks', ids: ['ftb-chunks-forge', 'ftb-chunks', 'ftb-chunks-fabric'], re: /ftb chunks/i },
+  emotecraft: { n: 'Emotecraft', ids: ['emotecraft'], re: /^emotecraft/i },
   create: { n: 'Create', ids: ['create', 'create-fabric'], re: /^create( fabric)?$/i },
   hidenames: { n: 'Ocultar nombres', ids: ['hidden-names', 'nametag-hider', 'hide-names'], re: /hid(e|den|ing)[ -]?(player)?[ -]?names?|name ?tags?|ocultar nombres/i }
 };
@@ -377,21 +431,49 @@ const CONF = [
 // Configuración fácil por mod: solo opciones REALES, verificadas en el código o registro de cambios de cada mod.
 // [clave, tipo, título, explicación, clave real en el archivo, opciones, {valor elegido: valor escrito}]
 // fmt: cómo es el archivo · create: si VOXEL puede crearlo antes de que el mod lo genere
+const VCC = { file: 'config/voicechat/voicechat-client.properties', fmt: 'properties', create: true };
 const CFG = {
   voicechat: { file: 'config/voicechat/voicechat-server.properties', fmt: 'properties', create: true,
-    presets: { Recomendado: { dist: 48, whisper: 24, groups: true, rec: true }, Casual: { dist: 64, whisper: 32, groups: true, rec: true }, Hardcore: { dist: 24, whisper: 12, groups: false, rec: false } },
-    q: [['dist', 'rng', 'Distancia de voz', 'Hasta dónde se te oye', 'max_voice_distance', [8, 96, 'bloques']], ['whisper', 'rng', 'Distancia al susurrar', 'Para hablar bajito con quien está al lado', 'whisper_distance', [4, 48, 'bloques']],
-      ['groups', 'sw', 'Permitir grupos de voz', 'Hablar con tu equipo desde lejos', 'enable_groups'], ['rec', 'sw', 'Permitir grabar la voz', 'Algunos jugadores graban con mods de grabación', 'allow_recording']] },
+    presets: { Recomendado: { dist: 48, whisper: 24, groups: true, rec: true, spec: false, force: false, codec: 'Voz', act: 'Pulsar para hablar', den: true, icons: true, mutej: false, vol: 100 },
+      Casual: { dist: 64, whisper: 32, groups: true, rec: true, act: 'Por voz' }, Hardcore: { dist: 24, whisper: 12, groups: false, rec: false, force: true } },
+    q: [['-', 'h', 'En el servidor o mundo', 'Lo usa quien hospeda'],
+      ['dist', 'rng', 'Distancia de voz', 'Hasta dónde se te oye', 'max_voice_distance', [8, 96, 'bloques']], ['whisper', 'rng', 'Distancia al susurrar', 'Para hablar bajito con quien está al lado', 'whisper_distance', [4, 48, 'bloques']],
+      ['groups', 'sw', 'Permitir grupos de voz', 'Hablar con tu equipo desde lejos', 'enable_groups'], ['rec', 'sw', 'Permitir grabar la voz', 'Algunos jugadores graban con mods de grabación', 'allow_recording'],
+      ['spec', 'sw', 'Espectadores hablan con los vivos', 'Si está apagado, los espectadores solo se oyen entre ellos', 'spectator_interaction'],
+      ['force', 'sw', 'Obligar a tener el chat de voz', 'Quien no tenga el mod no puede entrar', 'force_voice_chat'],
+      ['codec', 'sel', 'Calidad de la voz', 'Voz gasta menos internet; Música suena mejor', 'codec', ['Voz', 'Música', 'Baja latencia'], { Voz: 'VOIP', 'Música': 'AUDIO', 'Baja latencia': 'RESTRICTED_LOWDELAY' }],
+      ['-', 'h', 'En tu PC', ''],
+      ['act', 'sel', 'Cómo se activa tu micrófono', 'Pulsar para hablar necesita una tecla: la eliges en Teclas', 'microphone_activation_type', ['Pulsar para hablar', 'Por voz'], { 'Pulsar para hablar': 'PTT', 'Por voz': 'VOICE' }, VCC],
+      ['den', 'sw', 'Quitar el ruido de fondo', 'Ventilador, teclado, calle…', 'denoiser', null, null, VCC],
+      ['icons', 'sw', 'Ícono de quién habla', 'Aparece junto al nombre del que está hablando', 'show_nametag_icons', null, null, VCC],
+      ['mutej', 'sw', 'Entrar con el micrófono silenciado', '', 'mute_on_join', null, null, VCC],
+      ['vol', 'rngp', 'Volumen de las voces', '', 'voice_chat_volume', [0, 300, '%'], null, VCC]] },
   sodium: { file: 'config/sodium-options.json', fmt: 'json', create: true,
-    presets: { Recomendado: { q: 'Equilibrado', vig: true, cull: true }, Casual: { q: 'Calidad', vig: true, cull: true }, Hardcore: { q: 'Rendimiento', vig: false, cull: true } },
+    presets: { Recomendado: { q: 'Equilibrado', vig: true, cull: true, avt: true, fog: true, defer: 'Fluido', thr: 0 }, Casual: { q: 'Calidad', vig: true, cull: true }, Hardcore: { q: 'Rendimiento', vig: false, cull: true, avt: true, fog: true } },
     q: [['q', 'sel', 'Calidad del clima y las hojas', 'Rendimiento = más FPS', ['quality.weather_quality', 'quality.leaves_quality'], ['Rendimiento', 'Equilibrado', 'Calidad'], { Rendimiento: 'FAST', Equilibrado: 'DEFAULT', Calidad: 'FANCY' }],
-      ['vig', 'sw', 'Viñeta oscura en los bordes', 'El sombreado suave de la pantalla', 'quality.enable_vignette'], ['cull', 'sw', 'No dibujar lo que no ves', 'Más FPS en lugares con muchas entidades', 'performance.use_entity_culling']] },
+      ['vig', 'sw', 'Viñeta oscura en los bordes', 'El sombreado suave de la pantalla', 'quality.enable_vignette'],
+      ['-', 'h', 'Rendimiento', ''],
+      ['cull', 'sw', 'No dibujar lo que no ves', 'Más FPS en lugares con muchas entidades', 'performance.use_entity_culling'],
+      ['fog', 'sw', 'No dibujar lo que tapa la niebla', 'Más FPS a lo lejos', 'performance.use_fog_occlusion'],
+      ['avt', 'sw', 'Animar solo las texturas que ves', 'Agua, lava y fuego fuera de la pantalla no gastan', 'performance.animate_only_visible_textures'],
+      ['defer', 'sel', 'Carga de terreno nuevo', 'Fluido = sin tirones (el terreno aparece una pizca después)', 'performance.chunk_build_defer_mode', ['Fluido', 'Equilibrado', 'Inmediato'], { Fluido: 'ALWAYS', Equilibrado: 'ONE_FRAME', Inmediato: 'ZERO_FRAMES' }],
+      ['thr', 'rng', 'Núcleos para construir el terreno', '0 = automático (recomendado)', 'performance.chunk_builder_threads', [0, 8, 'núcleos']]] },
+  iris: { file: 'config/iris.properties', fmt: 'properties', create: true,
+    presets: { Recomendado: { pack: '', on: true, shadow: 32 }, 'Más FPS': { on: true, shadow: 12 }, 'Sin shaders': { on: false } },
+    q: [['pack', 'shader', 'Shader activo', 'Elige entre los shaders de este perfil', 'shaderPack'],
+      ['on', 'sw', 'Shaders encendidos', 'En el juego también puedes usar la tecla K', 'enableShaders'],
+      ['shadow', 'rng', 'Distancia de las sombras', 'Menos = más FPS', 'maxShadowRenderDistance', [4, 32, 'chunks']]] },
   tombstone: { file: 'tombstone-server.toml', fmt: 'toml', create: false,
     presets: { Recomendado: { key: true, xp: false, water: true }, Casual: { key: true, xp: true, water: true }, Hardcore: { key: false, xp: false, water: false } },
     q: [['key', 'sw', 'Llave de tumba encantada siempre', 'Al morir recibes la llave encantada para volver a tu tumba', 'always_enchant_grave_key'], ['xp', 'sw', 'Conservar la experiencia al morir', 'No pierdes tus niveles', 'always_keep_xp_on_death'], ['water', 'sw', 'Tumbas en el agua', 'Si mueres en el agua, la tumba aparece ahí mismo', 'grave_in_water']] },
   waystones: { file: 'waystones-common.toml', fmt: 'toml', create: false,
-    presets: { Recomendado: { cost: 'Cuesta XP', cool: true, vil: 'Algunas', wild: 25 }, Casual: { cost: 'Gratis', cool: false, vil: 'Muchas', wild: 15 }, Hardcore: { cost: 'Cuesta XP', cool: true, vil: 'Ninguna', wild: 50 } },
-    q: [['cost', 'sel', 'Costo de teletransporte', 'Viajar gasta experiencia o es gratis', 'enableCosts', ['Gratis', 'Cuesta XP'], { Gratis: false, 'Cuesta XP': true }], ['cool', 'sw', 'Tiempo de espera entre viajes', 'Evita viajar sin parar', 'enableCooldowns'],
+    presets: { Recomendado: { cost: 'Cuesta XP', cool: true, vil: 'Algunas', wild: 25, vis: 'Quien la active', pets: 'No', dur: true }, Casual: { cost: 'Gratis', cool: false, vil: 'Muchas', wild: 15, vis: 'Todos', pets: 'Sí', dur: false }, Hardcore: { cost: 'Cuesta XP', cool: true, vil: 'Ninguna', wild: 50, dur: true } },
+    q: [['-', 'h', 'Viajes', ''],
+      ['cost', 'sel', 'Costo de teletransporte', 'Viajar gasta experiencia o es gratis', 'enableCosts', ['Gratis', 'Cuesta XP'], { Gratis: false, 'Cuesta XP': true }], ['cool', 'sw', 'Tiempo de espera entre viajes', 'Evita viajar sin parar', 'enableCooldowns'],
+      ['pets', 'sel', 'Tus mascotas viajan contigo', '', 'transportPets', ['No', 'Sí', 'Misma dimensión'], { No: 'DISABLED', 'Sí': 'ENABLED', 'Misma dimensión': 'SAME_DIMENSION' }],
+      ['dur', 'sw', 'Las piedras de viaje se gastan', 'Si está apagado, duran para siempre', 'enableDurability'],
+      ['vis', 'sel', 'Quién puede usar un waystone nuevo', 'Todos = cualquiera lo ve sin activarlo', 'defaultVisibility', ['Quien la active', 'Todos', 'Su equipo'], { 'Quien la active': 'ACTIVATION', Todos: 'GLOBAL', 'Su equipo': 'TEAM' }],
+      ['-', 'h', 'En el mundo', ''],
       ['vil', 'sel', 'Waystones en las aldeas', '', 'spawnInVillages', ['Ninguna', 'Algunas', 'Muchas'], { Ninguna: 'DISABLED', Algunas: 'REGULAR', Muchas: 'FREQUENT' }], ['wild', 'rng', 'Distancia entre waystones salvajes', '0 = no aparecen en el mundo', 'chunksBetweenWildWaystones', [0, 100, 'chunks']]] }
 };
 // Configuraciones entre mods (también reales): aparecen cuando tienes los dos
@@ -407,12 +489,96 @@ function bridgeInfo(p) {
   const have = profKeys(p), con = ['journeymap', 'voicechat'].filter((k) => have.has(k)).map((k) => have.get(k));
   return { hn, con, on: ((p.configs || {}).combos || {}).nombres !== false };
 }
+// =====================================================================
+// TECLAS. Por defecto, verificadas en el código de cada mod (o en su documentación oficial).
+// id = nombre real en options.txt (key_<id>). id null = el mod no publica el nombre: se lee de options.txt tras jugar una vez.
+// =====================================================================
+const VKEYS = [['key.forward', 'w', 'Caminar adelante'], ['key.left', 'a', 'Caminar a la izquierda'], ['key.back', 's', 'Caminar atrás'], ['key.right', 'd', 'Caminar a la derecha'], ['key.jump', 'space', 'Saltar'], ['key.sneak', 'left.shift', 'Agacharse'], ['key.sprint', 'left.control', 'Correr'],
+  ['key.inventory', 'e', 'Inventario'], ['key.swapOffhand', 'f', 'Cambiar a la otra mano'], ['key.drop', 'q', 'Soltar objeto'], ['key.chat', 't', 'Chat'], ['key.playerlist', 'tab', 'Lista de jugadores'], ['key.command', 'slash', 'Escribir comando'], ['key.socialInteractions', 'p', 'Interacciones sociales'],
+  ['key.screenshot', 'f2', 'Captura de pantalla'], ['key.togglePerspective', 'f5', 'Cambiar cámara'], ['key.fullscreen', 'f11', 'Pantalla completa'], ['key.advancements', 'l', 'Progresos'], ['key.saveToolbarActivator', 'c', 'Guardar barra (creativo)'], ['key.loadToolbarActivator', 'x', 'Cargar barra (creativo)'],
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['key.hotbar.' + n, String(n), 'Casilla ' + n])];
+const MKEYS = {
+  voicechat: [['key.voice_chat', 'v', 'Abrir el chat de voz'], ['key.voice_chat_group', 'g', 'Grupos de voz'], ['key.mute_microphone', 'm', 'Silenciar el micrófono'], ['key.disable_voice_chat', 'n', 'Apagar el chat de voz'], ['key.hide_icons', 'h', 'Ocultar íconos de voz'], ['key.push_to_talk', 'unknown', 'Pulsar para hablar'], ['key.whisper', 'unknown', 'Susurrar']],
+  iris: [['iris.keybind.reload', 'r', 'Recargar shaders'], ['iris.keybind.toggleShaders', 'k', 'Encender o apagar shaders'], ['iris.keybind.shaderPackSelection', 'o', 'Elegir shader']],
+  emotecraft: [['key.emotecraft.fastchoose', 'b', 'Menú de emotes']],
+  ftbchunks: [['key.ftbchunks.map', 'm', 'Abrir el mapa'], ['key.ftbchunks.minimap.zoomIn', 'equal', 'Acercar el minimapa'], ['key.ftbchunks.minimap.zoomOut', 'minus', 'Alejar el minimapa']],
+  journeymap: [[null, 'j', 'Abrir el mapa completo'], [null, 'm', 'Mostrar u ocultar el minimapa', ['fabric', 'quilt']], [null, 'equal', 'Acercar el minimapa'], [null, 'minus', 'Alejar el minimapa'], [null, 'left.bracket', 'Cambiar el tipo de minimapa']]
+};
+const CONNECT_KEYS = [['key.voxelconnect.friends', 'o', 'Amigos de VOXEL']];
+// Teclas que solo funcionan dentro de menús: no chocan con las del juego
+const GUI_ONLY = /^key\.jei\.|^key\.rei\.|^key\.emi\./;
+const KNAMES = { space: 'Espacio', 'left.shift': 'Shift izq.', 'right.shift': 'Shift der.', 'left.control': 'Ctrl izq.', 'right.control': 'Ctrl der.', 'left.alt': 'Alt izq.', 'right.alt': 'Alt der.', tab: 'Tab', enter: 'Enter', 'caps.lock': 'Bloq Mayús', backspace: 'Retroceso', delete: 'Supr', insert: 'Insert', home: 'Inicio', end: 'Fin', 'page.up': 'RePág', 'page.down': 'AvPág', up: '↑', down: '↓', left: '←', right: '→', equal: '=', minus: '-', 'left.bracket': '[', 'right.bracket': ']', semicolon: 'Ñ / ;', apostrophe: "'", comma: ',', period: '.', slash: '/', backslash: '\\', 'grave.accent': 'º / `', unknown: 'Sin tecla', 'mouse.left': 'Clic izq.', 'mouse.right': 'Clic der.', 'mouse.middle': 'Clic medio' };
+const keyLabel = (code) => { const k = String(code || 'key.keyboard.unknown').replace(/^key\.(keyboard|mouse)\./, (m, t) => t === 'mouse' ? 'mouse.' : ''); return KNAMES[k] || (k.startsWith('keypad.') ? 'Num ' + k.slice(7) : k.toUpperCase()); };
+const KC = (s) => s.startsWith('key.') ? s : 'key.keyboard.' + s;
+const EVKEY = { Space: 'space', ShiftLeft: 'left.shift', ShiftRight: 'right.shift', ControlLeft: 'left.control', ControlRight: 'right.control', AltLeft: 'left.alt', AltRight: 'right.alt', Tab: 'tab', Enter: 'enter', CapsLock: 'caps.lock', Insert: 'insert', Home: 'home', End: 'end', PageUp: 'page.up', PageDown: 'page.down', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Equal: 'equal', Minus: 'minus', BracketLeft: 'left.bracket', BracketRight: 'right.bracket', Semicolon: 'semicolon', Quote: 'apostrophe', Comma: 'comma', Period: 'period', Slash: 'slash', Backslash: 'backslash', Backquote: 'grave.accent', IntlBackslash: 'world.1' };
+function evToKey(e) {
+  const c = e.code || '';
+  if (/^Key[A-Z]$/.test(c)) return KC(c.slice(3).toLowerCase());
+  if (/^Digit\d$/.test(c)) return KC(c.slice(5));
+  if (/^F([1-9]|1[0-9]|2[0-5])$/.test(c)) return KC(c.toLowerCase());
+  if (/^Numpad\d$/.test(c)) return KC('keypad.' + c.slice(6));
+  return EVKEY[c] ? KC(EVKEY[c]) : null;
+}
+let REALKEYS = {};
+// Todas las teclas del perfil: Minecraft + mods conocidos + las reales de options.txt
+function profBindings(p) {
+  if (!p) return [];
+  const real = REALKEYS[p.id] || {}, ov = (p.options || {}).keys || {}, out = [], seen = new Set();
+  const realIds = Object.keys(real);
+  const add = (id, def, label, mod, k) => { if (id && seen.has(id)) return; if (id) seen.add(id); out.push({ id, def: KC(def), code: (id && (ov[id] || real[id])) || KC(def), label, mod, k, edit: !!id, changed: !!(id && ov[id] && ov[id] !== KC(def)) }); };
+  VKEYS.forEach(([id, d, l]) => add(id, d, l, 'Minecraft', 'mc'));
+  for (const [k, it] of profKeys(p)) for (const [id, d, l, lds] of MKEYS[k] || []) {
+    if (lds && !lds.includes(p.loader)) continue;
+    if (!id && realIds.some((x) => x.includes(k))) continue; // ya se leyeron las reales de este mod
+    add(id, d, l, it.name, k);
+  }
+  if (SET.connect !== false && p.loader === 'fabric' && /^1\.21(\.\d+)?$/.test(p.version)) CONNECT_KEYS.forEach(([id, d, l]) => add(id, d, l, 'VOXEL Connect', 'voxelconnect'));
+  for (const id of realIds) if (!seen.has(id)) {
+    const k = Object.keys(KB).find((x) => id.toLowerCase().includes(x)) || '';
+    const mod = /^key\.(hotbar\.\d|[a-zA-Z]+)$/.test(id) ? 'Minecraft' : k ? (profKeys(p).get(k) || { name: KB[k].n }).name : (id.split('.').find((x) => x !== 'key' && x.length > 2) || 'Otro mod');
+    add(id, real[id], id.split('.').pop().replace(/[_-]/g, ' '), mod, k || 'otro');
+  }
+  return out;
+}
+const isUnbound = (c) => !c || /\.unknown$/.test(c);
+// Teclas iguales en dos acciones distintas
+function keyConflicts(p, extra) {
+  const all = profBindings(p).concat(extra || []), by = new Map();
+  for (const b of all) { if (isUnbound(b.code) || (b.id && GUI_ONLY.test(b.id))) continue; if (!by.has(b.code)) by.set(b.code, []); by.get(b.code).push(b); }
+  return [...by.entries()].filter(([, l]) => l.length > 1 && new Set(l.map((b) => b.mod)).size > 1).map(([code, items]) => ({ code, items }));
+}
+// Qué teclas de un mod nuevo chocarían con el perfil
+function keyClashFor(it, p) {
+  if (!p) return [];
+  const ks = kOf(it), mine = [];
+  for (const k of ks) for (const [id, d, l, lds] of MKEYS[k] || []) if (!lds || lds.includes(p.loader)) mine.push({ id, def: KC(d), code: KC(d), label: l, mod: it.name || KB[k].n, k });
+  if (!mine.length || ks.some((k) => profKeys(p).has(k))) return [];
+  const have = profBindings(p), out = [];
+  for (const m of mine) { if (isUnbound(m.code)) continue; const w = have.filter((b) => b.code === m.code && !(b.id && GUI_ONLY.test(b.id))); if (w.length) out.push({ key: m.code, label: m.label, with: w.map((b) => `${b.mod} (${b.label})`) }); }
+  return out;
+}
+const FREE = ['k', 'j', 'u', 'i', 'o', 'p', 'h', 'g', 'b', 'n', 'm', 'v', 'z', 'y', 'r', 'comma', 'period', 'semicolon', 'apostrophe', 'left.bracket', 'right.bracket', 'backslash', 'f6', 'f7', 'f8', 'f9', 'f10', 'f12', 'keypad.0', 'keypad.1', 'keypad.2', 'keypad.3', 'keypad.4', 'keypad.5', 'keypad.6', 'keypad.7', 'keypad.8', 'keypad.9'].map(KC);
+// Arregla los choques moviendo las teclas de mods a teclas libres (Minecraft se respeta)
+function autoFixKeys(p) {
+  p.options = p.options || {}; p.options.keys = Object.assign({}, p.options.keys);
+  const moved = [];
+  for (let guard = 0; guard < 30; guard++) {
+    const c = keyConflicts(p)[0]; if (!c) break;
+    const rank = (b) => (b.k === 'mc' ? 0 : !b.edit ? 1 : 2);
+    const sorted = c.items.slice().sort((a, b) => rank(a) - rank(b));
+    const mv = sorted.slice(1).find((b) => b.edit); if (!mv) break;
+    const used = new Set(profBindings(p).map((b) => b.code));
+    const nk = FREE.find((x) => !used.has(x)); if (!nk) break;
+    p.options.keys[mv.id] = nk; moved.push(`${mv.mod}: ${mv.label} → ${keyLabel(nk)}`);
+  }
+  return moved;
+}
 const KCOL = ['#8CFF6E', '#6EC8FF', '#FFB547', '#C9A7FF', '#FF8FB1', '#7EE0D2'];
 const kOf = (it) => Object.keys(KB).filter((k) => (it.slug && KB[k].ids.includes(it.slug)) || KB[k].re.test(it.name || ''));
 const profKeys = (p) => { const m = new Map(); (p ? p.mods.filter((x) => !x.off) : []).forEach((it) => kOf(it).forEach((k) => m.set(k, it))); return m; };
 // Qué pasa si añado «it» al perfil
 function issuesFor(it, p) {
-  const mine = kOf(it), have = profKeys(p), out = { crash: [], soft: [], combos: [], cfg: mine.some((k) => CFG[k]) };
+  const mine = kOf(it), have = profKeys(p), out = { crash: [], soft: [], combos: [], cfg: mine.some((k) => CFG[k]), keys: keyClashFor(it, p) };
   for (const [a, b, lv, msg] of CONF) for (const k of mine) {
     const other = k === a ? b : k === b ? a : null;
     if (other && have.has(other) && have.get(other).id !== it.id) out[lv].push({ with: have.get(other).name, msg });
@@ -437,6 +603,7 @@ function stHtml(st, checking) {
   st.soft.forEach((c) => h.push(`<span class="soft" title="${esc(c.msg)}">⚠ Choca con ${esc(c.with)}</span>`));
   (st.mr || []).forEach((n) => h.push(`<span class="crash">⛔ Incompatible con ${esc(n)}</span>`));
   if (!st.crash.length && !st.soft.length && !(st.mr || []).length) h.push(checking ? '<span class="chk">· Revisando compatibilidad…</span>' : '<span class="ok">✓ Compatible con tu perfil</span>');
+  (st.keys || []).forEach((c) => h.push(`<span class="soft" title="${esc(c.label + ' choca con ' + c.with.join(', '))}">⌨ Tecla ${esc(keyLabel(c.key))} choca con ${esc(c.with[0].replace(/ \(.*$/, ''))}</span>`));
   st.combos.forEach((c) => h.push(`<span class="cfg" title="${esc(c.t)}">⚙ Configuración disponible con ${esc(c.with)}</span>`));
   if (st.cfg) h.push('<span class="cfg">⚙ Modo fácil</span>');
   if (st.manual) h.push('<span class="soft">⬇ Descarga manual</span>');
@@ -466,6 +633,7 @@ const SIM = {
   },
   async writeConnect() { await sleep(300); return { ok: true }; },
   async writeOptions() { await sleep(200); return { ok: true }; },
+  async readKeys() { return {}; },
   async writeEasy() { await sleep(200); return { ok: true }; },
   async applyModConfigs(p, writes) { await sleep(400); return { applied: writes.filter((w) => w.create).map((w) => w.file), pending: writes.filter((w) => !w.create).map((w) => w.file) }; },
   async writeLauncherProfile() { await sleep(400); return { ok: true }; },
@@ -485,7 +653,9 @@ let UPD = '';
 function showUpd(v) { UPD = v; const b = $('#updBtn'); if (b) { b.hidden = false; b.textContent = `⬆ Actualizar a ${v}`; } toast(`Nueva versión de VOXEL lista (${v}). Toca «Actualizar» cuando quieras.`, 5000); }
 let LCFG = { maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] };
 let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
-let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false, src: store.get('src', 'modrinth') };
+const HITS = new Map();
+let DET = { id: '', html: '' };
+let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false, src: store.get('src', 'modrinth'), min: store.get('xmin', innerWidth < 760), selId: '' };
 const cur = () => PROFS.find((p) => p.id === SEL) || PROFS[0] || null;
 
 function applyTheme() { const t = THEMES[(USER && USER.theme) || ''] || THEMES['']; const s = document.documentElement.style; s.setProperty('--bg', t[0]); s.setProperty('--p1', t[1]); s.setProperty('--p2', t[2]); s.setProperty('--ln', t[3]); if (USER && USER.accent) s.setProperty('--acc', USER.accent); }
@@ -534,7 +704,8 @@ function pbar() {
   const n = p.mods.length, on = activeMods(p).length;
   return `<div class="pbar" style="--pc:${esc(p.color)}"><span class="lb">INSTALANDO EN</span>
     <button class="pbtn2" data-act="pmenu" aria-haspopup="true" aria-label="Cambiar de perfil"><span class="pi" style="background:${esc(p.color)}22;border:1px solid ${esc(p.color)}66">${PICONS[p.icon] || '🌱'}</span><span style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.version)} · ${LDN[p.loader]}</small></span><span style="margin-left:auto;color:var(--mut)">▾</span></button>
-    <button class="btn sm gh" data-act="pmods">🧩 Mods <span class="tag" style="padding:1px 7px">${on}${on !== n ? '/' + n : ''}</span></button></div>`;
+    <button class="btn sm gh" data-act="pmods">🧩 Mods <span class="tag" style="padding:1px 7px">${on}${on !== n ? '/' + n : ''}</span></button>
+    ${VIEW !== 'inicio' ? `<button class="btn sm pplay" data-act="play" ${TASK && !TASK.err && TASK.step < 7 ? 'disabled' : ''}>${ic('play')}Jugar</button>` : ''}</div>`;
 }
 function pmenu() {
   $('#pmenuw')?.remove();
@@ -642,44 +813,99 @@ function vEdit() {
     ${iss.length ? `<div style="margin-top:14px">${iss.map((x) => `<div class="warn ${x.lv === 'crash' ? 'bad' : 'am'}" style="align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${x.lv === 'crash' ? '⛔ <b>Posible crash:</b>' : '⚠ <b>Choque:</b>'} ${esc(x.a.name)} + ${esc(x.b.name)}. ${esc(x.msg)}</span><button class="btn sm gh" data-act="rmid" data-v="${esc(x.b.id)}">Quitar ${esc(x.b.name)}</button></div>`).join('')}</div>` : ''}
     ${list('mods', 'Mods', 'Sin mods. Toca Añadir para buscar en Modrinth.')}
     ${cfgCards(p)}
+    ${keysCard(p)}
+    ${moreOptsCard(p)}
     ${list('shaders', 'Shaders', 'Sin shaders. Necesitan Iris en Fabric.')}
     ${list('packs', 'Paquetes de texturas', 'Sin paquetes de texturas.')}
     ${p.id ? `<div class="row" style="margin-top:18px;justify-content:space-between"><button class="btn bad" data-act="delprof">Borrar perfil</button><button class="btn gh" data-act="folder">${ic('folder')}Abrir carpeta</button></div>` : ''}
   </div>`;
 }
 
+// ---------------- Teclas del perfil ----------------
+let KCAP = null;
+function keysCard(p) {
+  const all = profBindings(p), kc = keyConflicts(p), bad = new Set(kc.flatMap((c) => c.items.map((b) => b.id || b.label)));
+  const groups = new Map(); for (const b of all) { if (!groups.has(b.mod)) groups.set(b.mod, []); groups.get(b.mod).push(b); }
+  const order = [...groups.keys()].sort((a, b) => (a === 'Minecraft') - (b === 'Minecraft'));
+  const ptt = profKeys(p).has('voicechat') && cfgVal(p, 'voicechat', 'act') === 'Pulsar para hablar' && isUnbound((all.find((b) => b.id === 'key.push_to_talk') || {}).code);
+  const real = REALKEYS[p.id] && Object.keys(REALKEYS[p.id]).length;
+  const row = (b) => `<div class="krow"><span style="flex:1;min-width:0;font-size:14px">${esc(b.label)}${ADV && b.id ? `<span class="raw" style="display:block;width:max-content;max-width:100%">key_${esc(b.id)}</span>` : ''}</span>
+    <button type="button" class="kbtn ${KCAP !== null && KCAP === b.id ? 'cap' : bad.has(b.id || b.label) ? 'bad' : ''}" data-act="kcap" data-id="${esc(b.id || '')}" ${b.edit ? '' : 'disabled title="JourneyMap no publica el nombre de esta tecla: juega una vez con el perfil y podrás cambiarla aquí"'} aria-label="Tecla para ${esc(b.label)}">${KCAP !== null && KCAP === b.id ? 'Pulsa una tecla…' : esc(keyLabel(b.code))}</button>
+    ${b.changed ? `<button class="xbtn" data-act="kreset" data-id="${esc(b.id)}" title="Volver a ${esc(keyLabel(b.def))}" aria-label="Restablecer">↺</button>` : '<span style="width:30px;flex:none"></span>'}</div>`;
+  return `<div class="card" id="keys" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⌨️ Teclas</h2><div class="row" style="gap:6px">${kc.length ? '<button class="btn sm" data-act="kfix">Arreglar choques</button>' : ''}<button class="btn sm gh" data-act="kresetall">Restablecer todo</button></div></div>
+    <p class="mut" style="font-size:13px;margin:6px 0 8px">Toca una tecla y pulsa la nueva en tu teclado. <span class="kbd">Supr</span> deja la acción sin tecla y <span class="kbd">Esc</span> cancela. VOXEL la escribe en el juego al tocar JUGAR.</p>
+    ${kc.length ? kc.map((c) => `<div class="warn am" style="align-items:center"><span class="kbd bad">${esc(keyLabel(c.code))}</span><span>${c.items.map((b) => `<b>${esc(b.mod)}</b> (${esc(b.label)})`).join(' y ')} usan la misma tecla.</span></div>`).join('') : '<div class="warn ok">✓ <span>Ninguna tecla choca en este perfil.</span></div>'}
+    ${ptt ? '<div class="warn inf">🎙 <span><b>Pulsar para hablar</b> de Simple Voice Chat no tiene tecla: asígnale una abajo (por ejemplo Bloq Mayús) o cambia a «Por voz» en su configuración.</span></div>' : ''}
+    ${!real && PC.desktop ? '<p class="mut" style="font-size:12px;margin:8px 0 0">Después de jugar una vez, aquí aparecen también las teclas de todos tus otros mods.</p>' : ''}
+    ${order.map((m) => { const l = groups.get(m), nb = l.filter((b) => bad.has(b.id || b.label)).length; return `<details class="kgrp" ${m !== 'Minecraft' || nb ? 'open' : ''}><summary>${esc(m)} <span class="mut" style="font-weight:500;font-size:13px">· ${l.length}</span>${nb ? `<span class="tag r">${nb} choca${nb > 1 ? 'n' : ''}</span>` : ''}</summary>${l.map(row).join('')}</details>`; }).join('')}</div>`;
+}
+// ---------------- Más opciones de Minecraft ----------------
+function moreOptsCard(p) {
+  const o = p.options || {};
+  const sl = (id, k, t, min, max, def, unit, d) => `<div><label class="l" for="${id}">${t}: <b id="${id}-v">${o[k] ?? def}</b>${unit}</label><input type="range" class="rng ox" id="${id}" data-k="${k}" min="${min}" max="${max}" value="${o[k] ?? def}">${d ? `<small class="mut" style="font-size:12px">${d}</small>` : ''}</div>`;
+  const sw = (k, t, d, def) => { const v = o[k] ?? def; return `<div class="opt"><div><b>${t}</b><small>${d}</small></div><button type="button" class="swt ${v ? 'on' : ''}" role="switch" aria-checked="${!!v}" data-act="eopt" data-k="${k}" aria-label="${t}"></button></div>`; };
+  return `<div class="card" style="margin-top:14px"><details ${store.get('moreopts', false) ? 'open' : ''} id="moreopts"><summary style="cursor:pointer;list-style:none"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🎮 Más opciones de Minecraft</h2><span class="mut" style="font-size:13px">Brillo, partículas, sonido, controles ▾</span></div></summary>
+    <div class="g2" style="gap:10px;margin-top:6px">
+      ${sl('ox-sim', 'simulationDistance', 'Distancia de simulación', 5, 32, 12, ' chunks', 'Hasta dónde se mueven los animales y crecen los cultivos')}
+      ${sl('ox-gamma', 'gamma', 'Brillo', 0, 100, 50, ' %', '')}
+      ${sl('ox-fps', 'maxFps', 'FPS máximos', 30, 260, 120, '', '260 = sin límite')}
+      ${sl('ox-vm', 'volMaster', 'Volumen general', 0, 100, 100, ' %', '')}
+      ${sl('ox-vmu', 'volMusic', 'Volumen de la música', 0, 100, 100, ' %', '')}
+      <div><label class="l" for="ox-part">Partículas</label><select class="sel ox" id="ox-part" data-k="particles">${[['0', 'Todas'], ['1', 'Reducidas'], ['2', 'Mínimas']].map(([v, l]) => `<option value="${v}" ${String(o.particles ?? 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <label class="l" for="ox-gui">Tamaño de la interfaz</label><select class="sel ox" id="ox-gui" data-k="guiScale">${[['0', 'Automático'], ['1', 'Pequeño'], ['2', 'Normal'], ['3', 'Grande'], ['4', 'Muy grande']].map(([v, l]) => `<option value="${v}" ${String(o.guiScale ?? 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    ${sw('entityShadows', 'Sombras de las criaturas', 'Apagarlas da unos FPS más', true)}
+    ${sw('autoJump', 'Salto automático', 'Sube un bloque sin saltar', false)}
+    ${sw('toggleSprint', 'Correr sin mantener la tecla', 'Pulsa una vez para correr', false)}
+    ${sw('toggleCrouch', 'Agacharse sin mantener la tecla', 'Pulsa una vez para agacharte', false)}
+  </details></div>`;
+}
+
 // ---------------- Modo fácil y configuraciones entre mods ----------------
 let ADV = store.get('adv', false);
+const CFG_OPEN = new Set();
 function cfgVal(p, k, q) {
   const c = (p.configs || {})[k] || {}, pre = CFG[k].presets.Recomendado;
+  if (k === 'iris' && q === 'pack' && !c.pack) return ((p.shaders || []).find((x) => !x.off) || {}).id || '';
   return q in c ? c[q] : pre[q];
 }
 function cfgCards(p) {
   const mods = profCfgs(p), combos = profCombos(p), br = bridgeInfo(p);
   if (!mods.length && !combos.length && !br) return '';
-  const ctl = (k, [key, type, t, d, raw, opt, map]) => {
+  const ctl = (k, [key, type, t, d, raw, opt, map, f]) => {
+    if (type === 'h') return `<div class="ch">${esc(t)}</div>${d ? `<small class="mut" style="font-size:12px">${esc(d)}</small>` : ''}`;
     const v = cfgVal(p, k, key);
+    if (type === 'shader') { const sh = (p.shaders || []).filter((x) => !x.off); return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b><small>${sh.length ? esc(d) : 'Añade un shader al perfil para elegirlo aquí'}</small>${ADV ? `<span class="raw">${esc(raw)}</span>` : ''}</div>${sh.length ? `<div class="chips">${sh.map((x) => `<button type="button" class="${v === x.id ? 'on' : ''}" data-act="cfgsel" data-k="${k}" data-q="${key}" data-v="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>` : `<button class="btn sm gh" data-act="addfrom" data-v="shader">${ic('plus')}Shaders</button>`}</div>`; }
     const c = type === 'sw' ? `<button type="button" class="swt ${v ? 'on' : ''}" role="switch" aria-checked="${!!v}" aria-label="${esc(t)}" data-act="cfgsw" data-k="${k}" data-q="${key}"></button>`
       : type === 'sel' ? `<div class="chips">${opt.map((x) => `<button type="button" class="${v === x ? 'on' : ''}" data-act="cfgsel" data-k="${k}" data-q="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
       : `<div style="flex:1 1 200px;max-width:280px"><input type="range" class="rng cfgr" min="${opt[0]}" max="${opt[1]}" value="${v}" data-k="${k}" data-q="${key}" aria-label="${esc(t)}"><small style="text-align:right"><b id="cv-${k}-${key}">${v}</b> ${opt[2]}</small></div>`;
-    return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}${ADV ? `<span class="raw">${esc([].concat(raw).join(', '))} = ${esc(String(map && v in map ? map[v] : v))}</span>` : ''}</div>${c}</div>`;
+    const wv = type === 'rngp' ? v / 100 : map && v in map ? map[v] : v;
+    return `<div class="cq"><div style="flex:1 1 200px"><b style="font-size:14px">${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}${ADV ? `<span class="raw">${f ? esc(f.file) + ' · ' : ''}${esc([].concat(raw).join(', '))} = ${esc(String(wv))}</span>` : ''}</div>${c}</div>`;
   };
   const cur = (k) => { const c = (p.configs || {})[k]; if (!c) return 'Recomendado'; return Object.keys(CFG[k].presets).find((n) => Object.entries(CFG[k].presets[n]).every(([q, v]) => c[q] === undefined ? CFG[k].presets.Recomendado[q] === v : c[q] === v)) || 'Personalizado'; };
   return `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⚙ Configuración fácil</h2><div class="mode" role="group" aria-label="Modo"><button class="${ADV ? '' : 'on'}" data-act="mode" data-v="0">Fácil</button><button class="${ADV ? 'on' : ''}" data-act="mode" data-v="1">Avanzado</button></div></div>
     <p class="mut" style="font-size:13px;margin:6px 0 4px">${ADV ? 'Modo avanzado: ves el archivo y la clave real de cada opción.' : 'Elige un estilo o ajusta cada opción sin tocar archivos.'}</p>
-    ${mods.map(([k, it]) => `<div class="cfgm"><h3>${esc(it.name)} <span class="tag g">${cur(k)}</span></h3>${ADV ? `<span class="raw">${esc(CFG[k].file)}</span>` : ''}
-      <div class="chips" style="margin:10px 0 2px">${Object.keys(CFG[k].presets).map((n) => `<button type="button" class="${cur(k) === n ? 'on' : ''}" data-act="cfgpre" data-k="${k}" data-v="${n}">${{ Recomendado: '⭐ ', Casual: '😌 ', Hardcore: '💀 ' }[n] || ''}${n}</button>`).join('')}</div>
-      ${CFG[k].q.map((q) => ctl(k, q)).join('')}</div>`).join('')}
+    ${mods.map(([k, it]) => `<div class="cfgm"><details ${CFG_OPEN.has(k) ? 'open' : ''} data-cfgk="${k}"><summary><h3>${it.icon ? `<img src="${esc(it.icon)}" alt="" style="width:26px;height:26px;border-radius:7px">` : ''}${esc(it.name)} <span class="tag g">${cur(k)}</span><span class="mut" style="font-size:12px;font-weight:500;margin-left:auto">${CFG[k].q.filter((q) => q[1] !== 'h').length} opciones ▾</span></h3></summary>${ADV ? `<span class="raw">${esc(CFG[k].file)}</span>` : ''}
+      <div class="chips" style="margin:10px 0 2px">${Object.keys(CFG[k].presets).map((n) => `<button type="button" class="${cur(k) === n ? 'on' : ''}" data-act="cfgpre" data-k="${k}" data-v="${n}">${{ Recomendado: '⭐ ', Casual: '😌 ', Hardcore: '💀 ', 'Más FPS': '🚀 ', 'Sin shaders': '🌑 ' }[n] || ''}${n}</button>`).join('')}<button type="button" data-act="cfgreset" data-k="${k}" title="Volver a lo recomendado">↺ Restablecer</button></div>
+      ${CFG[k].q.map((q) => ctl(k, q)).join('')}</details></div>`).join('')}
     ${combos.length || br ? `<div class="cfgm"><h3>🔗 Configuraciones entre mods</h3><p class="mut" style="font-size:13px;margin:4px 0 0">Aparecen porque tienes estos mods juntos.</p>
       ${br ? `<div class="combo"><span class="ic2"><span style="background:${KCOL[3]}">H</span><span style="background:${KCOL[1]}">${br.con.length ? esc(br.con[0].name[0]) : 'V'}</span></span><div style="flex:1;min-width:0"><b style="font-size:14px">${br.con.length ? `Ocultar nombres también en ${br.con.map((m) => esc(m.name)).join(' y ')}` : 'VOXEL Nombres Ocultos'}</b><small class="mut" style="display:block">Se instala solo junto a Hidden Names (ponlo también en el servidor). Comandos para OP: <code>/ocultarnombre</code> y <code>/mostrarnombre</code>. Si además usas JourneyMap o Simple Voice Chat, quien esté oculto desaparece del mapa y sale «???» en la voz. · <i>Disponible con ${esc(br.hn.name)}${br.con.map((m) => ' + ' + esc(m.name)).join('')}</i></small>${ADV ? `<span class="raw">mods/${BRIDGE.filename}</span>` : ''}</div><button type="button" class="swt ${br.on ? 'on' : ''}" role="switch" aria-checked="${br.on}" aria-label="Ocultar nombres en el mapa y la voz" data-act="combosw" data-v="nombres"></button></div>` : ''}
       ${combos.map((c, i) => { const on = ((p.configs || {}).combos || {})[c.key] !== false; return `<div class="combo"><span class="ic2"><span style="background:${KCOL[i % 6]}">${esc(c.a.name[0])}</span><span style="background:${KCOL[(i + 2) % 6]}">${esc(c.b.name[0])}</span></span><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(c.t)}</b><small class="mut" style="display:block">${esc(c.d)} · <i>Configuración disponible con ${esc(c.a.name)} + ${esc(c.b.name)}</i></small>${ADV ? `<span class="raw">${esc(c.w.file)} · ${esc(c.w.key)} = ${on}</span>` : ''}</div><button type="button" class="swt ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(c.t)}" data-act="combosw" data-v="${c.key}"></button></div>`; }).join('')}</div>` : ''}
     <p class="mut" style="font-size:12px;margin:12px 0 0">Al tocar JUGAR, VOXEL escribe cada opción en el archivo del mod. Algunos mods (Tombstone, Waystones) crean su archivo la primera vez que abres el juego: en ese caso la opción se aplica desde la siguiente vez que juegues.</p></div>`;
 }
 // Lo que hay que escribir en los archivos de cada mod
-function modWrites(p) {
+function modWrites(p, dl) {
   const files = new Map();
   const put = (file, fmt, create, key, val) => { if (!files.has(file)) files.set(file, { file, fmt, create, values: {} }); files.get(file).values[key] = val; };
-  for (const [k] of profCfgs(p)) for (const [q, , , , raw, , map] of CFG[k].q) { let v = cfgVal(p, k, q); if (map) v = map[v]; for (const key of [].concat(raw)) put(CFG[k].file, CFG[k].fmt, CFG[k].create, key, v); }
+  for (const [k] of profCfgs(p)) for (const [q, type, , , raw, , map, f] of CFG[k].q) {
+    if (type === 'h') continue;
+    let v = cfgVal(p, k, q);
+    if (type === 'shader') { const sh = (p.shaders || []).find((x) => x.id === v && !x.off), fl = sh && (dl || []).find((x) => x.kind === 'shader' && x.name === sh.name); if (!fl) continue; v = fl.filename; }
+    else if (type === 'rngp') v = +(v / 100).toFixed(2);
+    else if (map) v = map[v];
+    const F = f || CFG[k];
+    for (const key of [].concat(raw)) put(F.file, F.fmt, F.create, key, v);
+  }
   for (const c of profCombos(p)) put(c.w.file, c.w.fmt, false, c.w.key, ((p.configs || {}).combos || {})[c.key] !== false);
   return [...files.values()];
 }
@@ -698,31 +924,46 @@ const COMPANIONS = {
   hidenames: [['simple-voice-chat', 'Voz por proximidad para roleplay']]
 };
 const STARTER = [['sodium', 'El mod de rendimiento más usado'], ['lithium', 'Optimiza la lógica del juego'], ['journeymap', 'Mapa y minimapa'], ['modmenu', 'Menú de mods'], ['jei', 'Ver recetas']];
-let SUG = { key: '', items: null };
+let SUG = { key: '', items: null, cfg: null };
+// Pares que se configuran juntos (además de COMBO): VOXEL Nombres Ocultos
+const CFG_PAIRS = [['hidenames', 'journeymap', 'hidden-names', 'Con VOXEL Nombres Ocultos, quien se oculta desaparece del mapa'], ['hidenames', 'voicechat', 'hidden-names', 'Con VOXEL Nombres Ocultos, quien se oculta sale «???» en la voz']];
 async function loadSuggestions() {
-  const p = cur(); if (!p || EX.type !== 'mod') return;
-  const key = p.id + ':' + p.mods.map((m) => m.id).join(',');
+  const p = cur(); if (!p || EX.type !== 'mod' || !$('#sug')) return;
+  const key = p.id + ':' + p.mods.map((m) => m.id + (m.off ? '-' : '')).join(',');
   if (SUG.key === key && SUG.items) return paintSug();
-  SUG = { key, items: null }; paintSug();
+  SUG = { key, items: null, cfg: null }; paintSug();
   const have = profKeys(p), haveIds = new Set(p.mods.map((m) => m.id)), haveSlugs = new Set(p.mods.map((m) => m.slug).filter(Boolean)), cand = new Map();
   for (const [k, it] of have) {
-    for (const [a, b, ck, t] of COMBO) { const o = k === a ? b : k === b ? a : null; if (o && !have.has(o) && !cand.has(KB[o].ids[0])) cand.set(KB[o].ids[0], { why: `⚙ Configuración disponible con ${it.name}: ${t.toLowerCase()}`, cfg: true }); }
-    for (const [slug, why] of COMPANIONS[k] || []) if (!cand.has(slug)) cand.set(slug, { why: `Combina con ${it.name}: ${why.toLowerCase()}` });
+    for (const [a, b, , t] of COMBO) { const o = k === a ? b : k === b ? a : null; if (o && !have.has(o)) for (const slug of KB[o].ids.slice(0, 1)) if (!cand.has(slug)) cand.set(slug, { why: `Con ${it.name}: ${t[0].toLowerCase() + t.slice(1)}`, cfg: true }); }
+    for (const [a, b, slug, t] of CFG_PAIRS) if (k === b && !have.has(a) && !cand.has(slug)) cand.set(slug, { why: `Con ${it.name}: ${t[0].toLowerCase() + t.slice(1)}`, cfg: true });
+    for (const [slug, why] of COMPANIONS[k] || []) if (!cand.has(slug)) cand.set(slug, { why: `Combina con ${it.name}: ${why[0].toLowerCase() + why.slice(1)}` });
   }
-  if (!cand.size || cand.size < 3) for (const [slug, why] of STARTER) if (!cand.has(slug)) cand.set(slug, { why });
+  // también mods con modo fácil que se llevan bien con lo que tienes
+  for (const k of Object.keys(CFG)) if (!have.has(k) && have.size && !cand.has(KB[k].ids[0]) && !profIssues({ ...p, mods: [...p.mods, { id: 'x', name: KB[k].n, slug: KB[k].ids[0] }] }).some((x) => x.a.name === KB[k].n || x.b.name === KB[k].n)) cand.set(KB[k].ids[0], { why: `Tiene ${CFG[k].q.filter((q) => q[1] !== 'h').length} opciones de modo fácil`, cfg: true, easy: true });
+  if (cand.size < 3) for (const [slug, why] of STARTER) if (!cand.has(slug)) cand.set(slug, { why });
   try {
-    const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify([...cand.keys()].slice(0, 20)))}`);
+    const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify([...cand.keys()].slice(0, 30)))}`);
     const ok = ps.filter((x) => !haveIds.has(x.id) && !haveSlugs.has(x.slug) && !isBlocked(x.id) && x.game_versions.includes(p.version) && (p.loader === 'vanilla' || x.loaders.includes(p.loader) || (p.loader === 'quilt' && x.loaders.includes('fabric'))))
-      .map((x) => ({ x, why: cand.get(x.slug).why, cfg: cand.get(x.slug).cfg, st: issuesFor({ id: x.id, slug: x.slug, name: x.title }, p) }))
-      .filter((o) => !o.st.crash.length).sort((a, b) => (b.cfg ? 1 : 0) - (a.cfg ? 1 : 0) || b.x.downloads - a.x.downloads).slice(0, 8);
-    if (SUG.key === key) { SUG.items = ok; paintSug(); }
-  } catch (_) { SUG.items = []; paintSug(); }
+      .map((x) => { const c = cand.get(x.slug) || {}; HITS.set(x.id, x); return { x, why: c.why, cfg: c.cfg, easy: c.easy, st: issuesFor({ id: x.id, slug: x.slug, name: x.title }, p) }; })
+      .filter((o) => !o.st.crash.length);
+    if (SUG.key !== key) return;
+    SUG.cfg = ok.filter((o) => o.cfg).sort((a, b) => (a.easy ? 1 : 0) - (b.easy ? 1 : 0) || b.x.downloads - a.x.downloads).slice(0, 8);
+    SUG.items = ok.filter((o) => !o.cfg).sort((a, b) => b.x.downloads - a.x.downloads).slice(0, 8);
+    paintSug();
+  } catch (_) { SUG.items = []; SUG.cfg = []; paintSug(); }
+}
+function sugCard(o, cf) {
+  const st = o.st, warnTxt = st.soft.length ? `⚠ Choca con ${st.soft[0].with}` : st.keys.length ? `⌨ Tecla ${keyLabel(st.keys[0].key)} choca con ${st.keys[0].with[0].replace(/ \(.*$/, '')}` : '';
+  return `<div class="sg ${cf ? 'cf' : ''}" data-act="xsel" data-v="${esc(o.x.id)}" tabindex="0" role="button">${o.x.icon_url ? `<img src="${esc(o.x.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<b>${esc(o.x.title)}</b><small>${esc(o.why)}</small>
+    <div class="st">${warnTxt ? `<span class="soft">${esc(warnTxt)}</span>` : '<span class="ok">✓ Sin problemas</span>'}</div>
+    <div class="row" style="gap:6px;margin-top:auto"><button class="btn sm" data-act="xadd" data-v="${esc(o.x.id)}" data-type="mod">Instalar</button></div></div>`;
 }
 function paintSug() {
   const el = $('#sug'); if (!el) return;
-  if (SUG.items && !SUG.items.length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="row" style="justify-content:space-between;margin:18px 0 10px"><h2 style="font-size:18px">✨ Sugerencias para tu perfil</h2><span class="mut" style="font-size:12px">Según los mods que ya tienes</span></div>
-    <div class="sugr">${SUG.items ? SUG.items.map((o) => `<div class="sg">${o.x.icon_url ? `<img src="${esc(o.x.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<b>${esc(o.x.title)}</b><small>${esc(o.why)}</small><div class="row" style="gap:6px;margin-top:auto"><button class="btn sm gh" data-act="xinfo" data-v="${esc(o.x.id)}">Ver</button><button class="btn sm" data-act="xadd" data-v="${esc(o.x.id)}">Añadir</button></div></div>`).join('') : Array.from({ length: 4 }, () => '<div class="sg skel" style="height:170px"></div>').join('')}</div>`;
+  const sk = Array.from({ length: 4 }, () => '<div class="sg skel" style="height:190px"></div>').join('');
+  if (SUG.items && !SUG.items.length && !(SUG.cfg || []).length) { el.innerHTML = ''; return; }
+  el.innerHTML = `${!SUG.cfg || SUG.cfg.length ? `<div class="sgh"><h2>⚙ Se configuran con tus mods</h2><span class="mut" style="font-size:12px">Tienen opciones juntas o modo fácil · ves si chocan</span></div><div class="sugr">${SUG.cfg ? SUG.cfg.map((o) => sugCard(o, true)).join('') : sk}</div>` : ''}
+    ${!SUG.items || SUG.items.length ? `<div class="sgh" style="margin-top:16px"><h2>✨ Combinan con tu perfil</h2><span class="mut" style="font-size:12px">Según los mods que ya tienes</span></div><div class="sugr" style="margin-bottom:18px">${SUG.items ? SUG.items.map((o) => sugCard(o)).join('') : sk}</div>` : ''}`;
 }
 
 // ---------------- Explorar (Modrinth) ----------------
@@ -740,16 +981,38 @@ const THEMEQ = {
   minijuegos: { w: 'minigames games' }, social: { w: 'voice chat emotes', c: 'social' }
 };
 const PER = 12;
+const mainW = () => ($('#main') ? $('#main').clientWidth : innerWidth);
+const isWide = () => mainW() >= 960;
+const fdate = (d) => { const t = Date.parse(d); return t ? new Date(t).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; };
+const lastMc = (vs) => (vs || []).filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)).sort((a, b) => vnum(a) - vnum(b)).pop() || '—';
+const EXKEY = { mod: 'mods', shader: 'shaders', resourcepack: 'packs' };
 function vExplore() {
-  const p = cur();
-  return `<div class="pg"><div class="h"><div><h1>Explorar</h1><p class="mut">${p ? `Mostrando lo que funciona con <b style="color:var(--ink)">${esc(p.name)}</b> (${esc(p.version)} · ${LDN[p.loader]})` : 'Crea un perfil para filtrar por versión'}</p></div>
-</div>
-    <div class="row" style="gap:12px;margin-bottom:12px;justify-content:space-between"><div class="chips">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
-      <div class="mode" role="group" aria-label="Fuente"><button class="${EX.src !== 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="modrinth">🟢 Modrinth</button><button class="${EX.src === 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="curseforge" ${CFON ? '' : 'disabled title="Pronto"'}>🟠 CurseForge${CFON ? '' : ' · pronto'}</button></div></div>
-    <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><button class="btn">Buscar</button></form>
-    <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
-    ${EX.type === 'mod' && !EX.q && !EX.cat && EX.src !== 'curseforge' ? '<div id="sug"></div>' : ''}
-    <div id="xres">${resHtml()}</div></div>`;
+  const p = cur(), det = EX.selId && isWide();
+  const n = p ? (p[EXKEY[EX.type]] || []).length : 0;
+  return `<div class="xp">
+    <div class="xtop">
+      <div class="xtabs" role="tablist" aria-label="Tipo">${TYPES.map(([k, l]) => `<button role="tab" aria-selected="${EX.type === k}" class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
+      <form class="sbar" id="xs" role="search"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="${EX.type === 'mod' ? 'Busca: Sodium, Create, mascotas, ropa…' : EX.type === 'shader' ? 'Busca shaders: BSL, Complementary…' : 'Busca texturas: Faithful, 16x…'}" aria-label="Buscar" enterkeyhint="search"></form>
+      <select class="sel" id="xcat" aria-label="Categoría">${CATS[EX.type].map(([k, l]) => `<option value="${k}" ${EX.cat === k ? 'selected' : ''}>${k ? l : 'Todas las categorías'}</option>`).join('')}</select>
+      <div class="mode" role="group" aria-label="Fuente"><button class="${EX.src !== 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="modrinth">🟢 Modrinth</button><button class="${EX.src === 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="curseforge" ${CFON ? '' : 'disabled title="Pronto"'}>🟠 CurseForge${CFON ? '' : ' · pronto'}</button></div>
+      ${EX.min && p ? `<button class="btn sm gh" data-act="xmin">📦 Instalados · ${n}</button>` : ''}
+    </div>
+    ${p ? '' : '<div class="warn inf" style="margin:0 0 12px">ℹ️ Crea un perfil para ver solo lo que funciona con tu versión y cargador.</div>'}
+    <div class="xgrid ${EX.min || !p ? 'nomin' : ''} ${det ? 'det' : ''} ${mainW() < 1300 ? 'tight' : ''}" id="xgrid">
+      ${!EX.min && p ? `<aside class="xinst" id="xinst" aria-label="Instalados">${instHtml(p)}</aside>` : ''}
+      <section style="min-width:0">${EX.type === 'mod' && !EX.q && !EX.cat && EX.src !== 'curseforge' && p ? '<div id="sug"></div>' : ''}<div id="xres">${resHtml()}</div></section>
+      ${det ? `<aside class="xdet" id="xdet" aria-label="Detalles">${DET.id === EX.selId && DET.html ? DET.html : '<p class="mut">Cargando…</p>'}</aside>` : ''}
+    </div></div>`;
+}
+// Panel izquierdo: lo instalado en el perfil (como «Installed» de TLauncher)
+function instHtml(p) {
+  const k = EXKEY[EX.type], list = p[k] || [], iss = profIssues(p), kc = keyConflicts(p);
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>📦 Instalados <span class="mut" style="font-weight:500">· ${list.length}</span></h3><button class="btn sm gh" style="height:28px;padding:0 8px" data-act="xmin" title="Minimizar">‹ Minimizar</button></div>
+    <p class="mut" style="font-size:12px;margin:2px 0 8px">En «${esc(p.name)}» · ${esc(p.version)} ${LDN[p.loader]}</p>
+    ${k === 'mods' && iss.length ? `<div class="st" style="margin:0 0 6px"><span class="${iss.some((x) => x.lv === 'crash') ? 'crash' : 'soft'}">${iss.some((x) => x.lv === 'crash') ? '⛔' : '⚠'} ${iss.length} choque${iss.length > 1 ? 's' : ''}</span></div>` : ''}
+    ${k === 'mods' && kc.length ? `<div class="st" style="margin:0 0 6px"><span class="soft" data-act="kedit" data-v="${p.id}" style="cursor:pointer">⌨ ${kc.length} tecla${kc.length > 1 ? 's' : ''} repetida${kc.length > 1 ? 's' : ''} · arreglar</span></div>` : ''}
+    ${list.length ? list.map((m) => `<div class="mi ${m.off ? 'off' : ''}" style="cursor:pointer" data-act="xsel" data-v="${esc(m.id)}">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(m.name)}</b><small>${m.off ? 'Desactivado' : esc(m.version || '')}</small></div><button type="button" class="swt ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="Activar ${esc(m.name)}" data-act="itoggle" data-k="${k}" data-v="${esc(m.id)}"></button><button class="xbtn" data-act="iremove" data-k="${k}" data-v="${esc(m.id)}" aria-label="Quitar ${esc(m.name)}">×</button></div>`).join('')
+      : `<div class="empty" style="padding:18px 4px"><div style="font-size:34px">🧺</div><small>Aún no hay ${TYPES.find((t) => t[0] === EX.type)[1].toLowerCase()}. ¡Instala más rápido desde la lista!</small></div>`}`;
 }
 function resHtml() {
   if (EX.loading || !EX.res) return `<div class="mgrid">${Array.from({ length: 6 }, () => '<div class="skel"></div>').join('')}</div>`;
@@ -757,14 +1020,19 @@ function resHtml() {
   const p = cur(), have = new Set([...(p ? p.mods : []), ...(p ? p.shaders : []), ...(p ? p.packs : [])].map((m) => m.id));
   const pages = Math.min(50, Math.ceil(EX.res.total_hits / PER));
   const LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
+  if (EX.res.hits) EX.res.hits.forEach((h) => { HITS.set(h.project_id, h); });
   const altHtml = (EX.res.alt || []).length ? `<h2 style="font-size:17px;margin:26px 0 4px">No funcionan con «${esc(p ? p.name : '')}»</h2><p class="mut" style="margin:0 0 4px;font-size:13px">Existen, pero para otra versión o cargador. Crea un perfil compatible para usarlos.</p>
     <div class="mgrid">${EX.res.alt.map((h) => { const lds = h.categories.filter((c) => LOADERS.includes(c)).map((c) => LDN[c] || c); const vs = h.versions.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)); const why = p ? (!vs.includes(p.version) ? `Sin versión para ${p.version}` : 'No es para ' + LDN[p.loader]) : ''; return `<div class="mod" style="opacity:.9">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p><div class="st" style="margin-top:0"><span class="soft">⚠ ${esc(why)}</span><span class="chk">${esc(lds.join(', ') || '—')} · ${esc(vs.length ? (vs.length > 1 ? vs[0] + '–' + vs[vs.length - 1] : vs[0]) : '—')}</span></div><div class="ft" style="margin-top:8px"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button></div></div></div>`; }).join('')}</div>` : '';
   if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil${EX.src === 'curseforge' ? ' en CurseForge' : ''}.</div>${altHtml}`;
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
-  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${EX.src === 'curseforge' ? 'CurseForge' : 'Modrinth'}</p>
-    <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || EX.src === 'curseforge') ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
-      <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
-      <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${isBlocked(h.project_id) ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${isBlocked(h.project_id) ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(isBlocked(h.project_id).reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
+  return `<p class="mut" style="font-size:13px;margin:0 0 10px">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${EX.src === 'curseforge' ? 'CurseForge' : 'Modrinth'} · toca uno para ver todo</p>
+    ${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || EX.src === 'curseforge') ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories || h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
+      return `<div class="xr ${st && st.crash.length ? 'bad' : st && (st.soft.length || st.keys.length) ? 'warn' : ''} ${EX.selId === h.project_id ? 'on' : ''}" data-act="xsel" data-v="${esc(h.project_id)}" tabindex="0" role="button" aria-label="Ver ${esc(h.title)}" style="animation-delay:${i * 25}ms">
+      <div class="xi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${blk ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Instalado</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Instalar</button>`}</div>
+      <div style="min-width:0"><h3>${esc(h.title)}</h3><div class="au">Autor: <b>${esc(h.author || '—')}</b></div><p>${esc(h.description)}</p>
+        <div class="meta"><span>Descargas: <b>${fmtN(h.downloads)}</b></span><span>Actualizado: <b>${fdate(h.date_modified || h.updated)}</b></span><span>Última versión del juego: <b>${esc(lastMc(h.versions || h.game_versions))}</b></span></div>
+        ${blk ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(blk.reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div>
+      <div class="xb">${lds.slice(0, 4).map((l) => `<span class="lb2 ${p && l === p.loader ? 'g' : ''}">${esc(LDN[l] || l)}</span>`).join('')}</div></div>`; }).join('')}
     ${altHtml}
     ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
 }
@@ -823,28 +1091,75 @@ async function deepCheck() {
       const bad = v.dependencies.filter((d) => d.dependency_type === 'incompatible' && have.has(d.project_id)).map((d) => (p.mods.find((m) => m.id === d.project_id) || {}).name || 'un mod tuyo');
       st.mr = bad; if (v.cf && !v.cf.allowed) st.manual = true;
     } catch (_) {}
-    if (document.getElementById('st-' + h.project_id)) { el.innerHTML = stHtml(st, false); el.closest('.mod')?.classList.toggle('bad', !!(st.crash.length || (st.mr || []).length)); el.closest('.mod')?.classList.toggle('warn', !!st.soft.length); }
+    if (document.getElementById('st-' + h.project_id)) { el.innerHTML = stHtml(st, false); const row = el.closest('.xr, .mod'); row?.classList.toggle('bad', !!(st.crash.length || (st.mr || []).length)); row?.classList.toggle('warn', !!(st.soft.length || st.keys.length)); }
   }));
 }
-async function modSheet(id) {
-  const p = cur(); openSheet('<p class="mut">Cargando…</p>');
+async function modSheet(id) { return showDetail(id, true); }
+function refreshExplore() {
+  if (VIEW !== 'explorar') return;
+  const p = cur();
+  if ($('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); }
+  if ($('#xinst') && p) $('#xinst').innerHTML = instHtml(p);
+  SUG.key = ''; loadSuggestions();
+}
+function paintDetail(html) {
+  DET.html = html;
+  const box = $('#xdet');
+  if (box && !DET.sheet) { box.innerHTML = html; box.scrollTop = 0; }
+  else if ($('#sheetw')) { const sh = $('.sheet'); sh.innerHTML = '<button class="close" data-act="closesheet" aria-label="Cerrar">×</button>' + html; }
+}
+async function showDetail(id, forceSheet) {
+  const p = cur(); DET = { id, html: '', sheet: !!forceSheet || VIEW !== 'explorar' || !isWide() };
+  if (VIEW === 'explorar') { EX.selId = id; document.querySelectorAll('.xr').forEach((x) => x.classList.toggle('on', x.dataset.v === id)); }
+  if (DET.sheet) openSheet('<p class="mut">Cargando…</p>');
+  else { const g = $('#xgrid'); if (g) g.classList.toggle('tight', mainW() < 1300); if (g && !$('#xdet')) { g.classList.add('det'); g.insertAdjacentHTML('beforeend', '<aside class="xdet" id="xdet" aria-label="Detalles"><p class="mut">Cargando…</p></aside>'); } else if ($('#xdet')) $('#xdet').innerHTML = '<p class="mut">Cargando…</p>'; }
+  const type = (p && ['mods', 'shaders', 'packs'].map((k, i) => (p[k] || []).some((m) => m.id === id) ? ['mod', 'shader', 'resourcepack'][i] : '').find(Boolean)) || EX.type;
   try {
-    const [pr, chk] = await Promise.all([proj(id), p ? checkMod(id, p, EX.type) : null]);
-    const have = p && [...p.mods, ...p.shaders, ...p.packs].some((m) => m.id === id);
-    const kst = p ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : null;
-    const kbHtml = kst ? kst.crash.map((c) => `<div class="warn bad">⛔ <span><b>Advertencia de crash:</b> choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.soft.map((c) => `<div class="warn am">⚠ <span>Choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.combos.map((c) => `<div class="warn inf">⚙ <span><b>Configuración disponible con ${esc(c.with)}:</b> ${esc(c.t)}.</span></div>`).join('') + (kst.cfg ? '<div class="warn inf">⚙ <span>Tiene <b>modo fácil</b>: podrás configurarlo sin tocar archivos al editar el perfil.</span></div>' : '') : '';
+    const [pr, chk] = await Promise.all([proj(id), p ? checkMod(id, p, type).catch(() => null) : null]);
+    if (DET.id !== id) return;
+    const hit = HITS.get(id) || {};
+    const inProf = p && [...p.mods, ...p.shaders, ...p.packs].find((m) => m.id === id);
+    const it = { id, slug: pr.slug, name: pr.title };
+    const kst = p && type === 'mod' ? issuesFor(it, p) : null;
     const kcrash = kst && kst.crash.length;
-    openSheet(`<div class="top">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="">` : '<span class="ph"></span>'}<div><h2 style="font-size:22px">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">⬇ ${fmtN(pr.downloads)} · ${esc(pr.categories.slice(0, 3).join(', '))}</div></div></div>
-      <p style="color:#C9D3CE">${esc(pr.description)}</p>
-      <div class="row" style="gap:6px">${pr.loaders.slice(0, 6).map((l) => `<span class="tag g">${esc(l)}</span>`).join('')}<span class="tag g">${esc(pr.game_versions[pr.game_versions.length - 1] || '')}</span></div>
-      ${isBlocked(id) ? `<div class="warn bad">🚫 <span><b>Bloqueado por VOXEL:</b> ${esc(isBlocked(id).reason || 'sin motivo')}. No se puede instalar.</span></div>` : kbHtml}
-      ${chk && !(chk.ok && kcrash) ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
-        : `<div class="warn bad">⛔ ${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil. Si los juntas, Minecraft se cerraría al iniciar.`}</div>`) : ''}
-      ${pr.gallery && pr.gallery.length ? `<div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="${esc(pr.cf ? pr.url : `https://modrinth.com/${pr.project_type}/${pr.slug}`)}" target="_blank" rel="noopener">${ic('ext')}${pr.cf ? 'CurseForge' : 'Modrinth'}</a></div>
-      ${pr.cf && pr.allowed === false ? '<div class="warn am">⬇ <span>El autor no permite descargarlo desde otras apps. Puedes añadirlo: al jugar, VOXEL te dirá dónde bajarlo y abrirá tu carpeta de mods.</span></div>' : ''}
-      <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de ${pr.cf ? 'CurseForge' : 'Modrinth'}. VOXEL no aloja los archivos: se descargan desde ${pr.cf ? 'CurseForge' : 'Modrinth'}.</p>`);
-  } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
+    const f = chk && chk.version && (chk.version.files.find((x) => x.primary) || chk.version.files[0]);
+    // peso con dependencias
+    let depSize = 0; const deps = chk && chk.req ? chk.req : [];
+    if (p && deps.length) await Promise.all(deps.map(async (d) => { try { const v = await bestVersion(d.id, p, 'mod'); const df = v && (v.files.find((x) => x.primary) || v.files[0]); if (df) depSize += df.size || 0; } catch (_) {} }));
+    if (DET.id !== id) return;
+    const mine = kOf(it), cfgK = mine.find((k) => CFG[k]);
+    const partners = []; for (const [a, b, , t] of COMBO) for (const k of mine) { const o = k === a ? b : k === b ? a : null; if (o) partners.push({ name: KB[o].n, t, have: p && profKeys(p).has(o) }); }
+    if (mine.includes('hidenames') || mine.includes('journeymap') || mine.includes('voicechat')) { const hn = mine.includes('hidenames'); if (hn) partners.push({ name: 'JourneyMap y Simple Voice Chat', t: 'Con VOXEL Nombres Ocultos, quien se oculta desaparece del mapa y de la voz', have: p && (profKeys(p).has('journeymap') || profKeys(p).has('voicechat')) }); else partners.push({ name: 'Hidden Names', t: 'Con VOXEL Nombres Ocultos, los jugadores ocultos tampoco salen aquí', have: p && profKeys(p).has('hidenames') }); }
+    const keys = []; for (const k of mine) for (const [kid, d, l, lds] of MKEYS[k] || []) if (!p || !lds || lds.includes(p.loader)) keys.push({ id: kid, code: KC(d), label: l });
+    const binds = p ? profBindings(p).filter((b) => !inProf || !mine.includes(b.k)) : [];
+    const keyRow = (k) => { const w = isUnbound(k.code) ? [] : binds.filter((b) => b.code === k.code && !(b.id && GUI_ONLY.test(b.id))); return `<div class="kli"><span class="kbd ${w.length ? 'bad' : ''}">${esc(keyLabel(k.code))}</span><span style="flex:1">${esc(k.label)}${w.length ? `<br><small style="color:var(--acc2)">⚠ También la usa ${esc(w.map((b) => `${b.mod} (${b.label})`).join(', '))}</small>` : ''}</span></div>`; };
+    const vs = (pr.game_versions || pr.versions || []).filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)).sort((a, b) => vnum(a) - vnum(b));
+    const kbHtml = kst ? kst.crash.map((c) => `<div class="warn bad">⛔ <span><b>Posible crash:</b> choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.soft.map((c) => `<div class="warn am">⚠ <span>Choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') : '';
+    const btn = !p ? '' : inProf ? `<span class="tag">✓ En tu perfil</span><button class="btn sm gh" data-act="iremove" data-k="${EXKEY[type]}" data-v="${esc(id)}">Quitar</button>` : isBlocked(id) ? '' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" data-type="${type}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Instalar en ' + esc(p.name) : 'Instalar de todas formas'}</button>` : '';
+    paintDetail(`${DET.sheet ? '' : '<button class="close" data-act="xdetx" aria-label="Cerrar detalles" style="position:sticky;float:right;top:0;margin:-6px -6px 0 0">×</button>'}
+      <div class="top" style="display:flex;gap:14px;align-items:center">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="" style="width:72px;height:72px;border-radius:16px;flex:none">` : '<span class="ph" style="width:72px;height:72px;border-radius:16px;flex:none;background:#1A211E"></span>'}<div style="min-width:0"><h2 style="font-size:21px;overflow-wrap:anywhere">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">Autor: <b style="color:var(--blue)">${esc(hit.author || pr.author || '—')}</b></div></div></div>
+      <p style="color:#C9D3CE;margin:12px 0 0">${esc(pr.description)}</p>
+      <div class="row" style="margin-top:12px">${btn}<a class="btn sm gh" href="${esc(pr.cf ? pr.url : `https://modrinth.com/${pr.project_type}/${pr.slug}`)}" target="_blank" rel="noopener">${ic('ext')}${pr.cf ? 'CurseForge' : 'Modrinth'}</a></div>
+      ${isBlocked(id) ? `<div class="warn bad">🚫 <span><b>Bloqueado por VOXEL:</b> ${esc(isBlocked(id).reason || 'sin motivo')}.</span></div>` : kbHtml}
+      ${chk && !inProf ? (chk.ok ? (kcrash ? '' : `<div class="warn ok">✓ <span>Compatible con «${esc(p.name)}»${chk.req.length ? `. También instala: <b>${chk.req.map((r2) => esc(r2.name)).join(', ')}</b>` : ''}</span></div>`) : `<div class="warn bad">⛔ <span>${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil.`}</span></div>`) : ''}
+      ${pr.cf && pr.allowed === false ? '<div class="warn am">⬇ <span>El autor no permite descargarlo desde otras apps: al jugar, VOXEL te dirá dónde bajarlo.</span></div>' : ''}
+      <dl class="dl">
+        <dt>Descargas</dt><dd>${fmtN(pr.downloads || 0)}</dd>
+        ${pr.followers ? `<dt>Seguidores</dt><dd>${fmtN(pr.followers)}</dd>` : ''}
+        <dt>Actualizado</dt><dd>${fdate(pr.updated || hit.date_modified)}</dd>
+        ${f ? `<dt>Versión para tu perfil</dt><dd>${esc(chk.version.version_number)}</dd><dt>Archivo</dt><dd class="mono" style="font-size:12px">${esc(f.filename)}</dd><dt>Peso</dt><dd>${fmtB(f.size || 0)}${depSize ? ` <span class="mut" style="font-weight:500">+ ${fmtB(depSize)} de dependencias</span>` : ''}</dd>` : ''}
+        <dt>Cargadores</dt><dd>${esc((pr.loaders || []).map((l) => LDN[l] || l).join(', ') || '—')}</dd>
+        <dt>Versiones del juego</dt><dd>${vs.length ? esc(vs.length > 1 ? vs[0] + ' – ' + vs[vs.length - 1] : vs[0]) : '—'}</dd>
+        ${pr.license && pr.license.id ? `<dt>Licencia</dt><dd>${esc(pr.license.name || pr.license.id)}</dd>` : ''}
+      </dl>
+      ${deps.length ? `<div class="dsec"><h4>🔗 Necesita</h4><ul>${deps.map((d) => `<li>${esc(d.name)} <span class="mut">(se instala solo)</span></li>`).join('')}</ul></div>` : ''}
+      ${cfgK || partners.length || (kst && kst.combos.length) ? `<div class="dsec"><h4>⚙ Configuración</h4>
+        ${cfgK ? `<p style="margin:0 0 6px;font-size:13.5px"><b>Modo fácil</b>: ${CFG[cfgK].q.filter((q) => q[1] !== 'h').length} opciones sin tocar archivos, en Editar perfil.</p><ul>${CFG[cfgK].q.filter((q) => q[1] !== 'h').slice(0, 6).map((q) => `<li>${esc(q[2])}</li>`).join('')}</ul>` : ''}
+        ${partners.map((x) => `<div class="warn ${x.have ? 'ok' : 'inf'}" style="margin-top:8px">⚙ <span><b>${x.have ? 'Ya tienes' : 'Se configura con'} ${esc(x.name)}:</b> ${esc(x.t)}.</span></div>`).join('')}</div>` : ''}
+      ${keys.length ? `<div class="dsec"><h4>⌨ Teclas que usa</h4>${keys.map(keyRow).join('')}<p class="mut" style="font-size:12px;margin:8px 0 0">Las puedes cambiar desde el launcher: Editar perfil → Teclas.</p></div>` : ''}
+      ${pr.gallery && pr.gallery.length ? `<div class="dsec"><h4>🖼 Imágenes</h4><div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div></div>` : ''}
+      <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de ${pr.cf ? 'CurseForge' : 'Modrinth'}. VOXEL no aloja los archivos.</p>`);
+  } catch (e) { paintDetail(`<div class="err">${esc(e.message)}</div>`); }
 }
 // Confirmación dentro de la app: confirm() de Windows deja los campos de texto sin poder escribir en Electron
 function ask(msg, ok = 'Sí', danger = true) {
@@ -861,16 +1176,17 @@ function ask(msg, ok = 'Sí', danger = true) {
 }
 function openSheet(html) { closeSheet(); const s = document.createElement('div'); s.id = 'sheetw'; s.innerHTML = `<div class="shade" data-act="closesheet"></div><aside class="sheet" role="dialog" aria-modal="true"><button class="close" data-act="closesheet" aria-label="Cerrar">×</button>${html}</aside>`; document.body.appendChild(s); }
 function closeSheet() { $('#sheetw')?.remove(); }
-async function addItem(id, force) {
+async function addItem(id, force, tp) {
   const p = cur(); if (!p) return;
   if (isBlocked(id)) { toast('🚫 Este mod está bloqueado por VOXEL: ' + (isBlocked(id).reason || 'sin motivo')); return; }
-  const type = EX.type, key = type === 'mod' ? 'mods' : type === 'shader' ? 'shaders' : 'packs';
+  const type = tp || EX.type, key = type === 'mod' ? 'mods' : type === 'shader' ? 'shaders' : 'packs';
   try {
     const chk = await checkMod(id, p, type);
     if (!chk.version) { toast(chk.reason); return; }
     const pr = await proj(id);
     const kst = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : { crash: [] };
-    if ((!chk.ok || kst.crash.length) && !force) { modSheet(id); return; }
+    if ((!chk.ok || kst.crash.length) && !force) { showDetail(id); return; }
+    const kBefore = keyConflicts(p).length;
     const items = [{ id, name: pr.title, slug: pr.slug, source: isCf(id) ? 'curseforge' : 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
     if (type === 'mod') for (const r of chk.req) { const rp = await proj(r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, slug: rp.slug, source: isCf(r.id) ? 'curseforge' : 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
     // Los shaders en Fabric necesitan Iris (y Sodium)
@@ -885,7 +1201,10 @@ async function addItem(id, force) {
     if (isHiddenNames({ slug: pr.slug, name: pr.title })) setTimeout(() => toast(p.loader === 'fabric' && /^1\.21(\.\d+)?$/.test(p.version) ? '🙈 VOXEL también instalará «Nombres Ocultos» (/ocultarnombre, mapa y voz).' : '«Nombres Ocultos» por ahora es solo para Fabric 1.21.x.', 5000), 2600);
     if (chk.version.cf && !chk.version.cf.allowed) setTimeout(() => toast(`⬇ El autor de ${pr.title} no permite descargarlo desde apps: al jugar te diremos dónde bajarlo.`, 6000), 4200);
     toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''}${combos.length ? ` · ⚙ Configuración disponible con ${combos[0].with}` : ''}`, 4000);
-    closeSheet(); $('#pbarw').innerHTML = pbar(); if (VIEW === 'explorar' && $('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); loadSuggestions(); }
+    const kc = keyConflicts(p); if (kc.length > kBefore) setTimeout(() => toast(`⌨ ${kc[kc.length - 1].items.map((b) => b.mod).join(' y ')} usan la tecla ${keyLabel(kc[kc.length - 1].code)}. Cámbiala en Editar perfil → Teclas.`, 6000), 2200);
+    if (DET.sheet) closeSheet();
+    $('#pbarw').innerHTML = pbar(); refreshExplore();
+    if (DET.id === id && !DET.sheet) showDetail(id);
   } catch (e) { toast(e.message); }
 }
 
@@ -979,9 +1298,27 @@ function crashGate(p) {
     <div class="row" style="margin-top:18px"><button class="btn" data-act="fixprof" data-v="${p.id}">Revisar el perfil</button><button class="btn gh" data-act="playforce" data-v="${p.id}">Jugar de todas formas</button></div>`);
   return true;
 }
-async function play(p, force) {
+async function loadRealKeys(p) {
+  if (!p || !p.id || !PC.readKeys) return;
+  try { REALKEYS[p.id] = await PC.readKeys(p); } catch (_) { return; }
+  if (EDIT && EDIT.id === p.id && $('#keys') && KCAP === null) $('#keys').outerHTML = keysCard(EDIT);
+}
+// Aviso antes de jugar si dos acciones usan la misma tecla
+async function keyGate(p) {
+  if (PC.readKeys && !REALKEYS[p.id]) { try { REALKEYS[p.id] = await PC.readKeys(p); } catch (_) {} }
+  const kc = keyConflicts(p); if (!kc.length) return false;
+  const mods = [...new Set(kc.flatMap((c) => c.items.map((b) => b.mod)))];
+  openSheet(`<h2 style="font-size:22px;margin-top:6px">⌨️ Conflictos de teclas</h2><p class="mut">Los mods ${mods.map((m) => `<b style="color:var(--ink)">${esc(m)}</b>`).join(', ')} tienen conflictos de teclas en «${esc(p.name)}». ¿Deseas continuar?</p>
+    ${kc.map((c) => `<div class="warn am" style="align-items:center"><span class="kbd bad">${esc(keyLabel(c.code))}</span><span>${c.items.map((b) => `<b>${esc(b.mod)}</b> (${esc(b.label)})`).join(' y ')}</span></div>`).join('')}
+    <p class="mut" style="font-size:13px;margin-top:12px">Puedes cambiarlas desde el mismo launcher: VOXEL las escribe en el juego antes de abrirlo.</p>
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="kfixplay" data-v="${p.id}">Arreglar solas y jugar</button><button class="btn gh" data-act="kedit" data-v="${p.id}">Configurar teclas</button><button class="btn gh" data-act="kplay" data-v="${p.id}">Continuar igual</button></div>`);
+  return true;
+}
+async function play(p, skip = {}) {
   if (TASK && !TASK.err) return;
-  if (!force && crashGate(p)) return;
+  if (skip === true) skip = { crash: true };
+  if (!skip.crash && crashGate(p)) return;
+  if (!skip.keys && await keyGate(p)) return;
   TASK = null;
   setTask({ title: `Preparando ${p.name}`, pct: .02, step: 0, detail: 'Revisando el perfil…', err: '' }); rerenderHome();
   try {
@@ -1015,7 +1352,7 @@ async function play(p, force) {
     await sleep(300);
     setTask({ step: 5, pct: .86, detail: 'Idioma, distancia, FOV…' });
     await PC.writeOptions(p, p.options || {});
-    const writes = modWrites(p);
+    const writes = modWrites(p, files);
     if (writes.length) {
       const res = await (PC.applyModConfigs ? PC.applyModConfigs(p, writes) : PC.writeEasy(p, { writes }).then(() => ({ applied: [], pending: writes.map((w) => w.file) })));
       setTask({ detail: `${PC.desktop ? 'Configuración aplicada' : 'Se aplicaría la configuración'} en ${res.applied.length} archivo(s)${res.pending.length ? ` · ${res.pending.length} se aplica(n) desde la próxima vez (el mod aún no crea su archivo)` : ''}` });
@@ -1076,6 +1413,7 @@ function readEdit() {
   if (!EDIT || !$('#e-name')) return;
   Object.assign(EDIT, { name: $('#e-name').value.trim(), version: $('#e-ver').value, loader: $('#e-ld').value, server: $('#e-srv').value.trim(), ram: +$('#e-ram').value });
   EDIT.options = Object.assign({}, EDIT.options, { renderDistance: +$('#o-rd').value, fov: +$('#o-fov').value, lang: $('#o-lang').value, graphics: $('#o-gfx').value });
+  document.querySelectorAll('.ox').forEach((x) => { if (x.dataset.d === '1') EDIT.options[x.dataset.k] = +x.value; });
 }
 
 // =====================================================================
@@ -1098,7 +1436,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'mtoggle') await modChange(b.dataset.k, v, (p, m) => { m.off = !m.off; }, (m) => m.off ? `${m.name} desactivado` : `${m.name} activado`);
     else if (a === 'mremove') { const m = cur()[b.dataset.k].find((x) => x.id === v); if (!m || !(await ask(`¿Quitar ${m.name} de «${cur().name}»? Si solo quieres probar sin él, mejor desactívalo.`, 'Quitar'))) return; await modChange(b.dataset.k, v, (p) => { p[b.dataset.k] = p[b.dataset.k].filter((x) => x.id !== v); }, (m2) => `${m2.name} quitado`); }
     else if (a === 'etoggle') { readEdit(); const m = EDIT[b.dataset.k].find((x) => x.id === v); if (m) m.off = !m.off; rerenderEdit(); }
-    else if (a === 'playforce') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), true); }
+    else if (a === 'playforce') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), { crash: true }); }
     else if (a === 'fixprof') { closeSheet(); EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); VIEW = 'perfiles'; render(); }
     else if (a === 'rmid') { readEdit(); for (const k of ['mods', 'shaders', 'packs']) EDIT[k] = EDIT[k].filter((m) => m.id !== v); rerenderEdit(); toast('Quitado. Recuerda guardar.'); }
     else if (a === 'mode') { ADV = v === '1'; store.set('adv', ADV); rerenderEdit(); }
@@ -1108,7 +1446,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'combosw') { EDIT.configs = EDIT.configs || {}; EDIT.configs.combos = Object.assign({}, EDIT.configs.combos, { [v]: !b.classList.contains('on') }); rerenderEdit(); }
     else if (a === 'sel') selectProfile(v);
     else if (a === 'newprof') { EDIT = normProf({ name: '', ram: SYS ? recRam(SYS.ramMB) : 4096, options: { renderDistance: 12, fov: 70, lang: 'es_es', graphics: 'fancy' } }); VIEW = 'perfiles'; render(); $('#e-name')?.focus(); }
-    else if (a === 'edit') { closeSheet(); VIEW = 'perfiles'; EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); fillIcons(EDIT).then(() => { if (EDIT && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#view') && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) rerenderEdit(); }); }
+    else if (a === 'edit') { closeSheet(); VIEW = 'perfiles'; EDIT = JSON.parse(JSON.stringify(PROFS.find((p) => p.id === v))); render(); loadRealKeys(EDIT); fillIcons(EDIT).then(() => { if (EDIT && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#view') && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) rerenderEdit(); }); }
     else if (a === 'canceledit') { EDIT = null; render(); }
     else if (a === 'eicon' || a === 'ecolor') { readEdit(); EDIT[a === 'eicon' ? 'icon' : 'color'] = v; const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
     else if (a === 'evsync') { EDIT.options = Object.assign({}, EDIT.options, { vsync: !b.classList.contains('on') }); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }
@@ -1122,11 +1460,31 @@ document.addEventListener('click', async (e) => {
     else if (a === 'delprof') { if (!(await ask(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`, 'Borrar'))) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
     else if (a === 'folder') PC.openFolder(EDIT || cur());
     else if (a === 'xsrc') { if (v === 'curseforge' && !CFON) return; EX.src = v; store.set('src', v); EX.page = 0; EX.res = null; render(); }
-    else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; render(); }
+    else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; EX.selId = ''; DET = { id: '', html: '' }; render(); }
     else if (a === 'xcat') { EX.cat = v; EX.page = 0; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); search(); }
     else if (a === 'xpage') { EX.page = Math.max(0, +v); search(); $('#main').scrollTop = 0; }
-    else if (a === 'xinfo') modSheet(v);
-    else if (a === 'xadd') { b.disabled = true; b.textContent = 'Revisando…'; await addItem(v, !!b.dataset.force); }
+    else if (a === 'xinfo') showDetail(v);
+    else if (a === 'xsel') showDetail(v);
+    else if (a === 'xdetx') { EX.selId = ''; DET = { id: '', html: '' }; $('#xdet')?.remove(); $('#xgrid')?.classList.remove('det'); document.querySelectorAll('.xr.on').forEach((x) => x.classList.remove('on')); }
+    else if (a === 'xmin') { EX.min = !EX.min; store.set('xmin', EX.min); const y = $('#main').scrollTop; render(); $('#main').scrollTop = y; }
+    else if (a === 'itoggle' || a === 'iremove') {
+      const p = cur(), k = b.dataset.k, m = p && p[k].find((x) => x.id === v); if (!m) return;
+      if (a === 'iremove' && !(await ask(`¿Quitar ${m.name} de «${p.name}»?`, 'Quitar'))) return;
+      if (a === 'itoggle') m.off = !m.off; else p[k] = p[k].filter((x) => x.id !== v);
+      await saveProfile(p); $('#pbarw').innerHTML = pbar(); refreshExplore();
+      if (DET.id === v) showDetail(v);
+      toast(a === 'iremove' ? `${m.name} quitado` : m.off ? `${m.name} desactivado` : `${m.name} activado`);
+    }
+    else if (a === 'kcap') { if (!b.dataset.id) return; readEdit(); KCAP = b.dataset.id; rerenderEdit(); $(`[data-act=kcap][data-id="${CSS.escape(KCAP)}"]`)?.focus(); }
+    else if (a === 'kreset') { readEdit(); const ks = Object.assign({}, (EDIT.options || {}).keys); delete ks[b.dataset.id]; EDIT.options.keys = ks; rerenderEdit(); }
+    else if (a === 'kresetall') { if (!(await ask('¿Volver todas las teclas a las de cada mod?', 'Restablecer', false))) return; readEdit(); EDIT.options.keys = {}; rerenderEdit(); }
+    else if (a === 'kfix') { readEdit(); const mv = autoFixKeys(EDIT); rerenderEdit(); toast(mv.length ? `✓ ${mv.length} tecla${mv.length > 1 ? 's' : ''} movida${mv.length > 1 ? 's' : ''}: ${mv.slice(0, 2).join(' · ')}${mv.length > 2 ? '…' : ''}. Recuerda guardar.` : 'No se pudieron mover automáticamente: cámbialas a mano.', 6000); }
+    else if (a === 'kedit') { closeSheet(); VIEW = 'perfiles'; EDIT = JSON.parse(JSON.stringify(PROFS.find((x) => x.id === v) || cur())); render(); loadRealKeys(EDIT); setTimeout(() => $('#keys')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }
+    else if (a === 'kfixplay') { const p = PROFS.find((x) => x.id === v); const mv = autoFixKeys(p); await saveProfile(p); closeSheet(); toast(mv.length ? `✓ Teclas arregladas: ${mv.slice(0, 2).join(' · ')}` : 'Listo'); SEL = v; store.set('sel', v); VIEW = 'inicio'; render(); play(cur(), { crash: true, keys: true }); }
+    else if (a === 'kplay') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), { crash: true, keys: true }); }
+    else if (a === 'cfgreset') { EDIT.configs = EDIT.configs || {}; delete EDIT.configs[b.dataset.k]; rerenderEdit(); toast('Vuelve a lo recomendado'); }
+    else if (a === 'eopt') { EDIT.options = Object.assign({}, EDIT.options, { [b.dataset.k]: !b.classList.contains('on') }); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }
+    else if (a === 'xadd') { b.disabled = true; b.textContent = 'Revisando…'; await addItem(v, !!b.dataset.force, b.dataset.type); }
     else if (a === 'closesheet') closeSheet();
     else if (a === 'facc') { await call('/friends/accept', { id: v }); toast('Ahora son amigos'); loadFriends(); }
     else if (a === 'frem') { await call('/friends/remove', { id: v }); loadFriends(); }
@@ -1154,13 +1512,34 @@ document.addEventListener('input', (e) => {
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
+  if (t.classList && t.classList.contains('ox')) { t.dataset.d = '1'; const l = document.getElementById(t.id + '-v'); if (l) l.textContent = t.value; }
   if (t.classList && t.classList.contains('cfgr')) { setCfg(t.dataset.k, t.dataset.q, +t.value); const l = document.getElementById(`cv-${t.dataset.k}-${t.dataset.q}`); if (l) l.textContent = t.value; }
 });
+document.addEventListener('toggle', (e) => {
+  const d = e.target; if (!d || d.tagName !== 'DETAILS') return;
+  if (d.dataset.cfgk) { if (d.open) CFG_OPEN.add(d.dataset.cfgk); else CFG_OPEN.delete(d.dataset.cfgk); }
+  if (d.id === 'moreopts') store.set('moreopts', d.open);
+}, true);
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.classList && t.classList.contains('ox')) t.dataset.d = '1';
+  if (t.id === 'xcat') { EX.cat = t.value; EX.page = 0; const hadSug = $('#sug'); if (hadSug && EX.cat) hadSug.remove(); search(); return; }
   if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
+document.addEventListener('keydown', (e) => {
+  if (KCAP !== null && EDIT) {
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { KCAP = null; rerenderEdit(); return; }
+    const code = e.key === 'Delete' || e.key === 'Backspace' ? 'key.keyboard.unknown' : evToKey(e);
+    if (!code) { toast('Esa tecla no se puede usar en Minecraft'); return; }
+    readEdit(); EDIT.options = EDIT.options || {}; EDIT.options.keys = Object.assign({}, EDIT.options.keys, { [KCAP]: code });
+    const id = KCAP; KCAP = null; rerenderEdit();
+    const c = keyConflicts(EDIT).find((x) => x.items.some((b) => b.id === id));
+    toast(c ? `⚠ ${keyLabel(code)} también la usa ${c.items.filter((b) => b.id !== id).map((b) => b.mod + ' (' + b.label + ')').join(', ')}` : `Tecla cambiada a ${keyLabel(code)}`);
+    return;
+  }
+  if (e.key === 'Enter' && e.target.closest && e.target.closest('.xr, .sg') && e.target.matches('.xr, .sg')) { e.preventDefault(); e.target.click(); return; }
+  if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
   if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }
