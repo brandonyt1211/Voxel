@@ -154,7 +154,7 @@ async function byAI(env, q, type) {
   const req = {
     max_tokens: 180, temperature: 0.2,
     messages: [
-      { role: 'system', content: `You help players find ${what} on Modrinth and CurseForge. The user describes in Spanish what they want. Answer ONLY with JSON: {"es":"what they want, 2-6 Spanish words","queries":["1-3 short English search terms"],"names":["up to 4 exact names of real, popular projects that match best"]}. Never invent projects. No text outside the JSON.` },
+      { role: 'system', content: `You help players find ${what} on Modrinth and CurseForge. The user describes in Spanish what they want. Answer ONLY with JSON: {"es":"short Spanish summary of what they want","queries":["1-3 short English search terms, 1-3 words each, without the words minecraft or mod"],"names":["up to 4 names of real, popular projects you are sure exist, or an empty list"]}. Never invent projects. No text outside the JSON.` },
       { role: 'user', content: String(q).slice(0, 200) }
     ]
   };
@@ -168,7 +168,7 @@ async function byAI(env, q, type) {
   const txt = typeof r0 === 'string' ? r0 : r0 && typeof r0 === 'object' ? JSON.stringify(r0) : '';
   let j; try { j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (_) { return null; }
   const clean = (a, n, len) => (Array.isArray(a) ? a : []).map((x) => String(x).replace(/[^\p{L}\p{N} '’&:.+-]/gu, '').trim().slice(0, len)).filter(Boolean).slice(0, n);
-  const res = { es: String(j.es || '').replace(/[<>]/g, '').slice(0, 60), queries: clean(j.queries, 3, 40), names: clean(j.names, 4, 50) };
+  const res = { es: String(j.es || '').replace(/[<>]/g, '').replace(/,?\s*\d+\s*palabras?/gi, '').trim().slice(0, 60), queries: clean(j.queries, 3, 40).map((x) => x.replace(/\b(minecraft|mods?)\b/gi, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean), names: clean(j.names, 4, 50) };
   if (!res.queries.length && !res.names.length) return null;
   if (cache) await cache.put(key, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=604800' } }));
   return res;

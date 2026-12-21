@@ -1093,13 +1093,16 @@ async function smartAsk(q, type, ai) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
   try { const r = await fetch(`/api/smart?type=${type}${ai ? '&ai=1' : ''}&q=${encodeURIComponent(q)}`, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch (_) { return null; } finally { clearTimeout(t); }
 }
+const norm2 = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
 async function smartPicks(sm, type) {
   const out = [];
   try {
     if (sm.picks.length) (await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(sm.picks))}`)).forEach((x) => { if (x.project_type === type) out.push(x); });
     for (const n of sm.names || []) {
       const d = await mr(`/search?query=${encodeURIComponent(n)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${type}`]]))}&limit=1`);
-      const h = d.hits[0]; if (h && !out.some((x) => x.id === h.project_id)) out.push({ id: h.project_id, title: h.title, description: h.description, icon_url: h.icon_url, slug: h.slug });
+      // solo si el nombre de verdad se parece (la IA a veces inventa nombres)
+      const h = d.hits[0], ws = norm2(n).split(' ').filter((w) => w.length > 3);
+      if (h && ws.length && ws.filter((w) => norm2(h.title).includes(w)).length >= Math.ceil(ws.length / 2) && !out.some((x) => x.id === h.project_id)) out.push({ id: h.project_id, title: h.title, description: h.description, icon_url: h.icon_url, slug: h.slug });
     }
   } catch (_) {}
   return out.slice(0, 6);
