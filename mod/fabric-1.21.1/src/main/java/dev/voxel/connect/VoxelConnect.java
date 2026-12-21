@@ -92,18 +92,8 @@ public final class VoxelConnect implements ClientModInitializer {
         TIMER.scheduleWithFixedDelay(VoxelConnect::pollMessages, 12, 6, TimeUnit.SECONDS);
         TIMER.scheduleWithFixedDelay(VoxelConnect::pollOnline, 20, 30, TimeUnit.SECONDS);
         // Botón VOXEL en el menú de pausa y en la pantalla de título (como Essential)
-        ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            boolean pause = screen instanceof GameMenuScreen gm && gm.shouldShowMenu();
-            if (!pause && !(screen instanceof TitleScreen)) return;
-            Screens.getButtons(screen).add(ButtonWidget.builder(Text.literal("VOXEL" + (msgUnread > 0 ? " · " + msgUnread + " nuevo" + (msgUnread > 1 ? "s" : "") : "")), b -> client.setScreen(new SocialScreen(screen, null)))
-                    .dimensions(w - 106, 6, 100, 20).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Amigos y mensajes (tecla O)"))).build());
-            if (pause && client.isInSingleplayer() && client.getServer() != null) {
-                boolean opened = client.getServer().isRemote();
-                ButtonWidget inv = ButtonWidget.builder(Text.literal(opened ? "✔ Abierto a amigos" : "Invitar amigos"), b -> { hostWorld(); client.setScreen(new SocialScreen(screen, null)); })
-                        .dimensions(w - 106, 30, 100, 20).tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(Text.literal("Abre tu mundo a tus amigos de VOXEL desde cualquier casa"))).build();
-                Screens.getButtons(screen).add(inv);
-            }
-        });
+        VoxelMenu.install();
+        TIMER.scheduleWithFixedDelay(VoxelMenu::refresh, 15, 20, TimeUnit.SECONDS);
         TIMER.schedule(() -> { if (Config.get().linked()) verifyPremium(false); }, 15, TimeUnit.SECONDS);
     }
 
@@ -202,7 +192,7 @@ public final class VoxelConnect implements ClientModInitializer {
             boolean ok = srv.openToLan(mc.interactionManager != null ? mc.interactionManager.getCurrentGameMode() : null, false, port);
             if (!ok) { say("No se pudo abrir el mundo. Prueba con Esc → Abrir en LAN."); return; }
         }
-        say(Text.literal("Tu mundo está abierto. ").formatted(Formatting.GREEN).append(Text.literal("Con el launcher VOXEL abierto, tus amigos lo ven en «Mundos de amigos» y entran desde su casa.").formatted(Formatting.WHITE)));
+        say(Text.literal("Tu mundo está abierto. ").formatted(Formatting.GREEN).append(Text.literal("Con el launcher VOXEL abierto, tus amigos lo ven en «Mundos de amigos» y entran desde su casa. Ajustes: Esc → Hostear mundo.").formatted(Formatting.WHITE)));
         toast("Mundo abierto a tus amigos", "Invítalos desde el menú VOXEL");
     }
 
@@ -329,12 +319,8 @@ public final class VoxelConnect implements ClientModInitializer {
     }
     // Mundo abierto con el túnel de VOXEL: el launcher conecta y el mundo aparece en Multijugador (como mundo LAN)
     private static void tunnelJoin() {
-        say(Text.literal("VOXEL te está conectando… ").formatted(Formatting.GREEN).append(Text.literal("En unos segundos el mundo aparece en Multijugador, abajo, como mundo LAN.").formatted(Formatting.WHITE)));
-        MinecraftClient mc = MinecraftClient.getInstance();
-        new Thread(() -> {
-            try { Thread.sleep(4000); } catch (InterruptedException ignored) {}
-            mc.execute(() -> { if (mc.world == null) mc.setScreen(new net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen(new TitleScreen())); });
-        }, "voxel-tunnel-join").start();
+        say(Text.literal("VOXEL te está conectando… ").formatted(Formatting.GREEN).append(Text.literal("Entras solo en unos segundos (el launcher VOXEL debe estar abierto).").formatted(Formatting.WHITE)));
+        LanJoin.start(null, 40, m -> { if (m.startsWith("!")) say(m.substring(1)); });
     }
     private static void join(String addr) {
         MinecraftClient mc = MinecraftClient.getInstance();

@@ -586,10 +586,21 @@ async function route(req, env, url, ctx) {
     const s = await auth(req, env), b = await body(req), now = Date.now();
     await limit(env, 'room:' + s.user.id, 120, 3600000);
     const id = newId(), kind = b.kind === 'server' ? 'server' : 'lan';
+    // lo que elegiste en el menú de VOXEL dentro del juego (nombre y quién entra)
+    const pref = await env.DB.prepare('SELECT * FROM host_prefs WHERE user_id = ? AND updated_at > ?').bind(s.user.id, now - 12 * 3600000).first();
+    const name = (kind === 'lan' && pref && pref.name) || str(b.name, 60) || 'Mundo de ' + s.user.name, access = pref && pref.access === 'invited' ? 'invited' : 'friends';
     await env.DB.prepare('DELETE FROM rooms WHERE host_id = ?').bind(s.user.id).run();
-    await env.DB.prepare('INSERT INTO rooms (id, host_id, name, kind, version, loader, share_code, players, created_at, last_seen) VALUES (?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, s.user.id, str(b.name, 60) || 'Mundo de ' + s.user.name, kind, str(b.version, 20), LOADERS.includes(b.loader) ? b.loader : '', /^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(b.shareCode || '') ? b.shareCode : '', 0, now, now).run();
-    return json({ room: { id, name: str(b.name, 60) || 'Mundo de ' + s.user.name, kind } });
+    await env.DB.prepare('INSERT INTO rooms (id, host_id, name, kind, version, loader, share_code, players, created_at, last_seen, access) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, s.user.id, name, kind, str(b.version, 20), LOADERS.includes(b.loader) ? b.loader : '', /^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(b.shareCode || '') ? b.shareCode : '', 0, now, now, access).run();
+    return json({ room: { id, name, kind, access } });
+  }
+  // Ajustes del anfitrión desde el juego: nombre del mundo y «todos mis amigos» / «solo invitados»
+  if (p === '/api/rooms/prefs' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), now = Date.now();
+    const access = b.access === 'invited' ? 'invited' : 'friends', name = str(b.name, 60);
+    await env.DB.prepare('INSERT INTO host_prefs (user_id, access, name, updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET access = excluded.access, name = excluded.name, updated_at = excluded.updated_at').bind(s.user.id, access, name, now).run();
+    await env.DB.prepare("UPDATE rooms SET access = ?, name = CASE WHEN ? != '' AND kind = 'lan' THEN ? ELSE name END WHERE host_id = ?").bind(access, name, name, s.user.id).run();
+    return json({ ok: true, access, name });
   }
   if (p === '/api/rooms/close' && m === 'POST') {
     const s = await auth(req, env);
@@ -610,13 +621,29 @@ async function route(req, env, url, ctx) {
   }
   if (p === '/api/rooms/friends' && m === 'GET') {
     const s = await auth(req, env), me = s.user.id;
+    // «solo invitados»: el mundo solo lo ven los amigos a los que el anfitrión invitó
     const rows = await env.DB.prepare(`SELECT r.*, u.name AS host_name FROM rooms r JOIN users u ON u.id = r.host_id
-      WHERE r.last_seen > ? AND r.host_id != ? AND EXISTS(SELECT 1 FROM friends WHERE a = ?3 AND b = r.host_id) AND EXISTS(SELECT 1 FROM friends WHERE a = r.host_id AND b = ?3)`).bind(Date.now() - ROOM_TTL, me, me).all();
-    const mine = await env.DB.prepare('SELECT id FROM rooms WHERE host_id = ? AND last_seen > ?').bind(me, Date.now() - ROOM_TTL).first();
+      WHERE r.last_seen > ? AND r.host_id != ? AND EXISTS(SELECT 1 FROM friends WHERE a = ?3 AND b = r.host_id) AND EXISTS(SELECT 1 FROM friends WHERE a = r.host_id AND b = ?3)
+      AND (r.access != 'invited' OR EXISTS(SELECT 1 FROM invites i WHERE i.from_id = r.host_id AND i.to_id = ?3 AND i.address = 'voxel:' || r.id))`).bind(Date.now() - ROOM_TTL, me, me).all();
+    const mine = await env.DB.prepare('SELECT id, name, access, players FROM rooms WHERE host_id = ? AND last_seen > ?').bind(me, Date.now() - ROOM_TTL).first();
+    const wants = await env.DB.prepare('SELECT room_id FROM room_joins WHERE user_id = ? AND created_at > ?').bind(me, Date.now() - 300000).all();
+    if (wants.results.length) await env.DB.prepare('DELETE FROM room_joins WHERE user_id = ?').bind(me).run();
     // invitaciones aceptadas desde el juego (VOXEL Connect): el launcher entra solo a esas salas
     const acc = await env.DB.prepare("SELECT id, address FROM invites WHERE to_id = ? AND status = 'accepted' AND address LIKE 'voxel:%' AND created_at > ?").bind(me, Date.now() - 600000).all();
     if (acc.results.length) await env.DB.prepare(`UPDATE invites SET status = 'joined' WHERE id IN (${acc.results.map(() => '?').join(',')})`).bind(...acc.results.map((x) => x.id)).run();
-    return json({ autoJoin: acc.results.map((x) => x.address.slice(6)).filter((x) => /^[a-f0-9]{24}$/.test(x)), rooms: rows.results.map((r) => ({ id: r.id, name: r.name, kind: r.kind, version: r.version, loader: r.loader, shareCode: r.share_code, players: r.players, host: { id: r.host_id, name: r.host_name } })), mine: mine ? mine.id : '' });
+    const auto = [...new Set([...acc.results.map((x) => x.address.slice(6)), ...wants.results.map((x) => x.room_id)])].filter((x) => /^[a-f0-9]{24}$/.test(x));
+    return json({ autoJoin: auto, rooms: rows.results.map((r) => ({ id: r.id, name: r.name, kind: r.kind, version: r.version, loader: r.loader, shareCode: r.share_code, players: r.players, access: r.access, host: { id: r.host_id, name: r.host_name } })), mine: mine ? mine.id : '', mineRoom: mine ? { id: mine.id, name: mine.name, access: mine.access, players: mine.players } : null });
+  }
+  // «Unirme» desde el juego: el launcher VOXEL de esta cuenta se conecta solo a ese mundo
+  const rj = p.match(/^\/api\/rooms\/([a-f0-9]{24})\/join$/);
+  if (rj && m === 'POST') {
+    const s = await auth(req, env), me = s.user.id, now = Date.now();
+    const r = await env.DB.prepare('SELECT * FROM rooms WHERE id = ?').bind(rj[1]).first();
+    if (!r || r.last_seen < now - ROOM_TTL) fail(404, 'Ese mundo ya no está abierto.');
+    if (r.host_id === me) fail(400, 'Es tu propio mundo.');
+    await roomAccess(env, r, me);
+    await env.DB.prepare('INSERT INTO room_joins (user_id, room_id, created_at) VALUES (?,?,?) ON CONFLICT(user_id, room_id) DO UPDATE SET created_at = excluded.created_at').bind(me, r.id, now).run();
+    return json({ ok: true, room: { id: r.id, name: r.name } });
   }
   const ro = p.match(/^\/api\/rooms\/([a-f0-9]{24})\/(offer|answer)$/);
   if (ro) {
@@ -626,8 +653,7 @@ async function route(req, env, url, ctx) {
     if (ro[2] === 'offer' && m === 'POST') {
       // invitado → anfitrión (solo amigos mutuos)
       if (r.host_id === me) fail(400, 'Es tu propio mundo.');
-      const both = await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(me, r.host_id).first();
-      if (both.c < 2) fail(403, 'Solo los amigos pueden entrar a este mundo.');
+      await roomAccess(env, r, me);
       await limit(env, 'offer:' + me, 60, 600000);
       const b = await body(req), sdp = String(b.sdp || '');
       if (!sdp || sdp.length > 20000) fail(400, 'Conexión no válida.');
@@ -950,6 +976,7 @@ async function route(req, env, url, ctx) {
       env.DB.prepare('DELETE FROM profile_shares WHERE owner_id = ?').bind(id),
       env.DB.prepare('DELETE FROM rooms WHERE host_id = ?').bind(id),
       env.DB.prepare('DELETE FROM messages WHERE from_id = ? OR to_id = ?').bind(id, id),
+      env.DB.prepare('DELETE FROM host_prefs WHERE user_id = ?').bind(id), env.DB.prepare('DELETE FROM room_joins WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM room_signals WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM profiles WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id)
@@ -1061,6 +1088,15 @@ async function activeAnnouncement(env) {
   return a ? { id: a.id, text: a.text, level: a.level, createdAt: a.created_at } : null;
 }
 const LOADERS = ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt'];
+// Quién puede entrar a una sala: amigos mutuos y, si es «solo invitados», con invitación del anfitrión
+async function roomAccess(env, r, me) {
+  const both = await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(me, r.host_id).first();
+  if (both.c < 2) fail(403, 'Solo los amigos pueden entrar a este mundo.');
+  if (r.access === 'invited') {
+    const inv = await env.DB.prepare("SELECT 1 FROM invites WHERE from_id = ? AND to_id = ? AND address = ?").bind(r.host_id, me, 'voxel:' + r.id).first();
+    if (!inv) fail(403, 'Este mundo es solo para invitados.');
+  }
+}
 function cleanProfile(b) {
   const name = str(b.name, 40); if (!name) fail(400, 'Ponle un nombre al perfil.');
   const version = str(b.version, 20); if (!/^\d+\.\d+(\.\d+)?$/.test(version)) fail(400, 'Versión de Minecraft no válida.');
