@@ -676,7 +676,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
-const UI_VER = '2026.12.21-4'; // sube con cada cambio de la interfaz
+const UI_VER = '2026.12.21-5'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -1456,6 +1456,13 @@ async function keyGate(p) {
     <div class="row" style="margin-top:14px"><button class="btn" data-act="kfixplay" data-v="${p.id}">Arreglar solas y jugar</button><button class="btn gh" data-act="kedit" data-v="${p.id}">Configurar teclas</button><button class="btn gh" data-act="kplay" data-v="${p.id}">Continuar igual</button></div>`);
   return true;
 }
+// VOXEL Connect (menú de VOXEL dentro del juego): un jar por familia de versiones de Fabric (Quilt también los carga)
+function connectJarFor(p) {
+  if (p.loader !== 'fabric' && p.loader !== 'quilt') return '';
+  if (/^1\.21(\.\d+)?$/.test(p.version)) return 'voxel-connect-fabric-1.21.1.jar';
+  if (/^1\.20(\.1)?$/.test(p.version)) return 'voxel-connect-fabric-1.20.1.jar';
+  return '';
+}
 async function play(p, skip = {}) {
   if (TASK && !TASK.err) return;
   if (skip === true) skip = { crash: true };
@@ -1510,13 +1517,13 @@ async function play(p, skip = {}) {
     setTask({ step: 3, pct: .25, detail: files.length ? `${files.length} archivos · ${fmtB(total)}` : 'Sin mods que descargar' });
     if (files.length) await PC.downloadFiles(p, files, (x, name) => setTask({ pct: .25 + x * .5, detail: `${PC.desktop ? 'Descargando' : 'Se descargaría'} ${name}` }));
     setTask({ step: 4, pct: .8, detail: 'VOXEL Connect…' });
-    const connectOk = SET.connect !== false && p.loader === 'fabric' && /^1\.21(\.\d+)?$/.test(p.version);
+    const connectJar = connectJarFor(p), connectOk = SET.connect !== false && !!connectJar;
     if (connectOk) {
       let tok = await PC.connectToken();
       if (!tok) tok = await linkThisPc();
-      await PC.writeConnect(p, tok, location.origin + '/downloads/voxel-connect-fabric-1.21.1.jar');
+      await PC.writeConnect(p, tok, location.origin + '/downloads/' + connectJar);
       setTask({ detail: PC.desktop ? 'VOXEL Connect instalado y vinculado a tu cuenta' : 'Se instalaría VOXEL Connect ya vinculado a tu cuenta' });
-    } else setTask({ detail: 'VOXEL Connect por ahora es para Fabric 1.21.x: se omite' });
+    } else setTask({ detail: SET.connect === false ? 'VOXEL Connect está desactivado en Ajustes' : 'VOXEL Connect por ahora es para Fabric/Quilt 1.20–1.20.1 y 1.21.x: se omite' });
     await sleep(300);
     setTask({ step: 5, pct: .86, detail: 'Idioma, distancia, FOV…' });
     await PC.writeOptions(p, p.options || {});
