@@ -151,14 +151,21 @@ async function byAI(env, q, type) {
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   if (cache) { const hit = await cache.match(key); if (hit) return hit.json(); }
   const what = { mod: 'Minecraft mods', shader: 'Minecraft shader packs', resourcepack: 'Minecraft resource packs', modpack: 'Minecraft modpacks' }[type];
-  const out = await env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+  const req = {
     max_tokens: 180, temperature: 0.2,
     messages: [
       { role: 'system', content: `You help players find ${what} on Modrinth and CurseForge. The user describes in Spanish what they want. Answer ONLY with JSON: {"es":"what they want, 2-6 Spanish words","queries":["1-3 short English search terms"],"names":["up to 4 exact names of real, popular projects that match best"]}. Never invent projects. No text outside the JSON.` },
       { role: 'user', content: String(q).slice(0, 200) }
     ]
-  });
-  const txt = String((out && (out.response ?? out.result?.response)) || '');
+  };
+  // prueba modelos de Workers AI en orden (por si uno se retira)
+  let out = null, lastErr = null;
+  for (const model of ['@cf/meta/llama-3.1-8b-instruct-fast', '@cf/meta/llama-3.1-8b-instruct', '@cf/meta/llama-3.2-3b-instruct']) {
+    try { out = await env.AI.run(model, req); if (out) break; } catch (e) { lastErr = e; }
+  }
+  if (!out && lastErr) throw lastErr;
+  const r0 = out && (out.response ?? (out.result && out.result.response));
+  const txt = typeof r0 === 'string' ? r0 : r0 && typeof r0 === 'object' ? JSON.stringify(r0) : '';
   let j; try { j = JSON.parse(txt.slice(txt.indexOf('{'), txt.lastIndexOf('}') + 1)); } catch (_) { return null; }
   const clean = (a, n, len) => (Array.isArray(a) ? a : []).map((x) => String(x).replace(/[^\p{L}\p{N} '’&:.+-]/gu, '').trim().slice(0, len)).filter(Boolean).slice(0, n);
   const res = { es: String(j.es || '').replace(/[<>]/g, '').slice(0, 60), queries: clean(j.queries, 3, 40), names: clean(j.names, 4, 50) };
@@ -182,7 +189,7 @@ export async function smartSearch(env, q, type, opt = {}) {
   }
   out.canAI = !out.fix && isDescription(q) && !!env.AI;
   if (out.canAI && opt.ai) {
-    try { const a = await byAI(env, q, type); if (a) { out.ai = true; out.understood = a.es; out.queries = a.queries; out.names = a.names; } } catch (_) {}
+    try { const a = await byAI(env, q, type); if (a) { out.ai = true; out.understood = a.es; out.queries = a.queries; out.names = a.names; } else out.aiNote = 'sin respuesta útil'; } catch (e) { out.aiNote = String(e && e.message || e).slice(0, 160); }
   }
   return out;
 }
