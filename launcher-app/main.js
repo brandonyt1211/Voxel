@@ -133,13 +133,35 @@ handle('vx:openLauncher', async () => {
 let updateReady = '';
 ipcMain.on('vx:versionSync', (e) => { e.returnValue = app.getVersion(); });
 handle('vx:updateState', () => updateReady);
-handle('vx:installUpdate', () => { if (updateReady && autoUpdater) autoUpdater.quitAndInstall(true, true); return !!updateReady; });
+let updateFile = '';
+const updLog = (m) => { try { fs.appendFileSync(path.join(core.voxelDir(), 'update.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (_) {} };
+// Instalar la actualización: cierra todo antes (si algo queda abierto, el instalador no puede reemplazar la app)
+handle('vx:installUpdate', () => {
+  if (!updateReady || !autoUpdater) return false;
+  updLog('instalar ' + updateReady + ' desde ' + (updateFile || '?'));
+  try { tunnel.stopAll(); } catch (_) {}
+  try { servers.stopAll(); } catch (_) {}
+  setTimeout(() => {
+    app.removeAllListeners('window-all-closed');
+    for (const w of BrowserWindow.getAllWindows()) { try { w.removeAllListeners('close'); w.destroy(); } catch (_) {} }
+    try { autoUpdater.quitAndInstall(false, true); } catch (e) { updLog('quitAndInstall falló: ' + e.message); }
+    // plan B: si la app sigue abierta, abre el instalador descargado a mano
+    setTimeout(() => {
+      updLog('plan B');
+      if (updateFile && fs.existsSync(updateFile)) { try { spawn(updateFile, ['--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref(); } catch (e) { updLog('plan B falló: ' + e.message); } }
+      app.exit(0);
+    }, 6000);
+  }, 400);
+  return true;
+});
+handle('vx:updateError', () => lastUpdErr);
+let lastUpdErr = '';
 function setupUpdates() {
   if (!autoUpdater || !app.isPackaged) return;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.on('update-downloaded', (info) => { updateReady = info.version; if (win) win.webContents.send('vx:update', info.version); });
-  autoUpdater.on('error', () => {});
+  autoUpdater.on('update-downloaded', (info) => { updateReady = info.version; updateFile = info.downloadedFile || ''; updLog('descargada ' + info.version); if (win) win.webContents.send('vx:update', info.version); });
+  autoUpdater.on('error', (e) => { lastUpdErr = String(e && e.message || e).slice(0, 300); updLog('error: ' + lastUpdErr); if (win) win.webContents.send('vx:updErr', lastUpdErr); });
   const check = () => autoUpdater.checkForUpdates().catch(() => {});
   setTimeout(check, 5000); setInterval(check, 30 * 60 * 1000);
 }

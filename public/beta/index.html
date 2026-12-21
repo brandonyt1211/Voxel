@@ -676,7 +676,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
-const UI_VER = '2026.12.21-3'; // sube con cada cambio de la interfaz
+const UI_VER = '2026.12.21-4'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -684,6 +684,11 @@ if (PC.desktop) document.body.classList.add('desktop');
 // ESTADO
 // =====================================================================
 let UPD = '';
+// Si la actualización automática falla: descarga manual (una sola vez)
+function updManual(why) {
+  openSheet(`<h2 style="font-size:21px">No se pudo actualizar solo</h2><p class="mut">${esc(why)} Descarga el instalador nuevo y ábrelo: reemplaza VOXEL sin borrar tus perfiles ni tu cuenta.</p>
+    <div class="row" style="margin-top:14px"><a class="btn" href="https://github.com/brandonyt1211/Voxel/releases/latest/download/VOXEL-Launcher-Setup.exe" target="_blank" rel="noopener">⬇ Descargar VOXEL (última versión)</a><button class="btn gh" data-act="closesheet">Después</button></div>`);
+}
 function showUpd(v) { UPD = v; const b = $('#updBtn'); if (b) { b.hidden = false; b.textContent = `⬆ Actualizar a ${v}`; } toast(`Nueva versión de VOXEL lista (${v}). Toca «Actualizar» cuando quieras.`, 5000); }
 let LCFG = { maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] };
 let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
@@ -2103,7 +2108,7 @@ document.addEventListener('click', async (e) => {
       <label class="l" for="rpd">¿Qué pasó? (opcional)</label><textarea class="tx" id="rpd" maxlength="500"></textarea><button class="btn" style="margin-top:14px" data-act="rpsend" data-v="${esc(v)}">Enviar reporte</button>`);
     else if (a === 'rpr') b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     else if (a === 'rpsend') { await call('/reports', { target: v, reason: $('#rpr .on').dataset.v, details: $('#rpd').value }); closeSheet(); toast('Reporte enviado. Gracias por avisar 💚'); }
-    else if (a === 'upd') { if (PC.installUpdate) { toast('Actualizando VOXEL…'); PC.installUpdate(); } }
+    else if (a === 'upd') { if (PC.installUpdate) { toast('Cerrando VOXEL para instalar la actualización… se vuelve a abrir solo.', 8000); const ok = await PC.installUpdate(); if (ok === false) updManual('La actualización no quedó descargada.'); else setTimeout(() => updManual('VOXEL no se pudo cerrar para actualizarse.'), 15000); } }
     else if (a === 'nclear') { await call('/notifications/clear', {}); NOTIF = { items: [], unread: 0 }; render(); }
     else if (a === 'setsw') { SET[b.dataset.k] = !b.classList.contains('on'); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); await PC.saveSettings(SET); }
     else if (a === 'savepath') { SET.launcherPath = $('#lpath').value.trim(); await PC.saveSettings(SET); toast('Ruta guardada'); }
@@ -2198,6 +2203,7 @@ async function boot() {
 }
 (async () => {
   [SYS, SET] = await Promise.all([PC.system(), PC.settings()]);
+  if (PC.onUpdateError) PC.onUpdateError((m) => { if (UPD) updManual('Error: ' + m); });
   if (PC.onUpdate) { PC.onUpdate(showUpd); PC.updateState().then((v) => { if (v) showUpd(v); }).catch(() => {}); }
   if (SET.connect === undefined) SET.connect = true;
   const qs = new URLSearchParams(location.search);

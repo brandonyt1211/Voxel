@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('voxelDesktop', {
   updateState: () => inv('updateState'),
   onUpdate: (cb) => ipcRenderer.on('vx:update', (_e, v) => { try { cb(v); } catch (_) {} }),
   installUpdate: () => inv('installUpdate'),
+  onUpdateError: (cb) => ipcRenderer.on('vx:updErr', (_e, m) => { try { cb(m); } catch (_) {} }),
   system: () => inv('system'),
   settings: () => inv('settings'),
   saveSettings: (s) => inv('saveSettings', plain(s)),
