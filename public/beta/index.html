@@ -1121,7 +1121,7 @@ async function search() {
   if (typed && !EX.exact && EX.page === 0 || typed && !EX.exact && EX.smartQ && EX.smartQ.q === typed) {
     sm = EX.page === 0 ? await smartAsk(typed, EX.type, EX.ai) : EX.smartQ.sm;
     if (my !== SEARCH_N) return;
-    if (sm && sm.queries.length) { smQ = sm.queries[0]; if (EX.page === 0) picksP = smartPicks(sm, EX.type); }
+    if (sm && sm.queries.length) { smQ = sm.queries.join(' '); if (EX.page === 0) picksP = smartPicks(sm, EX.type); }
     else if (sm && sm.fix) { smQ = sm.fix.name; sm.fixed = true; }
     EX.smartQ = { q: typed, sm };
     // si no entendió por reglas y es una descripción, le pregunta a la IA (solo cuando dejas de escribir o pulsas Enter)
@@ -1141,7 +1141,9 @@ async function search() {
       const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
       return { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
     }
-    const res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
+    let res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
+    // si juntar todo lo que entendió no da resultados, prueba con lo principal
+    if (!res.total_hits && sm && sm.queries.length > 1) res = await mr(`/search?query=${encodeURIComponent(sm.queries[0])}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=relevance`);
     res.alt = [];
     if (q && EX.page === 0 && res.total_hits < 6 && EX.type !== 'modpack') {
       const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
@@ -1150,7 +1152,7 @@ async function search() {
     return res;
   })();
   const cfTask = !CFON ? Promise.resolve(null) : (async () => {
-    const cq = q || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
+    const cq = (sm && sm.queries.length ? sm.queries[0] : q) || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
     const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
     const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(cq)}&version=${encodeURIComponent(p && EX.type !== 'modpack' ? p.version : '')}&loader=${ld}&page=${EX.page}`);
     d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));

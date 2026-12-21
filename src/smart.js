@@ -139,7 +139,8 @@ function byRules(q, type) {
   }
   // para modpacks se prefiere la intención propia de modpacks
   best.sort((a, b) => b.score - a.score || (b.it.t === type) - (a.it.t === type));
-  if (type === 'modpack' && best.some((x) => x.it.t === 'modpack')) best = best.filter((x) => x.it.t === 'modpack');
+  // en modpacks: primero sus propias intenciones, sin repetir la misma búsqueda
+  if (type === 'modpack') { const seen = new Set(); best = best.filter((x) => !seen.has(x.it.q) && seen.add(x.it.q)); }
   return best.slice(0, 2).map((x) => x.it);
 }
 
