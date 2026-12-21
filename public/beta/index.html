@@ -565,7 +565,7 @@ function profBindings(p) {
     if (!id && realIds.some((x) => x.includes(k))) continue; // ya se leyeron las reales de este mod
     add(id, d, l, it.name, k);
   }
-  if (SET.connect !== false && p.loader === 'fabric' && /^1\.21(\.\d+)?$/.test(p.version)) CONNECT_KEYS.forEach(([id, d, l]) => add(id, d, l, 'VOXEL Connect', 'voxelconnect'));
+  if (SET.connect !== false && connectJarFor(p)) CONNECT_KEYS.forEach(([id, d, l]) => add(id, d, l, 'VOXEL Connect', 'voxelconnect'));
   for (const id of realIds) if (!seen.has(id)) {
     const k = Object.keys(KB).find((x) => id.toLowerCase().includes(x)) || '';
     const mod = /^key\.(hotbar\.\d|[a-zA-Z]+)$/.test(id) ? 'Minecraft' : k ? (profKeys(p).get(k) || { name: KB[k].n }).name : (id.split('.').find((x) => x !== 'key' && x.length > 2) || 'Otro mod');
