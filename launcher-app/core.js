@@ -50,7 +50,9 @@ async function installLoader(prof, log = () => {}) {
   const meta = fabric ? 'https://meta.fabricmc.net/v2' : 'https://meta.quiltmc.org/v3';
   const loaders = await getJson(`${meta}/versions/loader/${prof.version}`);
   if (!loaders.length) throw new Error(`${fabric ? 'Fabric' : 'Quilt'} no está disponible para ${prof.version}.`);
-  const pick = loaders.find((l) => l.loader.stable !== false) || loaders[0];
+  // un modpack puede pedir una versión exacta del cargador
+  const want = prof.loaderVersion && /^[\w.+-]{1,40}$/.test(prof.loaderVersion) ? loaders.find((l) => l.loader.version === prof.loaderVersion) : null;
+  const pick = want || loaders.find((l) => l.loader.stable !== false) || loaders[0];
   const json = await getJson(`${meta}/versions/loader/${prof.version}/${pick.loader.version}/profile/json`);
   if (!json.id || !/^[\w.\-+]+$/.test(json.id)) throw new Error('Respuesta inesperada del cargador.');
   const dir = path.join(mcDir(), 'versions', json.id);
@@ -106,9 +108,12 @@ function run(cmd, args, onLine = () => {}, opts = {}) {
 }
 
 // ---------- Forge y NeoForge con sus instaladores oficiales ----------
-async function forgeInstallerUrl(mc, neo) {
+async function forgeInstallerUrl(mc, neo, want) {
   let ver, url;
-  if (neo) {
+  if (want && /^[\w.+-]{1,40}$/.test(want)) {
+    ver = want;
+    url = neo ? `https://maven.neoforged.net/releases/net/neoforged/neoforge/${ver}/neoforge-${ver}-installer.jar` : `https://maven.minecraftforge.net/net/minecraftforge/forge/${mc}-${ver}/forge-${mc}-${ver}-installer.jar`;
+  } else if (neo) {
     const parts = mc.split('.'); // 1.21.1 -> 21.1.x · 1.21 -> 21.0.x
     if (Number(parts[1]) < 20 || mc === '1.20.1') throw new Error('NeoForge empieza en Minecraft 1.20.2. Para ' + mc + ' usa Forge.');
     const prefix = `${parts[1]}.${parts[2] || 0}.`;
@@ -127,7 +132,7 @@ async function forgeInstallerUrl(mc, neo) {
 }
 async function installForgeLike(prof, log = () => {}) {
   const mc = prof.version, neo = prof.loader === 'neoforge';
-  const { ver, url } = await forgeInstallerUrl(mc, neo);
+  const { ver, url } = await forgeInstallerUrl(mc, neo, prof.loaderVersion);
   const id = neo ? `neoforge-${ver}` : `${mc}-forge-${ver}`;
   const name = neo ? 'NeoForge' : 'Forge';
   const vjson = path.join(mcDir(), 'versions', id, id + '.json');
@@ -239,6 +244,135 @@ async function downloadFiles(prof, files, progress = () => {}) {
   await fsp.mkdir(inst, { recursive: true });
   await fsp.writeFile(managedFile, JSON.stringify({ ...out, connect: managed.connect || '' }, null, 2));
   return { ok: true, dir: inst };
+}
+
+// ---------- Modpacks (.mrpack de Modrinth y .zip de CurseForge) ----------
+// Lector de zip mínimo (sin dependencias): directorio central + inflate
+function unzip(buf) {
+  let e = buf.length - 22; const stop = Math.max(0, buf.length - 65600);
+  while (e >= stop && buf.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < stop) throw new Error('El modpack no es un archivo zip válido.');
+  const n = buf.readUInt16LE(e + 10); let p = buf.readUInt32LE(e + 16);
+  const entries = new Map();
+  for (let i = 0; i < n; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('El modpack está dañado.');
+    const method = buf.readUInt16LE(p + 10), csize = buf.readUInt32LE(p + 20), size = buf.readUInt32LE(p + 24);
+    const nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), lho = buf.readUInt32LE(p + 42);
+    const name = buf.toString('utf8', p + 46, p + 46 + nl);
+    entries.set(name, { method, csize, size, lho }); p += 46 + nl + xl + cl;
+  }
+  const read = (name) => {
+    const x = entries.get(name); if (!x) return null;
+    const nl = buf.readUInt16LE(x.lho + 26), xl = buf.readUInt16LE(x.lho + 28), start = x.lho + 30 + nl + xl;
+    const data = buf.subarray(start, start + x.csize);
+    if (x.method === 0) return Buffer.from(data);
+    if (x.method === 8) return require('zlib').inflateRawSync(data, { maxOutputLength: 512 * 1048576 });
+    throw new Error('Compresión no soportada en el modpack.');
+  };
+  return { names: [...entries.keys()], read, entries };
+}
+// Ruta relativa segura dentro del perfil (sin «..», sin rutas absolutas)
+function safeRel(rel) {
+  const r = String(rel || '').replace(/\\/g, '/').replace(/^\.\/+/, '');
+  if (!r || r.length > 240 || r.startsWith('/') || /^[a-z]:/i.test(r) || r.split('/').some((x) => x === '..' || x === '') || /(^|\/)\.voxel/.test(r)) return null;
+  return r;
+}
+const PACK_HOSTS = ['cdn.modrinth.com', 'github.com', 'raw.githubusercontent.com', 'gitlab.com'];
+async function packBuffer(pack) {
+  if (!pack || !/^[\w.-]{1,80}$/.test(String(pack.key || ''))) throw new Error('Modpack no válido.');
+  const dir = path.join(voxelDir(), 'packs'), file = path.join(dir, pack.key + '.zip');
+  try { return await fsp.readFile(file); } catch (_) {}
+  checkUrl(pack.url);
+  const r = await fetch(pack.url, { headers: { 'User-Agent': 'VOXEL-Launcher/0.3' } });
+  if (!r.ok) throw new Error(`No se pudo bajar el modpack (${r.status}).`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (pack.sha1 && sha1(buf) !== pack.sha1) throw new Error('El modpack llegó dañado. Inténtalo de nuevo.');
+  await fsp.mkdir(dir, { recursive: true }); await fsp.writeFile(file, buf);
+  return buf;
+}
+const LOADER_KEYS = { 'fabric-loader': 'fabric', 'quilt-loader': 'quilt', forge: 'forge', neoforge: 'neoforge' };
+function parsePack(z) {
+  const idx = z.read('modrinth.index.json');
+  if (idx) {
+    const j = JSON.parse(idx.toString('utf8')); const dep = j.dependencies || {};
+    const lk = Object.keys(LOADER_KEYS).find((k) => dep[k]);
+    const files = [];
+    for (const f of j.files || []) {
+      if (f.env && f.env.client === 'unsupported') continue;
+      const rel = safeRel(f.path); if (!rel) continue;
+      const url = (f.downloads || []).find((u) => { try { checkUrl(u, PACK_HOSTS); return true; } catch (_) { return false; } });
+      if (!url) continue;
+      files.push({ rel, url, sha1: (f.hashes || {}).sha1 || '', size: f.fileSize || 0, optional: !!(f.env && f.env.client === 'optional') });
+    }
+    return { format: 'modrinth', name: String(j.name || ''), version: String(j.versionId || ''), mc: String(dep.minecraft || ''), loader: lk ? LOADER_KEYS[lk] : 'vanilla', loaderVersion: lk ? String(dep[lk]) : '', files, overrides: ['overrides/', 'client-overrides/'] };
+  }
+  const man = z.read('manifest.json');
+  if (man) {
+    const j = JSON.parse(man.toString('utf8')); const mc = j.minecraft || {};
+    const ml = (mc.modLoaders || []).find((x) => x.primary) || (mc.modLoaders || [])[0] || { id: '' };
+    const [lname, ...rest] = String(ml.id).split('-');
+    return { format: 'curseforge', name: String(j.name || ''), version: String(j.version || ''), mc: String(mc.version || ''), loader: ['forge', 'neoforge', 'fabric', 'quilt'].includes(lname) ? lname : 'vanilla', loaderVersion: rest.join('-'), cfFiles: (j.files || []).filter((f) => f.required !== false).map((f) => ({ projectID: Number(f.projectID), fileID: Number(f.fileID) })).filter((f) => f.projectID && f.fileID), overrides: [(safeRel(j.overrides || 'overrides') || 'overrides') + '/'] };
+  }
+  throw new Error('No reconozco este modpack (no trae modrinth.index.json ni manifest.json).');
+}
+// Lee el modpack: versión, cargador y lista de archivos (no instala nada)
+async function packInfo(pack) {
+  const z = unzip(await packBuffer(pack)); const info = parsePack(z);
+  info.overrideCount = z.names.filter((n) => info.overrides.some((o) => n.startsWith(o)) && !n.endsWith('/')).length;
+  info.size = (info.files || []).reduce((a, f) => a + (f.size || 0), 0);
+  return info;
+}
+// Descarga archivos a rutas relativas dentro de una carpeta (4 a la vez, 3 intentos, sha1)
+async function downloadRel(base, files, progress = () => {}, extraHosts = []) {
+  const total = files.reduce((a, f) => a + (Number(f.size) || 1), 0) || 1; let done = 0;
+  for (const f of files) { if (!safeRel(f.rel)) throw new Error('Ruta no válida en el modpack: ' + f.rel); checkUrl(f.url, extraHosts); }
+  const queue = files.slice();
+  const one = async (f) => {
+    const dest = path.join(base, f.rel); await fsp.mkdir(path.dirname(dest), { recursive: true });
+    let ok = false;
+    try { ok = !f.sha1 ? fs.existsSync(dest) : sha1(await fsp.readFile(dest)) === f.sha1; } catch (_) {}
+    for (let i = 0; !ok && i < 3; i++) {
+      try {
+        const r = await fetch(f.url, { headers: { 'User-Agent': 'VOXEL-Launcher/0.3' } });
+        if (!r.ok) throw new Error(`No se pudo descargar ${path.basename(f.rel)} (${r.status})`);
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (f.sha1 && sha1(buf) !== f.sha1) throw new Error(`${path.basename(f.rel)} llegó dañado.`);
+        await fsp.writeFile(dest + '.part', buf); await fsp.rename(dest + '.part', dest); ok = true;
+      } catch (e) { if (i === 2) throw new Error(e.message + ' Revisa tu internet e inténtalo de nuevo.'); await new Promise((r2) => setTimeout(r2, 800 * (i + 1))); }
+    }
+    done += Number(f.size) || 1; progress(done / total, path.basename(f.rel));
+  };
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, async () => { while (queue.length) await one(queue.shift()); }));
+}
+// Instala el modpack en la carpeta del perfil: configs (overrides) + mods.
+// Los overrides solo se copian al instalar o al cambiar de versión, así tus cambios no se pierden.
+// cfFiles: archivos de CurseForge ya resueltos por el servidor de VOXEL ({kind, filename, url, sha1, size}).
+async function applyPack(prof, pack, cfFiles = [], progress = () => {}) {
+  const inst = instanceDir(prof); await fsp.mkdir(inst, { recursive: true });
+  const z = unzip(await packBuffer(pack)); const info = parsePack(z);
+  const stateFile = path.join(inst, '.voxel-pack.json');
+  let prev = {}; try { prev = JSON.parse(await fsp.readFile(stateFile, 'utf8')); } catch (_) {}
+  const fresh = prev.key !== pack.key;
+  let copied = 0;
+  if (fresh) {
+    for (const name of z.names) {
+      const o = info.overrides.find((x) => name.startsWith(x)); if (!o || name.endsWith('/')) continue;
+      const rel = safeRel(name.slice(o.length)); if (!rel) continue;
+      const dest = path.join(inst, rel); await fsp.mkdir(path.dirname(dest), { recursive: true });
+      await fsp.writeFile(dest, z.read(name)); copied++;
+    }
+  }
+  const SUBD = { mod: 'mods', shader: 'shaderpacks', resourcepack: 'resourcepacks' };
+  const files = info.format === 'modrinth' ? info.files : cfFiles.map((f) => {
+    if (!SAFE_NAME.test(String(f.filename || ''))) throw new Error('Nombre de archivo no válido: ' + f.filename);
+    return { rel: `${SUBD[f.kind] || 'mods'}/${f.filename}`, url: f.url, sha1: f.sha1 || '', size: f.size || 0 };
+  });
+  await downloadRel(inst, files, progress, PACK_HOSTS);
+  // quita lo que trajo la versión anterior del modpack y ya no viene
+  const now = new Set(files.map((f) => f.rel));
+  for (const rel of prev.files || []) if (!now.has(rel) && safeRel(rel)) await fsp.rm(path.join(inst, rel), { force: true });
+  await fsp.writeFile(stateFile, JSON.stringify({ key: pack.key, name: info.name, version: info.version, files: [...now] }, null, 2));
+  return { ok: true, files: files.length, overrides: copied, fresh };
 }
 
 // Instala VOXEL Connect y lo deja vinculado a la cuenta (el mod lee config/voxel-connect.json)
@@ -408,4 +542,4 @@ function launcherCandidates(custom) {
     'C:\\XboxGames\\Minecraft Launcher\\Content\\Minecraft.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Minecraft Launcher', 'MinecraftLauncher.exe')].filter(Boolean);
 }
 
-module.exports = { applyModConfigs, ensureJava, javaMajorFor, run, checkUrl, forgeInstallerUrl, downloadInto, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };
+module.exports = { unzip, safeRel, parsePack, packInfo, applyPack, applyModConfigs, ensureJava, javaMajorFor, run, checkUrl, forgeInstallerUrl, downloadInto, installForgeLike, ORIGIN, mcDir, voxelDir, instanceDir, system, installLoader, downloadFiles, writeConnect, writeOptions, readKeys, writeEasy, writeLauncherProfile, launcherCandidates, SAFE_NAME };

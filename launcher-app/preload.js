@@ -23,6 +23,12 @@ contextBridge.exposeInMainWorld('voxelDesktop', {
     ipcRenderer.on('vx:progress', fn);
     try { return await inv('downloadFiles', plain(p), plain(files)); } finally { ipcRenderer.removeListener('vx:progress', fn); }
   },
+  packInfo: (pack) => inv('packInfo', plain(pack)),
+  applyPack: async (p, pack, cfFiles, progress) => {
+    const fn = (_e, x, name) => { try { progress(x, name); } catch (_) {} };
+    ipcRenderer.on('vx:progress', fn);
+    try { return await inv('applyPack', plain(p), plain(pack), plain(cfFiles)); } finally { ipcRenderer.removeListener('vx:progress', fn); }
+  },
   writeConnect: (p, token, url) => inv('writeConnect', plain(p), token, url),
   writeOptions: (p, o) => inv('writeOptions', plain(p), plain(o)),
   readKeys: (p) => inv('readKeys', plain(p)),

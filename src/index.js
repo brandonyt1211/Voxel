@@ -1,4 +1,5 @@
 // VOXEL · Worker de Cloudflare
+import { smartSearch } from './smart.js';
 import { PROVIDERS, isEnabled, enabledList, start as oauthStart, finish as oauthFinish, OAuthError } from './oauth.js';
 // Sirve la web (carpeta public/) y la API (/api/...) que usan la web, el launcher y el mod.
 
@@ -164,6 +165,11 @@ async function route(req, env, url, ctx) {
   const secure = url.protocol === 'https:';
 
   if (p === '/api/health') return json({ ok: true, time: Date.now() });
+  // Buscador inteligente: entiende descripciones y nombres mal escritos
+  if (p === '/api/smart' && m === 'GET') {
+    await limit(env, 'smart:' + ipOf(req), 90, 60000);
+    return json(await smartSearch(env, url.searchParams.get('q') || '', url.searchParams.get('type') || 'mod', { ai: url.searchParams.get('ai') === '1' }));
+  }
 
   // ---- Microsoft, Google y Discord ----
   if (p === '/api/auth/providers' && m === 'GET') return json({ providers: enabledList(env) });
@@ -373,7 +379,8 @@ async function route(req, env, url, ctx) {
     await markActive(env, s.user.id);
     const inv = await pendingInvites(env, s.user.id);
     const un = await env.DB.prepare('SELECT COUNT(*) AS c FROM notifications WHERE user_id = ? AND read = 0').bind(s.user.id).first();
-    return json({ ok: true, invites: inv, unread: un.c, announcement: await activeAnnouncement(env) });
+    const mu = await env.DB.prepare('SELECT COUNT(*) AS c FROM messages WHERE to_id = ? AND read_at = 0').bind(s.user.id).first();
+    return json({ ok: true, invites: inv, unread: un.c, messages: mu.c, announcement: await activeAnnouncement(env) });
   }
 
   // Amigos
@@ -519,6 +526,45 @@ async function route(req, env, url, ctx) {
     const s = await auth(req, env), b = await body(req);
     await env.DB.prepare('UPDATE profiles SET last_played = ? WHERE id = ? AND user_id = ?').bind(Date.now(), str(b.id, 24), s.user.id).run();
     return json({ ok: true });
+  }
+
+  // ---------- Mensajes privados (solo entre amigos) ----------
+  const isFriend = async (a, b) => (await env.DB.prepare('SELECT COUNT(*) AS c FROM friends WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)').bind(a, b).first()).c >= 2;
+  const msgOut = (x) => ({ id: x.id, from: x.from_id, to: x.to_id, text: x.text, at: x.created_at, read: !!x.read_at });
+  if (p === '/api/messages' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req), me = s.user.id, to = str(b.to, 24);
+    const text = String(b.text || '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').trim().slice(0, 500);
+    if (!text) fail(400, 'Escribe un mensaje.');
+    if (!(await isFriend(me, to))) fail(403, 'Solo puedes escribirle a tus amigos.');
+    await limit(env, 'msg:' + me, 120, 600000);
+    const x = { id: newId(), from_id: me, to_id: to, text, created_at: Date.now(), read_at: 0 };
+    await env.DB.prepare('INSERT INTO messages (id, from_id, to_id, text, created_at) VALUES (?,?,?,?,?)').bind(x.id, me, to, text, x.created_at).run();
+    return json({ message: msgOut(x) });
+  }
+  if (p === '/api/messages/threads' && m === 'GET') {
+    const s = await auth(req, env), me = s.user.id;
+    const rows = await env.DB.prepare(`SELECT CASE WHEN from_id = ?1 THEN to_id ELSE from_id END AS other, MAX(created_at) AS last,
+      SUM(CASE WHEN to_id = ?1 AND read_at = 0 THEN 1 ELSE 0 END) AS unread FROM messages WHERE from_id = ?1 OR to_id = ?1 GROUP BY other ORDER BY last DESC LIMIT 50`).bind(me).all();
+    const out = [];
+    for (const t of rows.results) {
+      const lm = await env.DB.prepare('SELECT * FROM messages WHERE ((from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1)) ORDER BY created_at DESC LIMIT 1').bind(me, t.other).first();
+      out.push({ with: t.other, unread: t.unread, last: lm ? msgOut(lm) : null });
+    }
+    return json({ threads: out, unread: out.reduce((a, t) => a + t.unread, 0) });
+  }
+  const mw = p.match(/^\/api\/messages\/with\/([a-f0-9]{24})$/);
+  if (mw && m === 'GET') {
+    const s = await auth(req, env), me = s.user.id, other = mw[1];
+    const rows = await env.DB.prepare('SELECT * FROM messages WHERE ((from_id = ?1 AND to_id = ?2) OR (from_id = ?2 AND to_id = ?1)) ORDER BY created_at DESC LIMIT 60').bind(me, other).all();
+    await env.DB.prepare('UPDATE messages SET read_at = ? WHERE to_id = ? AND from_id = ? AND read_at = 0').bind(Date.now(), me, other).run();
+    return json({ messages: rows.results.reverse().map(msgOut) });
+  }
+  if (p === '/api/messages/new' && m === 'GET') {
+    // mensajes que te llegaron después de «since» (para los avisos del juego y del launcher)
+    const s = await auth(req, env), me = s.user.id, since = Math.max(0, parseInt(url.searchParams.get('since'), 10) || 0);
+    const rows = await env.DB.prepare('SELECT m.*, u.name AS from_name FROM messages m JOIN users u ON u.id = m.from_id WHERE m.to_id = ? AND m.read_at = 0 AND m.created_at > ? ORDER BY m.created_at ASC LIMIT 20').bind(me, since).all();
+    const un = await env.DB.prepare('SELECT COUNT(*) AS c FROM messages WHERE to_id = ? AND read_at = 0').bind(me).first();
+    return json({ messages: rows.results.map((x) => ({ ...msgOut(x), fromName: x.from_name })), unread: un.c, now: Date.now() });
   }
 
   // ---------- Jugar con amigos: salas y señalización P2P (WebRTC) ----------
@@ -903,6 +949,7 @@ async function route(req, env, url, ctx) {
       env.DB.prepare('DELETE FROM invites WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM profile_shares WHERE owner_id = ?').bind(id),
       env.DB.prepare('DELETE FROM rooms WHERE host_id = ?').bind(id),
+      env.DB.prepare('DELETE FROM messages WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM room_signals WHERE from_id = ? OR to_id = ?').bind(id, id),
       env.DB.prepare('DELETE FROM profiles WHERE user_id = ?').bind(id),
       env.DB.prepare('DELETE FROM users WHERE id = ?').bind(id)
@@ -1025,8 +1072,16 @@ function cleanProfile(b) {
     icon: str(b.icon, 20) || 'grass', color: /^#[0-9A-Fa-f]{6}$/.test(b.color || '') ? b.color : '#A6F77B',
     mods: list(b.mods, 300), shaders: list(b.shaders, 30), packs: list(b.packs, 50),
     jvmArgs: str(b.jvmArgs, 300), resolution: str(b.resolution, 20), server: str(b.server, 120), notes: str(b.notes, 300),
-    options: cleanOptions(b.options), configs: cleanConfigs(b.configs)
+    options: cleanOptions(b.options), configs: cleanConfigs(b.configs), ...cleanPack(b.pack)
   };
+}
+// Modpack del perfil (de dónde viene y qué versión)
+function cleanPack(x) {
+  if (!x || typeof x !== 'object' || !['modrinth', 'curseforge'].includes(x.src)) return {};
+  const pk = { src: x.src, id: str(x.id, 40), ver: str(x.ver, 40), name: str(x.name, 80), verName: str(x.verName, 80), loaderVersion: /^[\w.+-]{1,40}$/.test(x.loaderVersion || '') ? x.loaderVersion : '', icon: /^https:\/\/[\w.-]+\/[\w./%+-]{1,300}$/.test(x.icon || '') ? x.icon : '' };
+  if (x.src === 'modrinth') { pk.url = /^https:\/\/cdn\.modrinth\.com\/[\w./%+-]{1,300}$/.test(x.url || '') ? x.url : ''; pk.sha1 = /^[0-9a-f]{40}$/.test(x.sha1 || '') ? x.sha1 : ''; }
+  if (!pk.id || !pk.ver || (x.src === 'modrinth' && !pk.url)) return {};
+  return { pack: pk };
 }
 // Configuración fácil de mods: { mod: { clave: valor simple } }, máx. ~6 KB
 function cleanConfigs(c) {
@@ -1088,8 +1143,14 @@ async function launcherConfig(env) {
 
 // ---------- CurseForge ----------
 const CF = 'https://api.curseforge.com/v1', CF_GAME = 432;
-const CF_CLASS = { mod: 6, resourcepack: 12, shader: 6552 };
+const CF_CLASS = { mod: 6, resourcepack: 12, shader: 6552, modpack: 4471 };
+const CF_KIND = { 6: 'mod', 12: 'resourcepack', 6552: 'shader' };
 const CF_LOADER = { forge: 1, fabric: 4, quilt: 5, neoforge: 6 };
+async function cfPost(env, path, body) {
+  const r = await fetch(CF + path, { method: 'POST', body: JSON.stringify(body), headers: { 'x-api-key': env.CURSEFORGE_API_KEY, Accept: 'application/json', 'Content-Type': 'application/json', 'User-Agent': 'VOXEL/1.0' } });
+  if (!r.ok) fail(502, 'CurseForge no respondió (' + r.status + ').');
+  return (await r.json()).data || [];
+}
 async function cfGet(env, path) {
   const r = await fetch(CF + path, { headers: { 'x-api-key': env.CURSEFORGE_API_KEY, Accept: 'application/json', 'User-Agent': 'VOXEL/1.0' }, cf: { cacheTtl: 300, cacheEverything: true } });
   if (r.status === 403) fail(502, 'CurseForge rechazó la clave de API.');
@@ -1136,6 +1197,39 @@ async function curseforge(req, env, url, p, m) {
     if (!r.ok) fail(502, 'CurseForge no respondió (' + r.status + ').');
     const d = await r.json();
     return json({ hits: d.data.map(cfMod), total: Math.min((d.pagination && d.pagination.totalCount) || 0, 9900) });
+  }
+  // Modpacks de CurseForge: versiones, el .zip firmado y los mods que trae
+  const pv = p.match(/^\/api\/cf\/packfiles\/(\d{1,10})$/);
+  if (pv && m === 'GET') {
+    const files = await cfGet(env, `/mods/${pv[1]}/files?pageSize=40`);
+    return json({ files: files.filter((f) => f.isAvailable !== false && !f.isServerPack).map((f) => ({ fileId: f.id, name: f.displayName || f.fileName, fileName: f.fileName, size: f.fileLength, date: f.fileDate, release: f.releaseType, mc: (f.gameVersions || []).filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)), loader: (f.gameVersions || []).map((v) => v.toLowerCase()).find((v) => ['forge', 'neoforge', 'fabric', 'quilt'].includes(v)) || '' })) });
+  }
+  const pf = p.match(/^\/api\/cf\/packfile\/(\d{1,10})\/(\d{1,12})$/);
+  if (pf && m === 'GET') {
+    const f = await cfGet(env, `/mods/${pf[1]}/files/${pf[2]}`);
+    if (!f.downloadUrl) fail(403, 'El autor de este modpack no permite bajarlo desde otras apps.');
+    const exp = Date.now() + 3600000, path = `${pf[1]}/${pf[2]}`;
+    return json({ url: `${url.origin}/api/cf/dl/${path}?exp=${exp}&sig=${await cfSign(env, path, exp)}`, fileName: f.fileName, size: f.fileLength, sha1: ((f.hashes || []).find((h) => h.algo === 1) || {}).value || '' });
+  }
+  if (p === '/api/cf/files' && m === 'POST') {
+    const b = await body(req);
+    const list = (Array.isArray(b.files) ? b.files : []).slice(0, 500).map((f) => ({ projectID: parseInt(f.projectID, 10), fileID: parseInt(f.fileID, 10) })).filter((f) => f.projectID > 0 && f.fileID > 0);
+    if (!list.length) return json({ files: [] });
+    const files = [], mods = [];
+    for (let i = 0; i < list.length; i += 100) {
+      files.push(...await cfPost(env, '/mods/files', { fileIds: list.slice(i, i + 100).map((f) => f.fileID) }));
+      mods.push(...await cfPost(env, '/mods', { modIds: [...new Set(list.slice(i, i + 100).map((f) => f.projectID))], filterPcOnly: true }));
+    }
+    const exp = Date.now() + 3 * 3600000, byMod = new Map(mods.map((x) => [x.id, x])), byFile = new Map(files.map((f) => [f.id, f]));
+    const out = [];
+    for (const it of list) {
+      const f = byFile.get(it.fileID), mod = byMod.get(it.projectID) || {};
+      if (!f) { out.push({ ...it, missing: true, name: mod.name || 'Archivo ' + it.fileID, page: (mod.links && mod.links.websiteUrl) || '' }); continue; }
+      const path = `${it.projectID}/${it.fileID}`;
+      out.push({ ...it, name: mod.name || f.displayName, filename: f.fileName, size: f.fileLength, sha1: ((f.hashes || []).find((h) => h.algo === 1) || {}).value || '', kind: CF_KIND[mod.classId] || 'mod',
+        allowed: mod.allowModDistribution !== false && !!f.downloadUrl, page: (mod.links && mod.links.websiteUrl) || '', url: `${url.origin}/api/cf/dl/${path}?exp=${exp}&sig=${await cfSign(env, path, exp)}` });
+    }
+    return json({ files: out });
   }
   const mm = p.match(/^\/api\/cf\/mod\/(\d{1,10})$/);
   if (mm && m === 'GET') {

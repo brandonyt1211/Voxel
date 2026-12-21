@@ -45,8 +45,14 @@ jobs:
       - name: Aplicar cambios a la base de datos
         run: npx wrangler d1 migrations apply voxel-db --remote
 
-      - name: Publicar la web y la API
-        run: npx wrangler deploy
+      - name: Publicar la web y la API (con la IA del buscador si la cuenta la permite)
+        run: |
+          cp wrangler.jsonc /tmp/wrangler.base.jsonc
+          sed -i 's|"observability": { "enabled": true },|"ai": { "binding": "AI" },\n  "observability": { "enabled": true },|' wrangler.jsonc
+          if npx wrangler deploy; then echo "IA del buscador: lista"; else
+            echo "::warning::No se pudo activar la IA del buscador (Workers AI). Se publica sin IA: el buscador usa solo su diccionario."
+            cp /tmp/wrangler.base.jsonc wrangler.jsonc; npx wrangler deploy
+          fi
 
       - name: Pasar las claves de Microsoft, Google, Discord y CurseForge a Cloudflare
         env:

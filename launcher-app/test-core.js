@@ -92,5 +92,15 @@ srv.listen(0, async () => {
     const rk = await core.readKeys(prof2);
     t('lee las teclas reales', rk['key.journeymap.map_toggle_alt'] === 'key.keyboard.j' && rk['key.voice_chat'] === 'key.keyboard.j');
   }
+  // modpacks: lector de zip y rutas seguras
+  {
+    const zlib = require('zlib');
+    const mk = (files) => { const parts = [], cen = []; let off = 0; for (const [n, d] of files) { const c = zlib.deflateRawSync(d), nb = Buffer.from(n); const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(8, 8); h.writeUInt32LE(c.length, 18); h.writeUInt32LE(d.length, 22); h.writeUInt16LE(nb.length, 26); parts.push(h, nb, c); const ce = Buffer.alloc(46); ce.writeUInt32LE(0x02014b50, 0); ce.writeUInt16LE(8, 10); ce.writeUInt32LE(c.length, 20); ce.writeUInt32LE(d.length, 24); ce.writeUInt16LE(nb.length, 28); ce.writeUInt32LE(off, 42); cen.push(ce, nb); off += 30 + nb.length + c.length; } const cb = Buffer.concat(cen), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(files.length, 8); e.writeUInt16LE(files.length, 10); e.writeUInt32LE(cb.length, 12); e.writeUInt32LE(off, 16); return Buffer.concat([...parts, cb, e]); };
+    const z = core.unzip(mk([['modrinth.index.json', Buffer.from(JSON.stringify({ name: 'P', versionId: '1', dependencies: { minecraft: '1.21.1', 'fabric-loader': '0.16.5' }, files: [{ path: 'mods/a.jar', downloads: ['https://cdn.modrinth.com/a.jar'], hashes: { sha1: 'x' } }, { path: '../b.jar', downloads: ['https://cdn.modrinth.com/b.jar'] }, { path: 'mods/c.jar', downloads: ['https://evil.example/c.jar'] }] }))], ['overrides/config/x.toml', Buffer.from('a=1')]]));
+    const info = core.parsePack(z);
+    t('lee un .mrpack', info.mc === '1.21.1' && info.loader === 'fabric' && info.loaderVersion === '0.16.5' && z.read('overrides/config/x.toml').toString() === 'a=1');
+    t('el modpack no puede escribir fuera ni bajar de sitios raros', info.files.length === 1 && info.files[0].rel === 'mods/a.jar');
+    t('rutas seguras', core.safeRel('config/a') === 'config/a' && !core.safeRel('../a') && !core.safeRel('C:/a') && !core.safeRel('/a') && !core.safeRel('.voxel-pack.json'));
+  }
 console.log(`\n${ok} OK, ${bad} fallas`); srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(bad ? 1 : 0);
 });

@@ -255,6 +255,20 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .cons .w{color:var(--acc2)}.cons .e{color:var(--bad)}.cons .g{color:var(--acc)}
 .sv{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);cursor:pointer;transition:border-color .2s}.sv:hover{border-color:#3A4A40}.sv.on{border-color:var(--acc)}
 .sv .si{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:#14222B;flex:none}
+/* buscador inteligente */
+.smart{border:1px solid #2E4A36;background:linear-gradient(135deg,#132019,#101613);border-radius:16px;padding:12px 14px;margin:0 0 12px;animation:fin .3s both}
+.smart .sh{font-size:14px;color:#C9D3CE}.smart .sh b{color:var(--acc)}
+.smart .sp{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px}
+.spk{display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border-radius:12px;border:1px solid var(--ln);background:#0E1311;color:var(--ink);cursor:pointer;min-width:0}
+.spk:hover{border-color:var(--acc)}.spk img,.spk .ph{width:40px;height:40px;border-radius:10px;flex:none;background:#1A211E}
+.spk b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.spk small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mut);font-size:11.5px;line-height:1.3}
+.lnk{background:none;border:0;color:var(--blue);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+/* mensajes */
+.chatb{display:flex;flex-direction:column;gap:6px;height:min(52vh,460px);overflow:auto;padding:10px;border-radius:14px;background:#0B0E0D;border:1px solid var(--ln);margin-top:12px}
+.bub{max-width:80%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.bub.me{align-self:flex-end;background:#1F3A24;border-bottom-right-radius:4px}.bub.th{align-self:flex-start;background:#1A211E;border-bottom-left-radius:4px}
+.bub small{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
+.ubadge{min-width:18px;height:18px;border-radius:99px;background:var(--bad);color:#1a0b0a;font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 5px}
 /* teclas */
 .kgrp{border-top:1px solid var(--ln);padding:10px 0}.kgrp:first-of-type{border-top:0}
 .kgrp summary{cursor:pointer;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}.kgrp summary::-webkit-details-marker{display:none}
@@ -687,7 +701,7 @@ function avatar(u, size) {
 
 function side() {
   const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['servidor', 'Servidor', 'server'], ['ajustes', 'Ajustes', 'gear']];
-  const badge = (k) => k === 'amigos' && (NOTIF.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
+  const badge = (k) => k === 'amigos' && (NOTIF.unread || MSG.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + MSG.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
   $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
     `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small></div></div>` : '';
 }
@@ -992,9 +1006,10 @@ function paintSug() {
 }
 
 // ---------------- Explorar (Modrinth) ----------------
-const TYPES = [['mod', 'Mods'], ['shader', 'Shaders'], ['resourcepack', 'Texturas']];
+const TYPES = [['mod', 'Mods'], ['modpack', 'Modpacks'], ['shader', 'Shaders'], ['resourcepack', 'Texturas']];
 const CATS = { mod: [['', 'Todo'], ['rpg', '⚔️ RPG'], ['roleplay', '🎭 Roleplay'], ['ropa', '👕 Ropa y accesorios'], ['muebles', '🪑 Muebles y decoración'], ['mascotas', '🐾 Mascotas y criaturas'], ['armas', '🗡️ Armas'], ['magic', '✨ Magia'], ['technology', '⚙️ Tecnología'], ['aventura', '🗺️ Aventura y mazmorras'], ['construccion', '🧱 Construcción'], ['vehiculos', '🚗 Vehículos'], ['food', '🍞 Comida y granjas'], ['mapas', '🧭 Mapas'], ['optimization', '🚀 Optimización'], ['minijuegos', '🎲 Minijuegos'], ['social', '💬 Social y voz'], ['worldgen', '🌍 Mundos'], ['economy', '💰 Economía'], ['storage', '📦 Almacenamiento']],
   shader: [['', 'Todo'], ['realistic', 'Realista'], ['semi-realistic', 'Semi-realista'], ['vanilla-like', 'Como el original'], ['fantasy', 'Fantasía'], ['cartoon', 'Caricatura'], ['potato', 'PC modestas']],
+  modpack: [['', 'Todo'], ['adventure', '🗺️ Aventura'], ['technology', '⚙️ Tecnología'], ['magic', '✨ Magia'], ['optimization', '🚀 Livianos y optimizados'], ['multiplayer', '👥 Para jugar con amigos'], ['quests', '📜 Con misiones'], ['kitchen-sink', '🧺 De todo un poco'], ['lightweight', '🪶 Pocos mods'], ['challenging', '💀 Difíciles'], ['combat', '⚔️ Combate']],
   resourcepack: [['', 'Todo'], ['simplistic', 'Simple'], ['realistic', 'Realista'], ['decoration', 'Decoración'], ['tweaks', 'Retoques'], ['gui', 'Interfaz'], ['16x', '16x'], ['32x', '32x'], ['64x', '64x']] };
 // Temas que no son categorías de Modrinth: se buscan con varias palabras (y una categoría si ayuda)
 const THEMEQ = {
@@ -1017,13 +1032,14 @@ function vExplore() {
   return `<div class="xp">
     <div class="xtop">
       <div class="xtabs" role="tablist" aria-label="Tipo">${TYPES.map(([k, l]) => `<button role="tab" aria-selected="${EX.type === k}" class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
-      <form class="sbar" id="xs" role="search"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="${EX.type === 'mod' ? 'Busca: Sodium, Create, mascotas, ropa…' : EX.type === 'shader' ? 'Busca shaders: BSL, Complementary…' : 'Busca texturas: Faithful, 16x…'}" aria-label="Buscar" enterkeyhint="search"></form>
+      <form class="sbar" id="xs" role="search"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="${EX.type === 'mod' ? 'Busca o describe: «Sodium», «algo para no perderme»…' : EX.type === 'modpack' ? 'Busca o describe: «liviano para PC lenta», «aventura con amigos»…' : EX.type === 'shader' ? 'Busca o describe: «BSL», «shaders livianos»…' : 'Busca o describe: «Faithful», «texturas realistas»…'}" aria-label="Buscar" enterkeyhint="search"></form>
       <select class="sel" id="xcat" aria-label="Categoría">${CATS[EX.type].map(([k, l]) => `<option value="${k}" ${EX.cat === k ? 'selected' : ''}>${k ? l : 'Todas las categorías'}</option>`).join('')}</select>
-      ${EX.min && p ? `<button class="btn sm gh" data-act="xmin">📦 Instalados · ${n}</button>` : ''}
+      ${EX.min && p && EX.type !== 'modpack' ? `<button class="btn sm gh" data-act="xmin">📦 Instalados · ${n}</button>` : ''}
     </div>
-    ${p ? '' : '<div class="warn inf" style="margin:0 0 12px">ℹ️ Crea un perfil para ver solo lo que funciona con tu versión y cargador.</div>'}
-    <div class="xgrid ${EX.min || !p ? 'nomin' : ''} ${det ? 'det' : ''} ${mainW() < 1300 ? 'tight' : ''}" id="xgrid">
-      ${!EX.min && p ? `<aside class="xinst" id="xinst" aria-label="Instalados">${instHtml(p)}</aside>` : ''}
+    ${p || EX.type === 'modpack' ? '' : '<div class="warn inf" style="margin:0 0 12px">ℹ️ Crea un perfil para ver solo lo que funciona con tu versión y cargador.</div>'}
+    ${EX.type === 'modpack' ? '<div class="warn inf" style="margin:0 0 12px">📦 <span>Un modpack se instala como <b>perfil nuevo</b>, con su versión, cargador, mods y configuración. Tus perfiles no se tocan.</span></div>' : ''}
+    <div class="xgrid ${EX.min || !p || EX.type === 'modpack' ? 'nomin' : ''} ${det ? 'det' : ''} ${mainW() < 1300 ? 'tight' : ''}" id="xgrid">
+      ${!EX.min && p && EX.type !== 'modpack' ? `<aside class="xinst" id="xinst" aria-label="Instalados">${instHtml(p)}</aside>` : ''}
       <section style="min-width:0">${EX.type === 'mod' && !EX.q && !EX.cat && p ? '<div id="sug"></div>' : ''}<div id="xres">${resHtml()}</div></section>
       ${det ? `<aside class="xdet" id="xdet" aria-label="Detalles">${DET.id === EX.selId && DET.html ? DET.html : '<p class="mut">Cargando…</p>'}</aside>` : ''}
     </div></div>`;
@@ -1033,6 +1049,7 @@ function instHtml(p) {
   const k = EXKEY[EX.type], list = p[k] || [], iss = profIssues(p), kc = keyConflicts(p);
   return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>📦 Instalados <span class="mut" style="font-weight:500">· ${list.length}</span></h3><button class="btn sm gh" style="height:28px;padding:0 8px" data-act="xmin" title="Minimizar">‹ Minimizar</button></div>
     <p class="mut" style="font-size:12px;margin:2px 0 8px">En «${esc(p.name)}» · ${esc(p.version)} ${LDN[p.loader]}</p>
+    ${p.pack && k === 'mods' ? `<div class="warn inf" style="margin:0 0 8px;font-size:12.5px">📦 <span>Viene del modpack <b>${esc(p.pack.name)}</b> (${esc(p.pack.verName || '')}). Sus mods se instalan solos; aquí ves solo los que añadiste tú.</span></div>` : ''}
     ${k === 'mods' && iss.length ? `<div class="st" style="margin:0 0 6px"><span class="${iss.some((x) => x.lv === 'crash') ? 'crash' : 'soft'}">${iss.some((x) => x.lv === 'crash') ? '⛔' : '⚠'} ${iss.length} choque${iss.length > 1 ? 's' : ''}</span></div>` : ''}
     ${k === 'mods' && kc.length ? `<div class="st" style="margin:0 0 6px"><span class="soft" data-act="kedit" data-v="${p.id}" style="cursor:pointer">⌨ ${kc.length} tecla${kc.length > 1 ? 's' : ''} repetida${kc.length > 1 ? 's' : ''} · arreglar</span></div>` : ''}
     ${list.length ? list.map((m) => `<div class="mi ${m.off ? 'off' : ''}" style="cursor:pointer" data-act="xsel" data-v="${esc(m.id)}">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><b style="font-size:13px">${esc(m.name)}</b><small>${m.off ? 'Desactivado' : esc(m.version || '')}</small></div><button type="button" class="swt ${m.off ? '' : 'on'}" role="switch" aria-checked="${!m.off}" aria-label="Activar ${esc(m.name)}" data-act="itoggle" data-k="${k}" data-v="${esc(m.id)}"></button><button class="xbtn" data-act="iremove" data-k="${k}" data-v="${esc(m.id)}" aria-label="Quitar ${esc(m.name)}">×</button></div>`).join('')
@@ -1047,12 +1064,12 @@ function resHtml() {
   if (EX.res.hits) EX.res.hits.forEach((h) => { HITS.set(h.project_id, h); });
   const altHtml = (EX.res.alt || []).length ? `<h2 style="font-size:17px;margin:26px 0 4px">No funcionan con «${esc(p ? p.name : '')}»</h2><p class="mut" style="margin:0 0 4px;font-size:13px">Existen, pero para otra versión o cargador. Crea un perfil compatible para usarlos.</p>
     <div class="mgrid">${EX.res.alt.map((h) => { const lds = h.categories.filter((c) => LOADERS.includes(c)).map((c) => LDN[c] || c); const vs = h.versions.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)); const why = p ? (!vs.includes(p.version) ? `Sin versión para ${p.version}` : 'No es para ' + LDN[p.loader]) : ''; return `<div class="mod" style="opacity:.9">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p><div class="st" style="margin-top:0"><span class="soft">⚠ ${esc(why)}</span><span class="chk">${esc(lds.join(', ') || '—')} · ${esc(vs.length ? (vs.length > 1 ? vs[0] + '–' + vs[vs.length - 1] : vs[0]) : '—')}</span></div><div class="ft" style="margin-top:8px"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button></div></div></div>`; }).join('')}</div>` : '';
-  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil en ${(EX.res.srcs || ['Modrinth']).join(' ni en ')}.</div>${altHtml}`;
+  if (!EX.res.hits.length) return `${EX.res.smartHtml || ''}<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil en ${(EX.res.srcs || ['Modrinth']).join(' ni en ')}.</div>${altHtml}`;
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
   return `<p class="mut" style="font-size:13px;margin:0 0 10px">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${(EX.res.srcs || ['Modrinth']).join(' y ')} · toca uno para ver todo</p>
-    ${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || h.cf) ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories && h.categories.length ? h.categories : h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
+    ${EX.res.smartHtml || ''}${EX.res.hits.map((h, i) => { const st = p && EX.type !== 'modpack' && (EX.type === 'mod' || h.cf) ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories && h.categories.length ? h.categories : h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
       return `<div class="xr ${st && st.crash.length ? 'bad' : st && (st.soft.length || st.keys.length) ? 'warn' : ''} ${EX.selId === h.project_id ? 'on' : ''}" data-act="xsel" data-v="${esc(h.project_id)}" tabindex="0" role="button" aria-label="Ver ${esc(h.title)}" style="animation-delay:${i * 25}ms">
-      <div class="xi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${blk ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Instalado</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Instalar</button>`}</div>
+      <div class="xi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${blk ? '<span class="tag r">🚫 Bloqueado</span>' : EX.type === 'modpack' ? `<button class="btn sm" data-act="packinst" data-v="${esc(h.project_id)}">Instalar</button>` : have.has(h.project_id) ? '<span class="tag">✓ Instalado</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Instalar</button>`}</div>
       <div style="min-width:0"><h3>${esc(h.title)}</h3><div class="au">Autor: <b>${esc(h.author || '—')}</b></div><p>${esc(h.description)}</p>
         <div class="meta"><span>Descargas: <b>${fmtN(h.downloads)}</b></span><span>Actualizado: <b>${fdate(h.date_modified || h.updated)}</b></span><span>Última versión del juego: <b>${esc(lastMc(h.versions || h.game_versions))}</b></span></div>
         <div class="row" style="gap:6px;margin-top:8px"><span class="src ${h.cf ? 'cf' : 'mr'}">${h.cf ? 'CurseForge' : 'Modrinth'}</span>${h.alsoCf ? '<span class="src cf" title="También está en CurseForge">+ CurseForge</span>' : ''}${lds.slice(0, 4).map((l) => `<span class="lb2 ${p && l === p.loader ? 'g' : ''}">${esc(LDN[l] || l)}</span>`).join('')}</div>
@@ -1070,15 +1087,50 @@ function mergeHits(a, b, byDownloads) {
   const out = []; for (let i = 0; i < Math.max(a.length, bb.length); i++) { if (a[i]) out.push(a[i]); if (bb[i]) out.push(bb[i]); }
   return out;
 }
+// ---------------- Buscador inteligente (en la misma barra) ----------------
+// El servidor entiende descripciones («algo para no perderme» → minimapa) y corrige nombres («jurnimap» → JourneyMap)
+async function smartAsk(q, type, ai) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+  try { const r = await fetch(`/api/smart?type=${type}${ai ? '&ai=1' : ''}&q=${encodeURIComponent(q)}`, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch (_) { return null; } finally { clearTimeout(t); }
+}
+async function smartPicks(sm, type) {
+  const out = [];
+  try {
+    if (sm.picks.length) (await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(sm.picks))}`)).forEach((x) => { if (x.project_type === type) out.push(x); });
+    for (const n of sm.names || []) {
+      const d = await mr(`/search?query=${encodeURIComponent(n)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${type}`]]))}&limit=1`);
+      const h = d.hits[0]; if (h && !out.some((x) => x.id === h.project_id)) out.push({ id: h.project_id, title: h.title, description: h.description, icon_url: h.icon_url, slug: h.slug });
+    }
+  } catch (_) {}
+  return out.slice(0, 6);
+}
+function smartHtml(sm, picks, typed) {
+  if (!sm) return '';
+  if (sm.fixed) return `<div class="smart"><div class="sh">✏️ ¿Quisiste decir <b>${esc(sm.fix.name)}</b>? Te muestro esos resultados · <button class="lnk" data-act="xexact">buscar «${esc(typed)}» tal cual</button></div></div>`;
+  if (!sm.understood && !picks.length) return '';
+  return `<div class="smart" role="note"><div class="sh">🤖 <b>VOXEL entendió:</b> ${esc(sm.understood || typed)}${sm.ai ? ' <span class="tag" title="Lo interpretó la IA">IA</span>' : ''}${sm.queries.length ? ` · busco «${esc(sm.queries.join('», «'))}»` : ''} · <button class="lnk" data-act="xexact">buscar «${esc(typed)}» tal cual</button></div>
+    ${picks.length ? `<div class="sp">${picks.map((x) => `<button class="spk" data-act="xsel" data-v="${esc(x.id)}" title="Ver ${esc(x.title)}">${x.icon_url ? `<img src="${esc(x.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span style="min-width:0"><b>${esc(x.title)}</b><small>${esc(x.description || '')}</small></span></button>`).join('')}</div>` : ''}</div>`;
+}
 async function search() {
   const p = cur(), my = ++SEARCH_N; EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
+  const typed = EX.q.trim();
+  let sm = null, picksP = Promise.resolve([]), smQ = '';
+  if (typed && !EX.exact && EX.page === 0 || typed && !EX.exact && EX.smartQ && EX.smartQ.q === typed) {
+    sm = EX.page === 0 ? await smartAsk(typed, EX.type, EX.ai) : EX.smartQ.sm;
+    if (my !== SEARCH_N) return;
+    if (sm && sm.queries.length) { smQ = sm.queries[0]; if (EX.page === 0) picksP = smartPicks(sm, EX.type); }
+    else if (sm && sm.fix) { smQ = sm.fix.name; sm.fixed = true; }
+    EX.smartQ = { q: typed, sm };
+    // si no entendió por reglas y es una descripción, le pregunta a la IA (solo cuando dejas de escribir o pulsas Enter)
+    if (sm && sm.canAI && !EX.ai && !sm.understood) { clearTimeout(EX.aiT); EX.aiT = setTimeout(() => { if (EX.q.trim() === typed && VIEW === 'explorar') { EX.ai = true; search(); } }, 1400); }
+  }
   const f = [[`project_type:${EX.type}`]];
-  if (p) { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
+  if (p && EX.type !== 'modpack') { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
   const th = THEMEQ[EX.cat];
   const cat = th ? th.c : EX.cat;
   if (cat) f.push([`categories:${cat}`]);
   // «hidden names fabric» → «hidden names» (el cargador ya lo filtra el perfil)
-  const q = EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
+  const q = smQ || EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|modpacks?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
   const mrTask = (async () => {
     if (th && !EX.q) {
       const all = await Promise.all(th.w.split(' ').map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=25&index=downloads`)));
@@ -1088,7 +1140,7 @@ async function search() {
     }
     const res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
     res.alt = [];
-    if (q && EX.page === 0 && res.total_hits < 6) {
+    if (q && EX.page === 0 && res.total_hits < 6 && EX.type !== 'modpack') {
       const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
       const seen = new Set(res.hits.map((h) => h.project_id)); res.alt = all.hits.filter((h) => !seen.has(h.project_id)).slice(0, 6);
     }
@@ -1097,7 +1149,7 @@ async function search() {
   const cfTask = !CFON ? Promise.resolve(null) : (async () => {
     const cq = q || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
     const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
-    const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(cq)}&version=${encodeURIComponent(p ? p.version : '')}&loader=${ld}&page=${EX.page}`);
+    const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(cq)}&version=${encodeURIComponent(p && EX.type !== 'modpack' ? p.version : '')}&loader=${ld}&page=${EX.page}`);
     d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));
     return { hits: d.hits.map(cfToProj), total_hits: d.total };
   })().catch(() => null);
@@ -1106,14 +1158,17 @@ async function search() {
   if (mrR.error && !cfR) EX.res = { error: mrR.error };
   else {
     const a = mrR.error ? [] : mrR.hits, b = cfR ? cfR.hits : [];
-    EX.res = { hits: mergeHits(a, b, !q), total_hits: (mrR.error ? 0 : mrR.total_hits) + (cfR ? cfR.total_hits : 0), per: Math.max(mrR.error ? 0 : PER, cfR ? 20 : 0), alt: (mrR.alt || []).filter((h) => !b.some((x) => normT(x.title) === normT(h.title))), srcs: [!mrR.error && 'Modrinth', cfR && 'CurseForge'].filter(Boolean) };
+    const picks = await picksP; if (my !== SEARCH_N) return;
+    picks.forEach((x) => HITS.set(x.id, { author: '' }));
+    const merged = mergeHits(a, b, !q), shown = new Set(merged.slice(0, 4).map((h) => h.project_id));
+    EX.res = { smartHtml: smartHtml(sm, picks.filter((x) => !shown.has(x.id)), typed), hits: merged, total_hits: (mrR.error ? 0 : mrR.total_hits) + (cfR ? cfR.total_hits : 0), per: Math.max(mrR.error ? 0 : PER, cfR ? 20 : 0), alt: (mrR.alt || []).filter((h) => !b.some((x) => normT(x.title) === normT(h.title))), srcs: [!mrR.error && 'Modrinth', cfR && 'CurseForge'].filter(Boolean) };
   }
   EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
   deepCheck();
 }
 // Revisión a fondo con Modrinth: incompatibilidades que declara cada mod
 async function deepCheck() {
-  const p = cur(); if (!p || !EX.res || !EX.res.hits) return;
+  const p = cur(); if (!p || !EX.res || !EX.res.hits || EX.type === 'modpack') return;
   const have = new Set(p.mods.map((m) => m.id));
   await Promise.all(EX.res.hits.map(async (h) => {
     if (EX.type !== 'mod' && !h.cf) return;
@@ -1156,7 +1211,8 @@ async function showDetail(id, forceSheet) {
   else { const g = $('#xgrid'); if (g) g.classList.toggle('tight', mainW() < 1300); if (g && !$('#xdet')) { g.classList.add('det'); g.insertAdjacentHTML('beforeend', '<aside class="xdet" id="xdet" aria-label="Detalles"><p class="mut">Cargando…</p></aside>'); } else if ($('#xdet')) $('#xdet').innerHTML = '<p class="mut">Cargando…</p>'; }
   const type = (p && ['mods', 'shaders', 'packs'].map((k, i) => (p[k] || []).some((m) => m.id === id) ? ['mod', 'shader', 'resourcepack'][i] : '').find(Boolean)) || EX.type;
   try {
-    const [pr, chk] = await Promise.all([proj(id), p ? checkMod(id, p, type).catch(() => null) : null]);
+    const isPack = type === 'modpack';
+    const [pr, chk] = await Promise.all([proj(id), p && !isPack ? checkMod(id, p, type).catch(() => null) : null]);
     if (DET.id !== id) return;
     const hit = HITS.get(id) || {};
     const inProf = p && [...p.mods, ...p.shaders, ...p.packs].find((m) => m.id === id);
@@ -1176,7 +1232,7 @@ async function showDetail(id, forceSheet) {
     const keyRow = (k) => { const w = isUnbound(k.code) ? [] : binds.filter((b) => b.code === k.code && !(b.id && GUI_ONLY.test(b.id))); return `<div class="kli"><span class="kbd ${w.length ? 'bad' : ''}">${esc(keyLabel(k.code))}</span><span style="flex:1">${esc(k.label)}${w.length ? `<br><small style="color:var(--acc2)">⚠ También la usa ${esc(w.map((b) => `${b.mod} (${b.label})`).join(', '))}</small>` : ''}</span></div>`; };
     const vs = (pr.game_versions || pr.versions || []).filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)).sort((a, b) => vnum(a) - vnum(b));
     const kbHtml = kst ? kst.crash.map((c) => `<div class="warn bad">⛔ <span><b>Posible crash:</b> choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.soft.map((c) => `<div class="warn am">⚠ <span>Choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') : '';
-    const btn = !p ? '' : inProf ? `<span class="tag">✓ En tu perfil</span><button class="btn sm gh" data-act="iremove" data-k="${EXKEY[type]}" data-v="${esc(id)}">Quitar</button>` : isBlocked(id) ? '' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" data-type="${type}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Instalar en ' + esc(p.name) : 'Instalar de todas formas'}</button>` : '';
+    const btn = isPack ? `<button class="btn" data-act="packinst" data-v="${esc(id)}">Instalar modpack</button>` : !p ? '' : inProf ? `<span class="tag">✓ En tu perfil</span><button class="btn sm gh" data-act="iremove" data-k="${EXKEY[type]}" data-v="${esc(id)}">Quitar</button>` : isBlocked(id) ? '' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" data-type="${type}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Instalar en ' + esc(p.name) : 'Instalar de todas formas'}</button>` : '';
     paintDetail(`${DET.sheet ? '' : '<button class="close" data-act="xdetx" aria-label="Cerrar detalles" style="position:sticky;float:right;top:0;margin:-6px -6px 0 0">×</button>'}
       <div class="top" style="display:flex;gap:14px;align-items:center">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="" style="width:72px;height:72px;border-radius:16px;flex:none">` : '<span class="ph" style="width:72px;height:72px;border-radius:16px;flex:none;background:#1A211E"></span>'}<div style="min-width:0"><h2 style="font-size:21px;overflow-wrap:anywhere">${esc(pr.title)}</h2><div class="mut" style="font-size:13px">Autor: <b style="color:var(--blue)">${esc(hit.author || pr.author || '—')}</b></div></div></div>
       <p style="color:#C9D3CE;margin:12px 0 0">${esc(pr.description)}</p>
@@ -1216,7 +1272,7 @@ function ask(msg, ok = 'Sí', danger = true) {
   });
 }
 function openSheet(html) { closeSheet(); const s = document.createElement('div'); s.id = 'sheetw'; s.innerHTML = `<div class="shade" data-act="closesheet"></div><aside class="sheet" role="dialog" aria-modal="true"><button class="close" data-act="closesheet" aria-label="Cerrar">×</button>${html}</aside>`; document.body.appendChild(s); }
-function closeSheet() { $('#sheetw')?.remove(); }
+function closeSheet() { $('#sheetw')?.remove(); MSG.chat = null; }
 async function addItem(id, force, tp) {
   const p = cur(); if (!p) return;
   if (isBlocked(id)) { toast('🚫 Este mod está bloqueado por VOXEL: ' + (isBlocked(id).reason || 'sin motivo')); return; }
@@ -1254,7 +1310,7 @@ function vFriends() {
   if (!FR) { loadFriends(); return '<div class="pg"><p class="mut">Cargando amigos…</p></div>'; }
   const p = cur();
   const person = (f, mode) => `<div class="fr" style="padding:11px 0">${avatar(f, 40)}<div style="flex:1;min-width:0"><b>${esc(f.name)}</b>${f.badge === 'premium' || f.premium ? ' <span class="tag b">✓</span>' : ''}<div class="mut" style="font-size:13px">${f.online ? esc(f.status || 'En línea') : 'Desconectado'} · <span class="mono" style="font-size:11px">${esc(f.code)}</span></div></div>
-    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : (f.online && (TUN.room || (p && p.server)) ? `<button class="btn sm" data-act="${TUN.room ? 'tinv' : 'finv'}" data-v="${f.id}" title="Invitar">Invitar</button>` : '') + `<button class="xbtn" data-act="frep" data-v="${f.id}" data-n="${esc(f.name)}" title="Reportar" aria-label="Reportar a ${esc(f.name)}" style="font-size:14px">🚩</button>` + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
+    ${mode === 'in' ? `<button class="btn sm" data-act="facc" data-v="${f.id}">Aceptar</button><button class="btn sm gh" data-act="frem" data-v="${f.id}">Rechazar</button>` : mode === 'sent' ? '<span class="tag w">Pendiente</span>' : `<button class="btn sm gh" data-act="fchat" data-v="${f.id}" data-n="${esc(f.name)}" title="Mensajes" aria-label="Escribir a ${esc(f.name)}">💬${MSG.by[f.id] ? ` <span class="ubadge">${MSG.by[f.id]}</span>` : ''}</button>` + (f.online && (TUN.room || (p && p.server)) ? `<button class="btn sm" data-act="${TUN.room ? 'tinv' : 'finv'}" data-v="${f.id}" title="Invitar">Invitar</button>` : '') + `<button class="xbtn" data-act="frep" data-v="${f.id}" data-n="${esc(f.name)}" title="Reportar" aria-label="Reportar a ${esc(f.name)}" style="font-size:14px">🚩</button>` + `<span class="dot" style="width:10px;height:10px;border-radius:50%;background:${f.online ? 'var(--acc)' : '#4A5650'}"></span>`}</div>`;
   return `<div class="pg"><div class="h"><div><h1>Amigos</h1><p class="mut">Tu código: <b class="mono" style="color:var(--acc)">${esc(USER.code)}</b></p></div></div>
     <div style="margin-bottom:14px">${tunCard()}</div>
     <form class="row card" id="addf" style="margin-bottom:14px"><input class="in" id="addq" placeholder="Código (VX-AB12) o nombre" style="flex:1 1 200px" aria-label="Código o nombre"><button class="btn">Agregar</button></form>
@@ -1391,10 +1447,35 @@ async function play(p, skip = {}) {
     if (blk.length) throw new Error('🚫 Este perfil tiene mods bloqueados por VOXEL: ' + blk.map((m) => `${m.name} (${isBlocked(m.id).reason || 'sin motivo'})`).join(', ') + '. Quítalos para jugar.');
     if (!READY_LOADERS.includes(p.loader) && !PC.forge) throw new Error(`${LDN[p.loader]} se instala solo en el launcher para Windows. En esta simulación usa Fabric o Quilt.`);
     await sleep(250);
+    let pk = null, packFiles = [], packManual = [];
+    if (p.pack && PC.desktop && !PC.packInfo) throw new Error('Actualiza VOXEL para instalar modpacks: la actualización se baja sola, reinicia el launcher en un momento.');
+    if (p.pack) {
+      setTask({ step: 1, pct: .05, detail: `Leyendo el modpack ${p.pack.name}…` });
+      pk = await packRef(p.pack);
+      if (PC.packInfo) {
+        const info = await PC.packInfo(pk);
+        if (info.loaderVersion) p.loaderVersion = info.loaderVersion;
+        if (info.cfFiles && info.cfFiles.length) {
+          setTask({ detail: `Buscando los ${info.cfFiles.length} mods del modpack en CurseForge…` });
+          const d = await call('/cf/files', { files: info.cfFiles });
+          for (const f of d.files) {
+            if (f.missing) { packManual.push({ name: f.name, file: '(ya no existe en CurseForge)', page: f.page }); continue; }
+            if (!f.allowed) { packManual.push({ name: f.name, file: f.filename, page: f.page }); continue; }
+            packFiles.push({ kind: f.kind, filename: safeFile(f.filename), url: f.url, sha1: f.sha1, size: f.size });
+          }
+        }
+        setTask({ detail: `Modpack ${info.name || p.pack.name}: ${(info.files || packFiles).length} archivos y ${info.overrideCount} de configuración` });
+      }
+    }
     setTask({ step: 1, pct: .08, detail: `Preparando ${LDN[p.loader]}…` });
     const ld = await PC.installLoader(p, (d) => setTask({ detail: d }));
     setTask({ step: 2, pct: .15, detail: 'Buscando las versiones correctas de tus mods…' });
     const files = await resolveFiles(p, (d) => setTask({ detail: d }));
+    MANUAL.push(...packManual);
+    if (pk) {
+      if (PC.applyPack) { const pr2 = await PC.applyPack(p, pk, packFiles, (x, name) => setTask({ pct: .2 + x * .35, detail: `Modpack: ${name}` })); setTask({ detail: `✓ Modpack listo: ${pr2.files} archivos${pr2.fresh ? `, ${pr2.overrides} de configuración` : ''}` }); }
+      else { setTask({ detail: `Se instalaría el modpack «${p.pack.name}» con sus mods y configuración` }); await sleep(700); }
+    }
     const br = bridgeInfo(p);
     if (br && br.on) {
       if (PC.desktop && vnum(PC.version) < vnum(BRIDGE.minApp)) toast('Actualiza VOXEL para que instale «Nombres Ocultos» (mapa y voz).', 6000);
@@ -1709,6 +1790,43 @@ async function srvInstallMods(id) {
   toast(`✓ ${files.length} mods instalados en el servidor`);
 }
 
+// ---------------- Mensajes privados (los mismos del juego con VOXEL Connect) ----------------
+const MSG = { unread: 0, by: {}, since: 0, chat: null, list: [], first: true };
+const hm = (t) => new Date(t).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' });
+async function pollMsgs() {
+  if (!USER) return;
+  try {
+    const d = await call('/messages/new?since=' + MSG.since);
+    const before = MSG.unread; MSG.unread = d.unread;
+    if (!MSG.first) for (const m of d.messages) { if (MSG.chat && MSG.chat.id === m.from) continue; toast(`💬 ${m.fromName}: ${m.text.slice(0, 60)}${m.text.length > 60 ? '…' : ''}`, 5000); }
+    MSG.first = false; MSG.since = d.now;
+    if (d.messages.length || before !== MSG.unread) { const t = await call('/messages/threads'); MSG.by = {}; t.threads.forEach((x) => { if (x.unread) MSG.by[x.with] = x.unread; }); side(); if (VIEW === 'amigos' && !$('#sheetw')) loadFriends(); }
+    if (MSG.chat && d.messages.some((m) => m.from === MSG.chat.id)) loadChat();
+  } catch (_) {}
+}
+function chatHtml() {
+  const c = MSG.chat;
+  return `<div class="row" style="gap:12px">${avatar(c.f || { name: c.name }, 44)}<div style="min-width:0"><h2 style="font-size:20px">${esc(c.name)}</h2><small class="mut">${c.f && c.f.online ? esc(c.f.status || 'En línea') : 'Desconectado'} · también lo ve en el juego</small></div></div>
+    <div class="chatb" id="chatb">${MSG.list.length ? MSG.list.map((m) => `<div class="bub ${m.from === c.id ? 'th' : 'me'}">${esc(m.text)}<small>${hm(m.at)}</small></div>`).join('') : '<p class="mut" style="margin:auto;text-align:center">Sin mensajes todavía. ¡Saluda!</p>'}</div>
+    <form class="row" id="chatf" style="margin-top:10px;flex-wrap:nowrap"><input class="in" id="chatin" maxlength="500" placeholder="Escribe a ${esc(c.name)}…" autocomplete="off" aria-label="Mensaje"><button class="btn">Enviar</button></form>`;
+}
+async function loadChat() {
+  const c = MSG.chat; if (!c) return;
+  try {
+    const d = await call('/messages/with/' + c.id); if (MSG.chat !== c) return;
+    const changed = JSON.stringify(d.messages.map((m) => m.id)) !== JSON.stringify(MSG.list.map((m) => m.id));
+    MSG.list = d.messages; if (MSG.by[c.id]) { MSG.unread = Math.max(0, MSG.unread - MSG.by[c.id]); delete MSG.by[c.id]; side(); }
+    const box = $('#chatb'); if (changed && box) { const v = $('#chatin') ? $('#chatin').value : ''; $('.sheet').innerHTML = '<button class="close" data-act="closesheet" aria-label="Cerrar">×</button>' + chatHtml(); const b2 = $('#chatb'); b2.scrollTop = b2.scrollHeight; const inp = $('#chatin'); inp.value = v; inp.focus(); }
+  } catch (_) {}
+}
+function openChat(id, name) {
+  const f = FR && FR.friends.find((x) => x.id === id);
+  MSG.chat = { id, name, f }; MSG.list = [];
+  openSheet(chatHtml()); setTimeout(() => $('#chatin')?.focus(), 50);
+  loadChat();
+}
+setInterval(() => { if (MSG.chat && $('#chatb')) loadChat(); else if (MSG.chat && !$('#sheetw')) MSG.chat = null; }, 2500);
+
 // ---------------- Compartir perfiles con un código ----------------
 const shareLink = (code) => `${location.origin}/beta/?perfil=${code}`;
 async function shareSheet(id, withServer) {
@@ -1767,11 +1885,66 @@ async function importShare(code, btn) {
   play(np, { install: true });
 }
 
+// ---------------- Modpacks: se instalan como un perfil nuevo ----------------
+let PACKSEL = null;
+async function packVersions(pr) {
+  const MC = (a) => (a || []).filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)).sort((a2, b2) => vnum(a2) - vnum(b2)).pop() || '';
+  if (isCf(pr.id)) {
+    const d = await call('/cf/packfiles/' + cfNum(pr.id));
+    return d.files.map((f) => ({ id: String(f.fileId), name: f.name, mc: MC(f.mc), loader: f.loader || 'vanilla', date: f.date, size: f.size, release: f.release === 1 })).filter((v) => v.mc);
+  }
+  const vs = await mr(`/project/${encodeURIComponent(pr.id)}/version`);
+  return vs.map((v) => { const f = v.files.find((x) => /\.mrpack$/i.test(x.filename)) || null; const ld = (v.loaders || []).find((l) => ['fabric', 'forge', 'neoforge', 'quilt'].includes(l)) || 'vanilla'; return f && { id: v.id, name: v.name || v.version_number, mc: MC(v.game_versions), loader: ld, date: v.date_published, size: f.size, release: v.version_type === 'release', url: f.url, sha1: (f.hashes || {}).sha1 || '' }; }).filter((v) => v && v.mc);
+}
+async function packSheet(id) {
+  openSheet('<p class="mut">Cargando el modpack…</p>');
+  try {
+    const pr = await proj(id), vers = await packVersions(pr);
+    if (!vers.length) throw new Error('Este modpack no tiene versiones que VOXEL pueda instalar.');
+    const def = vers.find((v) => v.release) || vers[0];
+    PACKSEL = { pr, vers };
+    const opt = (v) => `<option value="${esc(v.id)}" ${v === def ? 'selected' : ''}>${esc(v.name)} · Minecraft ${esc(v.mc)} · ${esc(LDN[v.loader] || v.loader)}${v.release ? '' : ' (beta)'}</option>`;
+    $('.sheet').innerHTML = `<button class="close" data-act="closesheet" aria-label="Cerrar">×</button>
+      <div class="row" style="gap:14px;flex-wrap:nowrap">${pr.icon_url ? `<img src="${esc(pr.icon_url)}" alt="" style="width:64px;height:64px;border-radius:14px;flex:none">` : ''}<div style="min-width:0"><h2 style="font-size:21px">¿Instalar el modpack ${esc(pr.title)}?</h2><small class="mut">${pr.cf ? 'CurseForge' : 'Modrinth'} · ⬇ ${fmtN(pr.downloads || 0)}</small></div></div>
+      <p class="mut" style="margin:12px 0 0">${esc(pr.description || '')}</p>
+      <label class="lb" for="pkv" style="margin-top:14px">Versión</label><select class="sel" id="pkv" style="width:100%">${vers.slice(0, 40).map(opt).join('')}</select>
+      <label class="lb" for="pkn" style="margin-top:12px">Nombre del perfil nuevo</label><input class="in" id="pkn" maxlength="40" value="${esc(pr.title.slice(0, 40))}">
+      <div id="pkinfo" class="warn inf" style="margin-top:12px">📦 <span>Se crea un perfil nuevo con <b>6 GB de RAM</b> (lo puedes cambiar después). VOXEL baja el cargador, los mods y la configuración del modpack. Tus otros perfiles no se tocan.</span></div>
+      <div class="row" style="margin-top:16px"><button class="btn" data-act="packgo">Sí, instalar</button><button class="btn gh" data-act="closesheet">Cancelar</button></div><div id="pkerr"></div>`;
+    paintPackInfo();
+  } catch (e) { if ($('.sheet')) $('.sheet').innerHTML = `<button class="close" data-act="closesheet" aria-label="Cerrar">×</button><div class="err">${esc(e.message)}</div>`; }
+}
+function paintPackInfo() {
+  const v = PACKSEL && PACKSEL.vers.find((x) => x.id === ($('#pkv') || {}).value); if (!v || !$('#pkinfo')) return;
+  const needPc = !READY_LOADERS.includes(v.loader) && !PC.forge;
+  $('#pkinfo').className = 'warn ' + (needPc ? 'am' : 'inf');
+  $('#pkinfo').innerHTML = `📦 <span>Perfil nuevo: <b>Minecraft ${esc(v.mc)} · ${esc(LDN[v.loader] || v.loader)}</b>, 6 GB de RAM (lo puedes cambiar). ${v.size ? `El modpack pesa ${fmtB(v.size)} más sus mods.` : ''} Tus otros perfiles no se tocan.${needPc ? `<br><b>${esc(LDN[v.loader])} se instala solo en el launcher para Windows.</b>` : ''}</span>`;
+}
+async function packGo(btn) {
+  const { pr, vers } = PACKSEL, v = vers.find((x) => x.id === $('#pkv').value);
+  const name = ($('#pkn').value.trim() || pr.title).slice(0, 40);
+  btn.disabled = true; btn.textContent = 'Creando el perfil…';
+  try {
+    const np = await saveProfile(normProf({ id: '', name, version: v.mc, loader: v.loader, ram: 6144, icon: 'grass', color: ACC[PROFS.length % ACC.length],
+      pack: { src: pr.cf ? 'curseforge' : 'modrinth', id: pr.cf ? cfNum(pr.id) : pr.id, ver: v.id, name: pr.title, verName: v.name, icon: pr.icon_url || '', ...(pr.cf ? {} : { url: v.url, sha1: v.sha1 }) } }));
+    SEL = np.id; store.set('sel', SEL); closeSheet();
+    VIEW = 'inicio'; EDIT = null; render();
+    toast(`✓ Perfil «${np.name}» creado. Instalando el modpack…`, 4000);
+    play(np, { install: true });
+  } catch (e) { btn.disabled = false; btn.textContent = 'Sí, instalar'; $('#pkerr').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+// Enlace del archivo del modpack (los de CurseForge se firman al momento)
+async function packRef(pk) {
+  if (pk.src === 'modrinth') return { key: 'mr-' + pk.ver, url: pk.url, sha1: pk.sha1 || '' };
+  const d = await call(`/cf/packfile/${pk.id}/${pk.ver}`);
+  return { key: `cf-${pk.id}-${pk.ver}`, url: d.url, sha1: d.sha1 || '' };
+}
+
 // ---------------- Perfiles: guardar ----------------
 async function loadProfiles() { try { PROFS = (await call('/profiles')).profiles.map(normProf); } catch (_) { PROFS = []; } if (!PROFS.some((p) => p.id === SEL) && PROFS[0]) SEL = PROFS[0].id; }
 const normProf = (p) => Object.assign({ mods: [], shaders: [], packs: [], options: {}, configs: {}, ram: 4096, icon: 'grass', color: ACC[0], loader: 'fabric', version: '1.21.1' }, p);
 async function saveProfile(p) {
-  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {}, configs: p.configs || {} });
+  const out = await call('/profiles', { id: p.id, name: p.name, version: p.version, loader: p.loader, ram: p.ram, icon: p.icon, color: p.color, server: p.server || '', notes: p.notes || '', mods: p.mods.map(stripItem), shaders: p.shaders.map(stripItem), packs: p.packs.map(stripItem), options: p.options || {}, configs: p.configs || {}, ...(p.pack ? { pack: p.pack } : {}) });
   const np = normProf(out.profile);
   // el servidor no guarda los íconos: se conservan aquí
   ['mods', 'shaders', 'packs'].forEach((k) => np[k].forEach((m) => { const o = p[k].find((x) => x.id === m.id); if (o && o.icon) m.icon = o.icon; }));
@@ -1837,7 +2010,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'delprof') { if (!(await ask(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`, 'Borrar'))) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
     else if (a === 'folder') PC.openFolder(EDIT || cur());
     else if (a === 'xsrc') { if (v === 'curseforge' && !CFON) return; EX.src = v; store.set('src', v); EX.page = 0; EX.res = null; render(); }
-    else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; EX.selId = ''; DET = { id: '', html: '' }; render(); }
+    else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.smartQ = null; EX.exact = false; EX.res = null; EX.selId = ''; DET = { id: '', html: '' }; render(); }
     else if (a === 'xcat') { EX.cat = v; EX.page = 0; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); search(); }
     else if (a === 'xpage') { EX.page = Math.max(0, +v); search(); $('#main').scrollTop = 0; }
     else if (a === 'xinfo') showDetail(v);
@@ -1859,6 +2032,10 @@ document.addEventListener('click', async (e) => {
     else if (a === 'copy') { try { await navigator.clipboard.writeText(v); toast('Copiado ✓'); } catch (_) { const t = document.createElement('textarea'); t.value = v; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copiado ✓'); } catch (__) { toast(v, 6000); } t.remove(); } }
     else if (a === 'loadcode') loadCodeSheet('');
     else if (a === 'doimport') await importShare(v, b);
+    else if (a === 'fchat') openChat(v, b.dataset.n);
+    else if (a === 'packinst') packSheet(v);
+    else if (a === 'packgo') await packGo(b);
+    else if (a === 'xexact') { EX.exact = true; EX.page = 0; search(); }
     else if (a === 'tjoin') { const x = TUN.rooms.find((y) => y.id === v) || (TUN.joined.get(v) || {}).room; if (x) { TUN.joined.delete(v); joinRoom(x); } }
     else if (a === 'tleave') leaveRoom(v);
     else if (a === 'tclose') { await closeRoom(); toast('Tu mundo ya no está abierto a tus amigos'); }
@@ -1920,7 +2097,7 @@ document.addEventListener('click', async (e) => {
 let XQT;
 document.addEventListener('input', (e) => {
   const t = e.target;
-  if (t.id === 'xq') { clearTimeout(XQT); XQT = setTimeout(() => { if (EX.q === t.value.trim()) return; EX.q = t.value.trim(); EX.page = 0; const hadSug = !!$('#sug'); if (hadSug && EX.q) $('#sug').remove(); search(); }, 380); }
+  if (t.id === 'xq') { clearTimeout(XQT); XQT = setTimeout(() => { if (EX.q === t.value.trim()) return; EX.q = t.value.trim(); EX.page = 0; EX.exact = false; EX.ai = false; clearTimeout(EX.aiT); const hadSug = !!$('#sug'); if (hadSug && EX.q) $('#sug').remove(); search(); }, 380); }
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
@@ -1938,6 +2115,7 @@ document.addEventListener('toggle', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.classList && t.classList.contains('ox')) t.dataset.d = '1';
+  if (t.id === 'pkv') { paintPackInfo(); return; }
   if (t.id === 'xcat') { EX.cat = t.value; EX.page = 0; const hadSug = $('#sug'); if (hadSug && EX.cat) hadSug.remove(); search(); return; }
   if (t.id === 'e-ld' || t.id === 'e-ver') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
 });
@@ -1955,6 +2133,12 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
   const f = e.target; e.preventDefault();
+  if (f.id === 'chatf') {
+    const t = $('#chatin').value.trim(); if (!t || !MSG.chat) return; $('#chatin').value = '';
+    try { const d = await call('/messages', { to: MSG.chat.id, text: t }); MSG.list.push(d.message); const box = $('#chatb'); if (box) { if (MSG.list.length === 1) box.innerHTML = ''; box.insertAdjacentHTML('beforeend', `<div class="bub me">${esc(t)}<small>${hm(d.message.at)}</small></div>`); box.scrollTop = box.scrollHeight; } }
+    catch (err) { toast(err.message); $('#chatin').value = t; }
+    return;
+  }
   if (f.id === 'tportf') { const port = parseInt($('#tport').value, 10); if (!(port > 0 && port < 65536)) { toast('Escribe el puerto que muestra Minecraft al abrir en LAN'); return; } try { await openRoom({ port, kind: 'lan', name: (TUN.lan && TUN.lan.motd) || 'Mundo de ' + USER.name }); toast('🌐 Tu mundo está abierto a tus amigos'); } catch (err) { toast(err.message); } return; }
   if (f.id === 'srvcmdf') { const t = $('#srvcmd').value.trim(); if (!t) return; $('#srvcmd').value = ''; try { await PC.srv.command(SRV.sel, t); } catch (err) { toast(err.message); } return; }
   if (f.id === 'plgf') {
@@ -1967,7 +2151,7 @@ document.addEventListener('submit', async (e) => {
     return;
   }
   if (f.id === 'codef') { const c = fmtCode($('#codein').value); if (!/^VX-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(c)) { $('#codeerr').innerHTML = '<div class="err">El código tiene la forma VX-XXXX-XXXX.</div>'; return; } previewShare(c); return; }
-  if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; search(); return; }
+  if (f.id === 'xs') { EX.q = $('#xq').value.trim(); EX.page = 0; EX.exact = false; EX.ai = true; clearTimeout(EX.aiT); search(); return; }
   if (f.id === 'addf') { const q = $('#addq').value.trim(); if (!q) return; try { const r = await call('/friends/add', { q }); toast(r.friends ? `Ahora eres amigo de ${r.user.name}` : `Solicitud enviada a ${r.user.name}`); loadFriends(); } catch (err) { toast(err.message); } return; }
   if (f.id === 'lf') {
     const btn = f.querySelector('.btn'); btn.disabled = true; $('#lerr').innerHTML = '';
@@ -2008,6 +2192,7 @@ async function boot() {
   }
   setInterval(() => { if (USER && !document.hidden) { loadNotifs(); call('/presence', { status: TASK && TASK.step >= 7 ? 'Jugando · ' + (cur() || {}).name : 'En el launcher' }).catch(() => {}); if (VIEW === 'amigos' || VIEW === 'inicio') loadFriends(); } }, 45000);
   setInterval(() => { if (USER && (!document.hidden || PC.desktop)) loadRooms(); }, 10000);
+  pollMsgs(); setInterval(() => { if (USER) pollMsgs(); }, 8000);
 })();
 </script>
 </body>

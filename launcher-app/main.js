@@ -67,6 +67,8 @@ handle('vx:system', () => core.system());
 handle('vx:settings', () => { const s = readSettings(); return { closeOnPlay: !!s.closeOnPlay, connect: s.connect !== false, launcherPath: s.launcherPath || '' }; });
 handle('vx:saveSettings', (_e, n) => { const s = readSettings(); for (const k of ['closeOnPlay', 'connect']) if (k in n) s[k] = !!n[k]; if ('launcherPath' in n) s.launcherPath = String(n.launcherPath || '').slice(0, 300); writeSettings(s); return true; });
 handle('vx:installLoader', (e, prof) => core.installLoader(prof, (msg) => e.sender.send('vx:log', String(msg))));
+handle('vx:packInfo', (e, pack) => core.packInfo(pack));
+handle('vx:applyPack', (e, prof, pack, cfFiles) => core.applyPack(prof, pack, cfFiles, (x, name) => e.sender.send('vx:progress', x, name)));
 handle('vx:downloadFiles', (e, prof, files) => core.downloadFiles(prof, files, (x, name) => e.sender.send('vx:progress', x, name)));
 handle('vx:writeConnect', (_e, prof, token, url) => core.writeConnect(prof, token === 'device' ? getToken() : token, url));
 handle('vx:writeOptions', (_e, prof, o) => core.writeOptions(prof, o));
