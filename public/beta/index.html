@@ -284,7 +284,34 @@ async function mr(path) {
 }
 const loaderFacet = (prof, type) => type === 'shader' ? (prof.loader === 'fabric' || prof.loader === 'quilt' || prof.loader === 'neoforge' ? 'iris' : 'optifine') : type === 'resourcepack' ? 'minecraft' : prof.loader;
 // Mejor versión de un proyecto para el perfil (prefiere «release»)
+// ---------------- CurseForge (a través del servidor de VOXEL) ----------------
+let CFON = false;
+const isCf = (id) => String(id).startsWith('cf:');
+const cfNum = (id) => String(id).slice(3);
+const cfCache = new Map();
+const safeFile = (n) => String(n || 'mod.jar').replace(/[^\w.+\-() \[\]]/g, '_').slice(0, 120);
+function cfToProj(x) { return { id: x.id, project_id: x.id, title: x.title, slug: x.slug, description: x.description, downloads: x.downloads, author: x.author, icon_url: x.icon, categories: [], loaders: x.loaders || [], game_versions: x.versions || [], versions: x.versions || [], gallery: x.gallery || [], project_type: EX.type, cf: true, url: x.url, allowed: x.allowed }; }
+async function proj(id) {
+  if (!isCf(id)) return mr('/project/' + id);
+  if (!cfCache.has('p' + id)) cfCache.set('p' + id, call('/cf/mod/' + cfNum(id)).then(cfToProj).catch((e) => { cfCache.delete('p' + id); throw e; }));
+  return cfCache.get('p' + id);
+}
+async function namesOf(ids) {
+  const mrIds = ids.filter((i) => !isCf(i)), out = {};
+  if (mrIds.length) (await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(mrIds))}`)).forEach((x) => { out[x.id] = x; });
+  await Promise.all(ids.filter(isCf).map(async (i) => { try { out[i] = await proj(i); } catch (_) {} }));
+  return out;
+}
 async function bestVersion(projectId, prof, type) {
+  if (isCf(projectId)) {
+    const key = `b${projectId}|${prof.version}|${prof.loader}|${type}`, hit = cfCache.get(key);
+    if (hit && Date.now() - hit.t < 1800000) return hit.v;
+    const ld = type === 'mod' && prof.loader !== 'vanilla' ? prof.loader : '';
+    const d = await call(`/cf/best/${cfNum(projectId)}?version=${encodeURIComponent(prof.version)}&loader=${ld}`);
+    const v = d.found ? { version_number: d.version, version_type: 'release', files: [{ filename: safeFile(d.fileName), url: d.url, primary: true, size: d.size, hashes: { sha1: d.sha1 } }],
+      dependencies: [...d.required.map((x) => ({ project_id: x, dependency_type: 'required' })), ...d.incompatible.map((x) => ({ project_id: x, dependency_type: 'incompatible' }))], cf: d } : null;
+    cfCache.set(key, { t: Date.now(), v }); return v;
+  }
   const ld = loaderFacet(prof, type);
   const vs = await mr(`/project/${encodeURIComponent(projectId)}/version?game_versions=${encodeURIComponent(JSON.stringify([prof.version]))}` + (type === 'resourcepack' ? '' : `&loaders=${encodeURIComponent(JSON.stringify(prof.loader === 'quilt' && type === 'mod' ? ['quilt', 'fabric'] : [ld]))}`));
   if (!vs.length) return null;
@@ -303,8 +330,8 @@ async function checkMod(projectId, prof, type = 'mod') {
   let reqInfo = [], badInfo = [];
   if (req.length || bad.length || reverse.length) {
     const ids = [...new Set([...req, ...bad, ...reverse])];
-    const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(ids))}`);
-    const nm = (id) => (ps.find((x) => x.id === id) || {}).title || id;
+    const ps = await namesOf(ids);
+    const nm = (id) => (ps[id] || {}).title || id;
     reqInfo = req.map((id) => ({ id, name: nm(id) })); badInfo = [...bad, ...reverse].map((id) => ({ id, name: nm(id) }));
   }
   return { ok: !badInfo.length, version: v, req: reqInfo, bad: badInfo };
@@ -399,10 +426,11 @@ function stHtml(st, checking) {
   const h = [];
   st.crash.forEach((c) => h.push(`<span class="crash" title="${esc(c.msg)}">⛔ Posible crash con ${esc(c.with)}</span>`));
   st.soft.forEach((c) => h.push(`<span class="soft" title="${esc(c.msg)}">⚠ Choca con ${esc(c.with)}</span>`));
-  (st.mr || []).forEach((n) => h.push(`<span class="crash">⛔ Incompatible con ${esc(n)} (Modrinth)</span>`));
+  (st.mr || []).forEach((n) => h.push(`<span class="crash">⛔ Incompatible con ${esc(n)}</span>`));
   if (!st.crash.length && !st.soft.length && !(st.mr || []).length) h.push(checking ? '<span class="chk">· Revisando compatibilidad…</span>' : '<span class="ok">✓ Compatible con tu perfil</span>');
   st.combos.forEach((c) => h.push(`<span class="cfg" title="${esc(c.t)}">⚙ Configuración disponible con ${esc(c.with)}</span>`));
   if (st.cfg) h.push('<span class="cfg">⚙ Modo fácil</span>');
+  if (st.manual) h.push('<span class="soft">⬇ Descarga manual</span>');
   return h.join('');
 }
 
@@ -448,7 +476,7 @@ let UPD = '';
 function showUpd(v) { UPD = v; const b = $('#updBtn'); if (b) { b.hidden = false; b.textContent = `⬆ Actualizar a ${v}`; } toast(`Nueva versión de VOXEL lista (${v}). Toca «Actualizar» cuando quieras.`, 5000); }
 let LCFG = { maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] };
 let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
-let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false };
+let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false, src: store.get('src', 'modrinth') };
 const cur = () => PROFS.find((p) => p.id === SEL) || PROFS[0] || null;
 
 function applyTheme() { const t = THEMES[(USER && USER.theme) || ''] || THEMES['']; const s = document.documentElement.style; s.setProperty('--bg', t[0]); s.setProperty('--p1', t[1]); s.setProperty('--p2', t[2]); s.setProperty('--ln', t[3]); if (USER && USER.accent) s.setProperty('--acc', USER.accent); }
@@ -706,10 +734,11 @@ function vExplore() {
   const p = cur();
   return `<div class="pg"><div class="h"><div><h1>Explorar</h1><p class="mut">${p ? `Mostrando lo que funciona con <b style="color:var(--ink)">${esc(p.name)}</b> (${esc(p.version)} · ${LDN[p.loader]})` : 'Crea un perfil para filtrar por versión'}</p></div>
 </div>
-    <div class="chips" style="margin-bottom:12px">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:12px;margin-bottom:12px;justify-content:space-between"><div class="chips">${TYPES.map(([k, l]) => `<button class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="mode" role="group" aria-label="Fuente"><button class="${EX.src !== 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="modrinth">🟢 Modrinth</button><button class="${EX.src === 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="curseforge" ${CFON ? '' : 'disabled title="Pronto"'}>🟠 CurseForge${CFON ? '' : ' · pronto'}</button></div></div>
     <form class="sbar" id="xs"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="Busca: Sodium, Create, mascotas, ropa…" aria-label="Buscar" enterkeyhint="search"><button class="btn">Buscar</button></form>
     <div class="chips scr">${CATS[EX.type].map(([k, l]) => `<button class="${EX.cat === k ? 'on' : ''}" data-act="xcat" data-v="${k}">${l}</button>`).join('')}</div>
-    ${EX.type === 'mod' && !EX.q && !EX.cat ? '<div id="sug"></div>' : ''}
+    ${EX.type === 'mod' && !EX.q && !EX.cat && EX.src !== 'curseforge' ? '<div id="sug"></div>' : ''}
     <div id="xres">${resHtml()}</div></div>`;
 }
 function resHtml() {
@@ -720,10 +749,10 @@ function resHtml() {
   const LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
   const altHtml = (EX.res.alt || []).length ? `<h2 style="font-size:17px;margin:26px 0 4px">No funcionan con «${esc(p ? p.name : '')}»</h2><p class="mut" style="margin:0 0 4px;font-size:13px">Existen, pero para otra versión o cargador. Crea un perfil compatible para usarlos.</p>
     <div class="mgrid">${EX.res.alt.map((h) => { const lds = h.categories.filter((c) => LOADERS.includes(c)).map((c) => LDN[c] || c); const vs = h.versions.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)); const why = p ? (!vs.includes(p.version) ? `Sin versión para ${p.version}` : 'No es para ' + LDN[p.loader]) : ''; return `<div class="mod" style="opacity:.9">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p><div class="st" style="margin-top:0"><span class="soft">⚠ ${esc(why)}</span><span class="chk">${esc(lds.join(', ') || '—')} · ${esc(vs.length ? (vs.length > 1 ? vs[0] + '–' + vs[vs.length - 1] : vs[0]) : '—')}</span></div><div class="ft" style="margin-top:8px"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button></div></div></div>`; }).join('')}</div>` : '';
-  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil.</div>${altHtml}`;
+  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil${EX.src === 'curseforge' ? ' en CurseForge' : ''}.</div>${altHtml}`;
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
-  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en Modrinth</p>
-    <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && EX.type === 'mod' ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
+  return `<p class="mut" style="font-size:13px;margin:12px 0 0">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${EX.src === 'curseforge' ? 'CurseForge' : 'Modrinth'}</p>
+    <div class="mgrid">${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || EX.src === 'curseforge') ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; return `<div class="mod ${st && st.crash.length ? 'bad' : st && st.soft.length ? 'warn' : ''}" style="animation-delay:${i * 30}ms">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}
       <div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p>
       <div class="ft"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)} · ${esc(h.author)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button>${isBlocked(h.project_id) ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Añadido</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Añadir</button>`}</div>${isBlocked(h.project_id) ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(isBlocked(h.project_id).reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div></div>`; }).join('')}</div>
     ${altHtml}
@@ -736,6 +765,16 @@ async function search() {
   const th = THEMEQ[EX.cat];
   const cat = th ? th.c : EX.cat;
   if (cat) f.push([`categories:${cat}`]);
+  if (EX.src === 'curseforge') {
+    try {
+      const q = (EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
+      const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
+      const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(q)}&version=${encodeURIComponent(p ? p.version : '')}&loader=${ld}&page=${EX.page}`);
+      d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));
+      EX.res = { hits: d.hits.map(cfToProj), total_hits: d.total, alt: [], src: 'curseforge' };
+    } catch (e) { EX.res = { error: e.message }; }
+    EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml(); deepCheck(); return;
+  }
   try {
     let res;
     if (th && !EX.q) {
@@ -763,16 +802,16 @@ async function search() {
 }
 // Revisión a fondo con Modrinth: incompatibilidades que declara cada mod
 async function deepCheck() {
-  const p = cur(); if (!p || !EX.res || !EX.res.hits || EX.type !== 'mod') return;
+  const p = cur(); if (!p || !EX.res || !EX.res.hits || (EX.type !== 'mod' && EX.src !== 'curseforge')) return;
   const have = new Set(p.mods.map((m) => m.id));
   await Promise.all(EX.res.hits.map(async (h) => {
     const el = document.getElementById('st-' + h.project_id); if (!el) return;
     const st = issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p);
     try {
-      const v = await bestVersion(h.project_id, p, 'mod');
+      const v = await bestVersion(h.project_id, p, EX.type);
       if (!v) { el.innerHTML = '<span class="crash">⛔ Sin versión para tu perfil</span>'; return; }
       const bad = v.dependencies.filter((d) => d.dependency_type === 'incompatible' && have.has(d.project_id)).map((d) => (p.mods.find((m) => m.id === d.project_id) || {}).name || 'un mod tuyo');
-      st.mr = bad;
+      st.mr = bad; if (v.cf && !v.cf.allowed) st.manual = true;
     } catch (_) {}
     if (document.getElementById('st-' + h.project_id)) { el.innerHTML = stHtml(st, false); el.closest('.mod')?.classList.toggle('bad', !!(st.crash.length || (st.mr || []).length)); el.closest('.mod')?.classList.toggle('warn', !!st.soft.length); }
   }));
@@ -780,7 +819,7 @@ async function deepCheck() {
 async function modSheet(id) {
   const p = cur(); openSheet('<p class="mut">Cargando…</p>');
   try {
-    const [pr, chk] = await Promise.all([mr('/project/' + id), p ? checkMod(id, p, EX.type) : null]);
+    const [pr, chk] = await Promise.all([proj(id), p ? checkMod(id, p, EX.type) : null]);
     const have = p && [...p.mods, ...p.shaders, ...p.packs].some((m) => m.id === id);
     const kst = p ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : null;
     const kbHtml = kst ? kst.crash.map((c) => `<div class="warn bad">⛔ <span><b>Advertencia de crash:</b> choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.soft.map((c) => `<div class="warn am">⚠ <span>Choca con ${esc(c.with)}. ${esc(c.msg)}</span></div>`).join('') + kst.combos.map((c) => `<div class="warn inf">⚙ <span><b>Configuración disponible con ${esc(c.with)}:</b> ${esc(c.t)}.</span></div>`).join('') + (kst.cfg ? '<div class="warn inf">⚙ <span>Tiene <b>modo fácil</b>: podrás configurarlo sin tocar archivos al editar el perfil.</span></div>' : '') : '';
@@ -792,8 +831,9 @@ async function modSheet(id) {
       ${chk && !(chk.ok && kcrash) ? (chk.ok ? `<div class="warn ok">✓ Compatible con ${esc(p.name)}: se instalaría <b class="mono" style="font-size:12px">${esc(chk.version.files[0] ? chk.version.files[0].filename : chk.version.version_number)}</b></div>${chk.req.length ? `<div class="warn inf">ℹ️ También necesita: <b>${chk.req.map((r) => esc(r.name)).join(', ')}</b>. Se añadirá solo.</div>` : ''}`
         : `<div class="warn bad">⛔ ${chk.reason ? esc(chk.reason) : `Choca con <b>${chk.bad.map((b) => esc(b.name)).join(', ')}</b>, que ya está en tu perfil. Si los juntas, Minecraft se cerraría al iniciar.`}</div>`) : ''}
       ${pr.gallery && pr.gallery.length ? `<div class="gal">${pr.gallery.slice(0, 6).map((g) => `<img src="${esc(g.url)}" alt="${esc(g.title || '')}" loading="lazy">`).join('')}</div>` : ''}
-      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="https://modrinth.com/${esc(pr.project_type)}/${esc(pr.slug)}" target="_blank" rel="noopener">${ic('ext')}Modrinth</a></div>
-      <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de Modrinth. VOXEL no aloja los archivos: se descargan desde Modrinth.</p>`);
+      <div class="row" style="margin-top:18px">${have ? '<span class="tag">✓ Ya está en tu perfil</span>' : chk && (chk.ok || chk.bad.length) ? `<button class="btn ${chk.ok && !kcrash ? '' : 'bad'}" data-act="xadd" data-v="${esc(id)}" ${chk.ok && !kcrash ? '' : 'data-force="1"'}>${chk.ok && !kcrash ? 'Añadir a ' + esc(p.name) : 'Añadir de todas formas'}</button>` : ''}<a class="btn gh" href="${esc(pr.cf ? pr.url : `https://modrinth.com/${pr.project_type}/${pr.slug}`)}" target="_blank" rel="noopener">${ic('ext')}${pr.cf ? 'CurseForge' : 'Modrinth'}</a></div>
+      ${pr.cf && pr.allowed === false ? '<div class="warn am">⬇ <span>El autor no permite descargarlo desde otras apps. Puedes añadirlo: al jugar, VOXEL te dirá dónde bajarlo y abrirá tu carpeta de mods.</span></div>' : ''}
+      <p class="mut" style="font-size:12px;margin-top:16px">Datos en vivo de ${pr.cf ? 'CurseForge' : 'Modrinth'}. VOXEL no aloja los archivos: se descargan desde ${pr.cf ? 'CurseForge' : 'Modrinth'}.</p>`);
   } catch (e) { openSheet(`<div class="err">${esc(e.message)}</div>`); }
 }
 // Confirmación dentro de la app: confirm() de Windows deja los campos de texto sin poder escribir en Electron
@@ -818,11 +858,11 @@ async function addItem(id, force) {
   try {
     const chk = await checkMod(id, p, type);
     if (!chk.version) { toast(chk.reason); return; }
-    const pr = await mr('/project/' + id);
+    const pr = await proj(id);
     const kst = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, p) : { crash: [] };
     if ((!chk.ok || kst.crash.length) && !force) { modSheet(id); return; }
-    const items = [{ id, name: pr.title, slug: pr.slug, source: 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
-    if (type === 'mod') for (const r of chk.req) { const rp = await mr('/project/' + r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, slug: rp.slug, source: 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
+    const items = [{ id, name: pr.title, slug: pr.slug, source: isCf(id) ? 'curseforge' : 'modrinth', version: chk.version.version_number, icon: pr.icon_url || '' }];
+    if (type === 'mod') for (const r of chk.req) { const rp = await proj(r.id); const rv = await bestVersion(r.id, p, 'mod'); if (rv) items.push({ id: r.id, name: rp.title, slug: rp.slug, source: isCf(r.id) ? 'curseforge' : 'modrinth', version: rv.version_number, icon: rp.icon_url || '' }); }
     // Los shaders en Fabric necesitan Iris (y Sodium)
     let extra = [];
     if (type === 'shader' && ['fabric', 'quilt'].includes(p.loader) && !p.mods.some((m) => m.id === 'YL57xq9U')) extra = ['YL57xq9U', 'AANobbMI'];
@@ -832,8 +872,9 @@ async function addItem(id, force) {
     await saveProfile(p);
     const added = p[key].length + p.mods.length - before;
     const combos = type === 'mod' ? issuesFor({ id, slug: pr.slug, name: pr.title }, { ...p, mods: p.mods.filter((m) => m.id !== id) }).combos : [];
+    if (chk.version.cf && !chk.version.cf.allowed) setTimeout(() => toast(`⬇ El autor de ${pr.title} no permite descargarlo desde apps: al jugar te diremos dónde bajarlo.`, 6000), 4200);
     toast(`✓ ${pr.title} añadido${items.length > 1 || extra.length ? ` (+${Math.max(0, added - 1)} necesarios)` : ''}${combos.length ? ` · ⚙ Configuración disponible con ${combos[0].with}` : ''}`, 4000);
-    closeSheet(); if (VIEW === 'explorar' && $('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); loadSuggestions(); }
+    closeSheet(); $('#pbarw').innerHTML = pbar(); if (VIEW === 'explorar' && $('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); loadSuggestions(); }
   } catch (e) { toast(e.message); }
 }
 
@@ -897,18 +938,22 @@ function taskUI() {
     ${TASK.err ? `<div class="err">${esc(TASK.err)}</div><button class="btn sm gh" style="margin-top:8px" data-act="taskx">Cerrar</button>` : ''}`;
 }
 const setTask = (o) => { TASK = Object.assign(TASK || { pct: 0, step: 0 }, o); taskUI(); };
+let MANUAL = [];
 async function resolveFiles(p, log) {
+  MANUAL = [];
   const files = [], seen = new Set();
   const want = [...p.mods.filter((m) => !m.off).map((m) => [m, 'mod']), ...p.shaders.filter((m) => !m.off).map((m) => [m, 'shader']), ...p.packs.filter((m) => !m.off).map((m) => [m, 'resourcepack'])];
   let i = 0;
   for (const [m, type] of want) {
     i++; log(`Revisando ${m.name} (${i}/${want.length})`);
     const v = await bestVersion(m.id, p, type);
-    if (!v) throw new Error(`${m.name} no tiene versión para ${p.version} ${LDN[p.loader]}. Quítalo del perfil o cambia la versión.`);
+    if (!v) throw new Error(`${m.name} no tiene versión para ${p.version} ${LDN[p.loader]}. Quítalo o desactívalo en 🧩 Mods.`);
+    if (v.cf && !v.cf.allowed) { MANUAL.push({ name: m.name, file: v.cf.fileName, page: v.cf.page, kind: type }); continue; }
     const f = v.files.find((x) => x.primary) || v.files[0];
     if (!seen.has(f.filename)) { seen.add(f.filename); files.push({ kind: type, url: f.url, filename: f.filename, sha1: f.hashes.sha1, size: f.size, name: m.name }); }
     for (const d of v.dependencies.filter((d) => d.dependency_type === 'required' && d.project_id && !p.mods.some((x) => x.id === d.project_id))) {
       const dv = await bestVersion(d.project_id, p, 'mod'); if (!dv) continue;
+      if (dv.cf && !dv.cf.allowed) { MANUAL.push({ name: dv.cf.fileName, file: dv.cf.fileName, page: dv.cf.page, kind: 'mod' }); continue; }
       const df = dv.files.find((x) => x.primary) || dv.files[0];
       if (!seen.has(df.filename)) { seen.add(df.filename); files.push({ kind: 'mod', url: df.url, filename: df.filename, sha1: df.hashes.sha1, size: df.size, name: df.filename }); }
     }
@@ -963,6 +1008,7 @@ async function play(p, force) {
     setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
     await PC.writeLauncherProfile(p, ld.versionId);
     await PC.openLauncher(p);
+    if (MANUAL.length) manualSheet(p);
     setTask({ step: 7, pct: 1, title: '¡Listo!', detail: 'Pulsa JUGAR en el Minecraft Launcher (perfil «VOXEL · ' + p.name + '»)' });
     call('/profiles/played', { id: p.id }).then(() => { p.lastPlayed = Date.now(); });
     call('/presence', { status: 'Jugando · ' + p.name }).catch(() => {});
@@ -977,6 +1023,11 @@ async function linkThisPc() {
   const r = await call('/devices/poll', { deviceCode: d.deviceCode });
   if (r.status !== 'ok') throw new Error('No se pudo vincular VOXEL Connect.');
   await PC.setConnectToken(r.token); return r.token;
+}
+function manualSheet(p) {
+  openSheet(`<h2 style="font-size:22px;margin-top:6px">⬇ Falta bajar ${MANUAL.length} a mano</h2><p class="mut">Sus autores en CurseForge no permiten descargarlos desde otras apps. Bájalos desde su página y ponlos en la carpeta <b>mods</b> del perfil «${esc(p.name)}». Solo hay que hacerlo una vez: VOXEL no los borra.</p>
+    ${MANUAL.map((x) => `<div class="mi"><span class="ph"></span><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><small class="mono">${esc(x.file)}</small></div>${x.page ? `<a class="btn sm" href="${esc(x.page)}/files" target="_blank" rel="noopener">${ic('ext')}Bajar</a>` : ''}</div>`).join('')}
+    <div class="row" style="margin-top:18px"><button class="btn gh" data-act="folder">${ic('folder')}Abrir la carpeta del perfil</button></div>`);
 }
 function rerenderHome() { if (VIEW === 'inicio') { const b = $('#playBtn'); if (b) { b.disabled = !!(TASK && !TASK.err && TASK.step < 7); b.innerHTML = ic('play') + (b.disabled ? 'PREPARANDO…' : 'JUGAR'); } } }
 function showFakeLauncher(p) {
@@ -1003,7 +1054,7 @@ const stripItem = (m) => ({ id: m.id, name: m.name, slug: m.slug || '', source: 
 async function fillIcons(p) {
   const ids = [...p.mods, ...p.shaders, ...p.packs].filter((m) => !m.icon).map((m) => m.id).slice(0, 80);
   if (!ids.length) return;
-  try { const ps = await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(ids))}`); ['mods', 'shaders', 'packs'].forEach((k) => p[k].forEach((m) => { const x = ps.find((y) => y.id === m.id); if (x) m.icon = x.icon_url || ''; })); } catch (_) {}
+  try { const ps = await namesOf(ids); ['mods', 'shaders', 'packs'].forEach((k) => p[k].forEach((m) => { const x = ps[m.id]; if (x) m.icon = x.icon_url || ''; })); } catch (_) {}
 }
 function readEdit() {
   if (!EDIT || !$('#e-name')) return;
@@ -1054,6 +1105,7 @@ document.addEventListener('click', async (e) => {
     }
     else if (a === 'delprof') { if (!(await ask(`¿Borrar «${EDIT.name}»? Los archivos de tu PC se pueden borrar desde su carpeta.`, 'Borrar'))) return; await call('/profiles/delete', { id: EDIT.id }); PROFS = PROFS.filter((p) => p.id !== EDIT.id); EDIT = null; if (!PROFS.some((p) => p.id === SEL)) SEL = PROFS[0] ? PROFS[0].id : ''; render(); toast('Perfil borrado'); }
     else if (a === 'folder') PC.openFolder(EDIT || cur());
+    else if (a === 'xsrc') { if (v === 'curseforge' && !CFON) return; EX.src = v; store.set('src', v); EX.page = 0; EX.res = null; render(); }
     else if (a === 'xtype') { EX.type = v; EX.cat = ''; EX.page = 0; EX.res = null; render(); }
     else if (a === 'xcat') { EX.cat = v; EX.page = 0; b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); search(); }
     else if (a === 'xpage') { EX.page = Math.max(0, +v); search(); $('#main').scrollTop = 0; }
@@ -1109,7 +1161,7 @@ document.addEventListener('submit', async (e) => {
 // =====================================================================
 const vnum = (v) => String(v || '0').replace(/[^\d.]/g, '').split('.').map((x) => +x || 0).reduce((a, x, i) => a + x * [1e6, 1e3, 1][i], 0);
 const isBlocked = (id) => LCFG.blockedMods.find((m) => m.id === id);
-async function loadLcfg() { try { LCFG = await call('/launcher/config'); } catch (_) {} }
+async function loadLcfg() { try { LCFG = await call('/launcher/config'); } catch (_) {} try { CFON = !!(await call('/cf/status')).enabled; } catch (_) { CFON = false; } if (!CFON && EX.src === 'curseforge') EX.src = 'modrinth'; }
 async function boot() {
   VIEW = 'inicio';
   await Promise.all([loadProfiles(), loadNotifs(), loadLcfg()]);

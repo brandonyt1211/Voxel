@@ -156,6 +156,9 @@ const sha1 = (buf) => crypto.createHash('sha1').update(buf).digest('hex');
 function checkUrl(u, extraHosts = []) {
   const url = new URL(u);
   if (url.protocol !== 'https:' && !(process.env.VOXEL_ALLOW_HTTP && url.protocol === 'http:')) throw new Error('Solo se aceptan descargas seguras.');
+  // Descargas de CurseForge: pasan por el servidor de VOXEL con un enlace firmado
+  const voxel = new URL(ORIGIN);
+  if (url.host === voxel.host && url.protocol === voxel.protocol && url.pathname.startsWith('/api/cf/dl/')) return url;
   if (![...DOWNLOAD_HOSTS, ...extraHosts].includes(url.host)) throw new Error('Origen de descarga no permitido: ' + url.host);
   return url;
 }

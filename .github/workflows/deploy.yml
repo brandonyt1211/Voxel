@@ -48,8 +48,9 @@ jobs:
       - name: Publicar la web y la API
         run: npx wrangler deploy
 
-      - name: Pasar las claves de Microsoft, Google y Discord a Cloudflare
+      - name: Pasar las claves de Microsoft, Google, Discord y CurseForge a Cloudflare
         env:
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
           MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
           MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
@@ -65,6 +66,9 @@ jobs:
               const a = !!out[p + "_CLIENT_ID"], b = !!out[p + "_CLIENT_SECRET"];
               console.log(p + ": " + (a && b ? "listo" : a || b ? "FALTA " + (a ? p + "_CLIENT_SECRET" : p + "_CLIENT_ID") : "sin configurar"));
             }
+            const cf = (process.env.CURSEFORGE_API_KEY || "").trim();
+            if (cf) out.CURSEFORGE_API_KEY = cf;
+            console.log("CURSEFORGE: " + (cf ? "listo" : "sin configurar"));
             require("fs").writeFileSync("/tmp/oauth.json", JSON.stringify(out));
           '
           if [ "$(cat /tmp/oauth.json)" != "{}" ]; then npx wrangler secret bulk /tmp/oauth.json; fi

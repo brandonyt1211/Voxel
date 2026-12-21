@@ -520,6 +520,9 @@ async function route(req, env, url, ctx) {
     return json({ ok: true });
   }
 
+  // ---------- CurseForge (la clave vive solo aquí, en el servidor) ----------
+  if (p.startsWith('/api/cf/')) return curseforge(req, env, url, p, m);
+
   // ---------- Reportes de jugadores ----------
   if (p === '/api/reports' && m === 'POST') {
     const s = await auth(req, env), b = await body(req);
@@ -924,4 +927,81 @@ async function launcherConfig(env) {
   const row = await env.DB.prepare("SELECT value FROM settings WHERE key = 'launcher'").first();
   let c = {}; try { c = JSON.parse(row ? row.value : '{}'); } catch (_) {}
   return { maintenance: c.maintenance || { on: false, msg: '' }, minVersion: c.minVersion || '', blockedMods: Array.isArray(c.blockedMods) ? c.blockedMods : [] };
+}
+
+
+// ---------- CurseForge ----------
+const CF = 'https://api.curseforge.com/v1', CF_GAME = 432;
+const CF_CLASS = { mod: 6, resourcepack: 12, shader: 6552 };
+const CF_LOADER = { forge: 1, fabric: 4, quilt: 5, neoforge: 6 };
+async function cfGet(env, path) {
+  const r = await fetch(CF + path, { headers: { 'x-api-key': env.CURSEFORGE_API_KEY, Accept: 'application/json', 'User-Agent': 'VOXEL/1.0' }, cf: { cacheTtl: 300, cacheEverything: true } });
+  if (r.status === 403) fail(502, 'CurseForge rechazó la clave de API.');
+  if (r.status === 404) fail(404, 'No existe en CurseForge.');
+  if (!r.ok) fail(502, 'CurseForge no respondió (' + r.status + ').');
+  return (await r.json()).data;
+}
+const cfMod = (x) => ({
+  id: 'cf:' + x.id, cfId: x.id, source: 'curseforge', slug: x.slug, title: x.name, description: x.summary || '', downloads: Math.round(x.downloadCount || 0),
+  author: (x.authors && x.authors[0] && x.authors[0].name) || '', icon: (x.logo && (x.logo.thumbnailUrl || x.logo.url)) || '', url: (x.links && x.links.websiteUrl) || '',
+  allowed: x.allowModDistribution !== false, classId: x.classId, gallery: (x.screenshots || []).slice(0, 6).map((g) => ({ url: g.url, title: g.title || '' })),
+  versions: [...new Set((x.latestFilesIndexes || []).map((f) => f.gameVersion))], loaders: [...new Set((x.latestFilesIndexes || []).map((f) => Object.keys(CF_LOADER).find((k) => CF_LOADER[k] === f.modLoader)).filter(Boolean))]
+});
+async function cfSign(env, path, exp) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('cfdl:' + env.CURSEFORGE_API_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(path + ':' + exp)))).slice(0, 40);
+}
+async function curseforge(req, env, url, p, m) {
+  if (p === '/api/cf/status') return json({ enabled: !!env.CURSEFORGE_API_KEY });
+  if (!env.CURSEFORGE_API_KEY) fail(503, 'CurseForge todavía no está conectado.');
+  // Descarga firmada (el launcher la pide sin sesión, pero el enlace vence en 1 hora)
+  const dl = p.match(/^\/api\/cf\/dl\/(\d{1,10})\/(\d{1,12})$/);
+  if (dl && m === 'GET') {
+    const exp = parseInt(url.searchParams.get('exp') || '0', 10), sig = url.searchParams.get('sig') || '';
+    if (!exp || exp < Date.now() || !safeEqual(sig, await cfSign(env, `${dl[1]}/${dl[2]}`, exp))) fail(403, 'Enlace de descarga vencido.');
+    const f = await cfGet(env, `/mods/${dl[1]}/files/${dl[2]}`);
+    if (!f.downloadUrl) fail(403, 'El autor no permite descargar este mod desde otras apps.');
+    const r = await fetch(f.downloadUrl, { headers: { 'x-api-key': env.CURSEFORGE_API_KEY, 'User-Agent': 'VOXEL/1.0' } });
+    if (!r.ok) fail(502, 'No se pudo descargar desde CurseForge (' + r.status + ').');
+    const h = new Headers({ 'Content-Type': 'application/java-archive', 'Cache-Control': 'private, max-age=0' });
+    if (r.headers.get('content-length')) h.set('Content-Length', r.headers.get('content-length'));
+    return new Response(r.body, { status: 200, headers: h });
+  }
+  const s = await auth(req, env);
+  await limit(env, 'cf:' + s.user.id, 240, 60000);
+  if (p === '/api/cf/search' && m === 'GET') {
+    const type = CF_CLASS[url.searchParams.get('type')] ? url.searchParams.get('type') : 'mod';
+    const qs = new URLSearchParams({ gameId: CF_GAME, classId: CF_CLASS[type], pageSize: '12', index: String(Math.min(9900, Math.max(0, parseInt(url.searchParams.get('page') || '0', 10) || 0) * 12)), sortField: url.searchParams.get('q') ? '1' : '2', sortOrder: 'desc' });
+    const q = str(url.searchParams.get('q') || '', 80); if (q) qs.set('searchFilter', q);
+    const v = str(url.searchParams.get('version') || '', 20); if (/^\d+\.\d+(\.\d+)?$/.test(v)) qs.set('gameVersion', v);
+    const ld = CF_LOADER[url.searchParams.get('loader')]; if (ld && type === 'mod') qs.set('modLoaderType', String(ld));
+    const r = await fetch(`${CF}/mods/search?${qs}`, { headers: { 'x-api-key': env.CURSEFORGE_API_KEY, Accept: 'application/json' } });
+    if (!r.ok) fail(502, 'CurseForge no respondió (' + r.status + ').');
+    const d = await r.json();
+    return json({ hits: d.data.map(cfMod), total: Math.min((d.pagination && d.pagination.totalCount) || 0, 9900) });
+  }
+  const mm = p.match(/^\/api\/cf\/mod\/(\d{1,10})$/);
+  if (mm && m === 'GET') {
+    const x = await cfGet(env, `/mods/${mm[1]}`);
+    return json(cfMod(x));
+  }
+  const bm = p.match(/^\/api\/cf\/best\/(\d{1,10})$/);
+  if (bm && m === 'GET') {
+    const v = str(url.searchParams.get('version') || '', 20), ld = CF_LOADER[url.searchParams.get('loader')];
+    const qs = new URLSearchParams({ pageSize: '30' }); if (/^\d+\.\d+(\.\d+)?$/.test(v)) qs.set('gameVersion', v); if (ld) qs.set('modLoaderType', String(ld));
+    const mod = await cfGet(env, `/mods/${bm[1]}`);
+    const files = await cfGet(env, `/mods/${bm[1]}/files?${qs}`);
+    const ok = files.filter((f) => f.isAvailable !== false);
+    const f = ok.find((x) => x.releaseType === 1) || ok[0];
+    if (!f) return json({ found: false });
+    const exp = Date.now() + 3600000, path = `${bm[1]}/${f.id}`;
+    const sha1 = ((f.hashes || []).find((h) => h.algo === 1) || {}).value || '';
+    return json({
+      found: true, fileId: f.id, fileName: f.fileName, size: f.fileLength, sha1, version: f.displayName, allowed: mod.allowModDistribution !== false && !!f.downloadUrl,
+      url: `${url.origin}/api/cf/dl/${path}?exp=${exp}&sig=${await cfSign(env, path, exp)}`, page: (mod.links && mod.links.websiteUrl) || '',
+      required: (f.dependencies || []).filter((d) => d.relationType === 3).map((d) => 'cf:' + d.modId),
+      incompatible: (f.dependencies || []).filter((d) => d.relationType === 5).map((d) => 'cf:' + d.modId)
+    });
+  }
+  fail(404, 'No encontrado.');
 }
