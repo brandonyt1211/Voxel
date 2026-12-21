@@ -25,6 +25,9 @@ body.desktop .desk{padding:0}body.desktop .win{width:100%;height:100vh;border-ra
 .tb b,.tb .beta,.tb .sim{white-space:nowrap}.tb b{font:700 13px 'Space Grotesk',system-ui,sans-serif}.tb .beta{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#2A2214;color:var(--acc2)}
 .tb .sim{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:#14222B;color:var(--blue)}
 .tb .sp{flex:1}
+.sbt{-webkit-app-region:no-drag;width:30px;height:28px;border:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;margin-left:2px}.sbt:hover{background:#1A211E;color:var(--ink)}.sbt svg{width:17px;height:17px}
+.side{transition:margin .25s cubic-bezier(.2,.9,.3,1),opacity .2s}
+.body.noside .side{margin-left:-212px;opacity:0;pointer-events:none}
 .updb{-webkit-app-region:no-drag;height:26px;padding:0 12px;border-radius:99px;border:0;background:var(--acc);color:#0B0E0D;font-weight:700;font-size:12px;margin-right:8px;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(140,255,110,.15)}}
 .tb .wc{display:flex;height:100%;-webkit-app-region:no-drag}
@@ -218,7 +221,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .xinst .swt{width:38px;height:22px}.xinst .swt::after{width:16px;height:16px}.xinst .swt.on::after{transform:translateX(16px)}
 .xdet{padding:18px;animation:sl2 .3s cubic-bezier(.2,1,.3,1)}
 @keyframes sl2{from{opacity:0;transform:translateX(18px)}}
-.xr{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:16px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;animation:fin .3s both}
+.xr{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;padding:14px;border-radius:16px;border:1px solid var(--ln);background:var(--p1);cursor:pointer;transition:border-color .2s,background .2s,box-shadow .2s;animation:fin .3s both}
 .xr+.xr{margin-top:10px}.xr:hover{border-color:#3A4A40;background:#141A17}
 .xr.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(140,255,110,.12)}.xr.bad{border-color:#4A2422}.xr.warn{border-color:#4A3A1E}
 .xr .xi{display:flex;flex-direction:column;gap:8px}
@@ -229,6 +232,8 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 .xr p{margin:6px 0 8px;font-size:13.5px;color:#B9C5BE;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .xr .meta{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:12.5px;color:var(--mut)}.xr .meta b{color:var(--blue);font-weight:600}
 .xr .xb{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.src{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;display:inline-flex;align-items:center;gap:5px}.src::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.src.mr{background:#14221A;color:#5BD98A}.src.cf{background:#2A1C14;color:#F28B4B}
 .lb2{font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px;background:#1A1F1D;color:var(--mut);white-space:nowrap}.lb2.g{background:#1B2420;color:var(--acc)}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;font-size:13.5px;margin:14px 0 0}.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
 .dsec{border-top:1px solid var(--ln);margin-top:16px;padding-top:12px}.dsec h4{font:700 12px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
@@ -258,6 +263,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
   .side .nv{flex:1;flex-direction:column;height:54px;gap:2px;font-size:10.5px;padding:0 2px;justify-content:center}
   .side .nv .cnt{position:absolute;top:2px;right:calc(50% - 22px);margin:0;min-width:17px;height:17px;font-size:10px}
   .side .gr,.side .me{display:none}
+  .sbt{display:none}.body.noside .side{margin-left:0;opacity:1;pointer-events:auto}
   .pg{padding:18px 16px 150px}.task{bottom:66px;padding:12px 16px}
   .hero{padding:20px;min-height:250px}.hero h1{font-size:28px}
   .pbtn{height:58px;padding:0 26px;font-size:19px;flex:1 1 auto;justify-content:center}.psel{flex:1 1 100%;max-width:none}
@@ -273,7 +279,7 @@ label.l{display:block;font-weight:600;font-size:13px;margin:14px 0 6px}
 </head>
 <body>
 <div class="desk"><div class="win" id="win">
-  <div class="tb"><span class="lg" aria-hidden="true"></span><b>VOXEL Launcher</b><span class="beta">BETA</span><span class="sim" id="simTag" title="En el celular se simulan las partes que ocurren en tu PC">SIMULACIÓN DE PC</span><span class="sp"></span>
+  <div class="tb"><span class="lg" aria-hidden="true"></span><b>VOXEL Launcher</b><span class="beta">BETA</span><button class="sbt" data-act="sidetoggle" id="sbt" aria-label="Ocultar la barra lateral" title="Ocultar o mostrar la barra lateral (Ctrl+B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button><span class="sim" id="simTag" title="En el celular se simulan las partes que ocurren en tu PC">SIMULACIÓN DE PC</span><span class="sp"></span>
  <button class="updb" id="updBtn" data-act="upd" hidden>⬆ Actualizar</button>
     <span class="mut hidem" id="tbInfo" style="font-size:12px;margin-right:8px"></span>
     <div class="wc"><button data-act="wmin" aria-label="Minimizar"><svg viewBox="0 0 12 12"><path d="M1 6h10" stroke="currentColor" stroke-width="1.2"/></svg></button><button data-act="wmax" aria-label="Maximizar"><svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="x" data-act="wclose" aria-label="Cerrar"><svg viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.2"/></svg></button></div>
@@ -507,7 +513,7 @@ const MKEYS = {
 const CONNECT_KEYS = [['key.voxelconnect.friends', 'o', 'Amigos de VOXEL']];
 // Teclas que solo funcionan dentro de menús: no chocan con las del juego
 const GUI_ONLY = /^key\.jei\.|^key\.rei\.|^key\.emi\./;
-const KNAMES = { space: 'Espacio', 'left.shift': 'Shift izq.', 'right.shift': 'Shift der.', 'left.control': 'Ctrl izq.', 'right.control': 'Ctrl der.', 'left.alt': 'Alt izq.', 'right.alt': 'Alt der.', tab: 'Tab', enter: 'Enter', 'caps.lock': 'Bloq Mayús', backspace: 'Retroceso', delete: 'Supr', insert: 'Insert', home: 'Inicio', end: 'Fin', 'page.up': 'RePág', 'page.down': 'AvPág', up: '↑', down: '↓', left: '←', right: '→', equal: '=', minus: '-', 'left.bracket': '[', 'right.bracket': ']', semicolon: 'Ñ / ;', apostrophe: "'", comma: ',', period: '.', slash: '/', backslash: '\\', 'grave.accent': 'º / `', unknown: 'Sin tecla', 'mouse.left': 'Clic izq.', 'mouse.right': 'Clic der.', 'mouse.middle': 'Clic medio' };
+const KNAMES = { space: 'Espacio', 'left.shift': 'Shift izq.', 'right.shift': 'Shift der.', 'left.control': 'Ctrl izq.', 'right.control': 'Ctrl der.', 'left.alt': 'Alt izq.', 'right.alt': 'Alt der.', tab: 'Tab', enter: 'Enter', 'caps.lock': 'Bloq Mayús', backspace: 'Retroceso', delete: 'Supr', insert: 'Insert', home: 'Inicio', end: 'Fin', 'page.up': 'RePág', 'page.down': 'AvPág', up: '↑', down: '↓', left: '←', right: '→', equal: '=', minus: '-', 'left.bracket': '[', 'right.bracket': ']', semicolon: 'Ñ / ;', apostrophe: "'", comma: ',', period: '.', slash: '/', backslash: '\\', 'grave.accent': 'º / `', unknown: 'Sin tecla', 'mouse.left': 'Clic izq.', 'mouse.right': 'Clic der.', 'mouse.middle': 'Clic medio (rueda)', 'mouse.4': 'Botón lateral 4', 'mouse.5': 'Botón lateral 5', 'mouse.6': 'Botón del mouse 6', 'mouse.7': 'Botón del mouse 7', 'mouse.8': 'Botón del mouse 8' };
 const keyLabel = (code) => { const k = String(code || 'key.keyboard.unknown').replace(/^key\.(keyboard|mouse)\./, (m, t) => t === 'mouse' ? 'mouse.' : ''); return KNAMES[k] || (k.startsWith('keypad.') ? 'Num ' + k.slice(7) : k.toUpperCase()); };
 const KC = (s) => s.startsWith('key.') ? s : 'key.keyboard.' + s;
 const EVKEY = { Space: 'space', ShiftLeft: 'left.shift', ShiftRight: 'right.shift', ControlLeft: 'left.control', ControlRight: 'right.control', AltLeft: 'left.alt', AltRight: 'right.alt', Tab: 'tab', Enter: 'enter', CapsLock: 'caps.lock', Insert: 'insert', Home: 'home', End: 'end', PageUp: 'page.up', PageDown: 'page.down', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Equal: 'equal', Minus: 'minus', BracketLeft: 'left.bracket', BracketRight: 'right.bracket', Semicolon: 'semicolon', Quote: 'apostrophe', Comma: 'comma', Period: 'period', Slash: 'slash', Backslash: 'backslash', Backquote: 'grave.accent', IntlBackslash: 'world.1' };
@@ -654,6 +660,7 @@ function showUpd(v) { UPD = v; const b = $('#updBtn'); if (b) { b.hidden = false
 let LCFG = { maintenance: { on: false, msg: '' }, minVersion: '', blockedMods: [] };
 let USER = null, VIEW = 'inicio', PROFS = [], SEL = store.get('sel', ''), SYS = null, SET = {}, FR = null, NOTIF = { items: [], unread: 0 }, ANN = null, TASK = null, EDIT = null;
 const HITS = new Map();
+let SEARCH_N = 0;
 let DET = { id: '', html: '' };
 let EX = { q: '', type: 'mod', cat: '', page: 0, sort: 'relevance', res: null, loading: false, src: store.get('src', 'modrinth'), min: store.get('xmin', innerWidth < 760), selId: '' };
 const cur = () => PROFS.find((p) => p.id === SEL) || PROFS[0] || null;
@@ -671,8 +678,9 @@ function side() {
   $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
     `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small></div></div>` : '';
 }
+function applySide() { const on = store.get('noside', false); document.querySelector('.body').classList.toggle('noside', on); const t = $('#sbt'); if (t) { t.setAttribute('aria-label', on ? 'Mostrar la barra lateral' : 'Ocultar la barra lateral'); t.setAttribute('aria-pressed', String(on)); } }
 function render() {
-  applyTheme(); side();
+  applyTheme(); side(); applySide();
   $('#simTag').style.display = PC.desktop ? 'none' : '';
   $('#tbInfo').textContent = SYS ? `${Math.round(SYS.ramMB / 1024)} GB RAM · ${SYS.os}` : '';
   const v = $('#view');
@@ -829,11 +837,13 @@ function keysCard(p) {
   const order = [...groups.keys()].sort((a, b) => (a === 'Minecraft') - (b === 'Minecraft'));
   const ptt = profKeys(p).has('voicechat') && cfgVal(p, 'voicechat', 'act') === 'Pulsar para hablar' && isUnbound((all.find((b) => b.id === 'key.push_to_talk') || {}).code);
   const real = REALKEYS[p.id] && Object.keys(REALKEYS[p.id]).length;
-  const row = (b) => `<div class="krow"><span style="flex:1;min-width:0;font-size:14px">${esc(b.label)}${ADV && b.id ? `<span class="raw" style="display:block;width:max-content;max-width:100%">key_${esc(b.id)}</span>` : ''}</span>
+  const clash = (b) => { const c = kc.find((x) => x.items.includes(b)); return c ? c.items.filter((o) => o !== b).map((o) => `${o.mod} (${o.label})`).join(', ') : ''; };
+  const row = (b) => `<div class="krow" data-q="${esc((b.label + ' ' + b.mod + ' ' + keyLabel(b.code)).toLowerCase())}"><span style="flex:1;min-width:0;font-size:14px">${esc(b.label)}${clash(b) ? `<small style="display:block;color:var(--acc2);font-size:12px">⚠ Choca con ${esc(clash(b))}</small>` : ''}${ADV && b.id ? `<span class="raw" style="display:block;width:max-content;max-width:100%">key_${esc(b.id)}</span>` : ''}</span>
     <button type="button" class="kbtn ${KCAP !== null && KCAP === b.id ? 'cap' : bad.has(b.id || b.label) ? 'bad' : ''}" data-act="kcap" data-id="${esc(b.id || '')}" ${b.edit ? '' : 'disabled title="JourneyMap no publica el nombre de esta tecla: juega una vez con el perfil y podrás cambiarla aquí"'} aria-label="Tecla para ${esc(b.label)}">${KCAP !== null && KCAP === b.id ? 'Pulsa una tecla…' : esc(keyLabel(b.code))}</button>
-    ${b.changed ? `<button class="xbtn" data-act="kreset" data-id="${esc(b.id)}" title="Volver a ${esc(keyLabel(b.def))}" aria-label="Restablecer">↺</button>` : '<span style="width:30px;flex:none"></span>'}</div>`;
+    ${KCAP !== null && KCAP === b.id ? '<button class="xbtn" data-act="kcancel" title="Cancelar" aria-label="Cancelar">✕</button>' : b.changed ? `<button class="xbtn" data-act="kreset" data-id="${esc(b.id)}" title="Volver a ${esc(keyLabel(b.def))}" aria-label="Restablecer">↺</button>` : '<span style="width:30px;flex:none"></span>'}</div>`;
   return `<div class="card" id="keys" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⌨️ Teclas</h2><div class="row" style="gap:6px">${kc.length ? '<button class="btn sm" data-act="kfix">Arreglar choques</button>' : ''}<button class="btn sm gh" data-act="kresetall">Restablecer todo</button></div></div>
-    <p class="mut" style="font-size:13px;margin:6px 0 8px">Toca una tecla y pulsa la nueva en tu teclado. <span class="kbd">Supr</span> deja la acción sin tecla y <span class="kbd">Esc</span> cancela. VOXEL la escribe en el juego al tocar JUGAR.</p>
+    <p class="mut" style="font-size:13px;margin:6px 0 8px">Toca una acción y pulsa la nueva tecla <b>o un botón del mouse</b> (izquierdo, derecho, rueda o botones laterales). <span class="kbd">Supr</span> la deja sin tecla y <span class="kbd">Esc</span> cancela. VOXEL la escribe en el juego al tocar JUGAR.</p>
+    <input class="in" id="kq" placeholder="Buscar acción, mod o tecla…" aria-label="Buscar teclas" style="margin:4px 0 8px">
     ${kc.length ? kc.map((c) => `<div class="warn am" style="align-items:center"><span class="kbd bad">${esc(keyLabel(c.code))}</span><span>${c.items.map((b) => `<b>${esc(b.mod)}</b> (${esc(b.label)})`).join(' y ')} usan la misma tecla.</span></div>`).join('') : '<div class="warn ok">✓ <span>Ninguna tecla choca en este perfil.</span></div>'}
     ${ptt ? '<div class="warn inf">🎙 <span><b>Pulsar para hablar</b> de Simple Voice Chat no tiene tecla: asígnale una abajo (por ejemplo Bloq Mayús) o cambia a «Por voz» en su configuración.</span></div>' : ''}
     ${!real && PC.desktop ? '<p class="mut" style="font-size:12px;margin:8px 0 0">Después de jugar una vez, aquí aparecen también las teclas de todos tus otros mods.</p>' : ''}
@@ -994,13 +1004,12 @@ function vExplore() {
       <div class="xtabs" role="tablist" aria-label="Tipo">${TYPES.map(([k, l]) => `<button role="tab" aria-selected="${EX.type === k}" class="${EX.type === k ? 'on' : ''}" data-act="xtype" data-v="${k}">${l}</button>`).join('')}</div>
       <form class="sbar" id="xs" role="search"><input class="in" id="xq" value="${esc(EX.q)}" placeholder="${EX.type === 'mod' ? 'Busca: Sodium, Create, mascotas, ropa…' : EX.type === 'shader' ? 'Busca shaders: BSL, Complementary…' : 'Busca texturas: Faithful, 16x…'}" aria-label="Buscar" enterkeyhint="search"></form>
       <select class="sel" id="xcat" aria-label="Categoría">${CATS[EX.type].map(([k, l]) => `<option value="${k}" ${EX.cat === k ? 'selected' : ''}>${k ? l : 'Todas las categorías'}</option>`).join('')}</select>
-      <div class="mode" role="group" aria-label="Fuente"><button class="${EX.src !== 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="modrinth">🟢 Modrinth</button><button class="${EX.src === 'curseforge' ? 'on' : ''}" data-act="xsrc" data-v="curseforge" ${CFON ? '' : 'disabled title="Pronto"'}>🟠 CurseForge${CFON ? '' : ' · pronto'}</button></div>
       ${EX.min && p ? `<button class="btn sm gh" data-act="xmin">📦 Instalados · ${n}</button>` : ''}
     </div>
     ${p ? '' : '<div class="warn inf" style="margin:0 0 12px">ℹ️ Crea un perfil para ver solo lo que funciona con tu versión y cargador.</div>'}
     <div class="xgrid ${EX.min || !p ? 'nomin' : ''} ${det ? 'det' : ''} ${mainW() < 1300 ? 'tight' : ''}" id="xgrid">
       ${!EX.min && p ? `<aside class="xinst" id="xinst" aria-label="Instalados">${instHtml(p)}</aside>` : ''}
-      <section style="min-width:0">${EX.type === 'mod' && !EX.q && !EX.cat && EX.src !== 'curseforge' && p ? '<div id="sug"></div>' : ''}<div id="xres">${resHtml()}</div></section>
+      <section style="min-width:0">${EX.type === 'mod' && !EX.q && !EX.cat && p ? '<div id="sug"></div>' : ''}<div id="xres">${resHtml()}</div></section>
       ${det ? `<aside class="xdet" id="xdet" aria-label="Detalles">${DET.id === EX.selId && DET.html ? DET.html : '<p class="mut">Cargando…</p>'}</aside>` : ''}
     </div></div>`;
 }
@@ -1018,71 +1027,81 @@ function resHtml() {
   if (EX.loading || !EX.res) return `<div class="mgrid">${Array.from({ length: 6 }, () => '<div class="skel"></div>').join('')}</div>`;
   if (EX.res.error) return `<div class="err">${esc(EX.res.error)}</div>`;
   const p = cur(), have = new Set([...(p ? p.mods : []), ...(p ? p.shaders : []), ...(p ? p.packs : [])].map((m) => m.id));
-  const pages = Math.min(50, Math.ceil(EX.res.total_hits / PER));
+  const pages = Math.min(50, Math.ceil(EX.res.total_hits / (EX.res.per || PER) / Math.max(1, (EX.res.srcs || []).length)));
   const LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
   if (EX.res.hits) EX.res.hits.forEach((h) => { HITS.set(h.project_id, h); });
   const altHtml = (EX.res.alt || []).length ? `<h2 style="font-size:17px;margin:26px 0 4px">No funcionan con «${esc(p ? p.name : '')}»</h2><p class="mut" style="margin:0 0 4px;font-size:13px">Existen, pero para otra versión o cargador. Crea un perfil compatible para usarlos.</p>
     <div class="mgrid">${EX.res.alt.map((h) => { const lds = h.categories.filter((c) => LOADERS.includes(c)).map((c) => LDN[c] || c); const vs = h.versions.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v)); const why = p ? (!vs.includes(p.version) ? `Sin versión para ${p.version}` : 'No es para ' + LDN[p.loader]) : ''; return `<div class="mod" style="opacity:.9">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div style="flex:1;min-width:0"><h3>${esc(h.title)}</h3><p>${esc(h.description)}</p><div class="st" style="margin-top:0"><span class="soft">⚠ ${esc(why)}</span><span class="chk">${esc(lds.join(', ') || '—')} · ${esc(vs.length ? (vs.length > 1 ? vs[0] + '–' + vs[vs.length - 1] : vs[0]) : '—')}</span></div><div class="ft" style="margin-top:8px"><span class="mut" style="font-size:12px">⬇ ${fmtN(h.downloads)}</span><span style="flex:1"></span><button class="btn sm gh" data-act="xinfo" data-v="${esc(h.project_id)}">Ver</button></div></div></div>`; }).join('')}</div>` : '';
-  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil${EX.src === 'curseforge' ? ' en CurseForge' : ''}.</div>${altHtml}`;
+  if (!EX.res.hits.length) return `<div class="empty"><div>🔍</div>No encontré nada compatible con tu perfil en ${(EX.res.srcs || ['Modrinth']).join(' ni en ')}.</div>${altHtml}`;
   const nums = []; for (let i = Math.max(0, EX.page - 2); i < Math.min(pages, EX.page + 3); i++) nums.push(i);
-  return `<p class="mut" style="font-size:13px;margin:0 0 10px">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${EX.src === 'curseforge' ? 'CurseForge' : 'Modrinth'} · toca uno para ver todo</p>
-    ${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || EX.src === 'curseforge') ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories || h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
+  return `<p class="mut" style="font-size:13px;margin:0 0 10px">${fmtN(EX.res.total_hits)} ${EX.res.total_hits === 1 ? 'resultado' : 'resultados'} en ${(EX.res.srcs || ['Modrinth']).join(' y ')} · toca uno para ver todo</p>
+    ${EX.res.hits.map((h, i) => { const st = p && (EX.type === 'mod' || h.cf) ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories && h.categories.length ? h.categories : h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
       return `<div class="xr ${st && st.crash.length ? 'bad' : st && (st.soft.length || st.keys.length) ? 'warn' : ''} ${EX.selId === h.project_id ? 'on' : ''}" data-act="xsel" data-v="${esc(h.project_id)}" tabindex="0" role="button" aria-label="Ver ${esc(h.title)}" style="animation-delay:${i * 25}ms">
       <div class="xi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${blk ? '<span class="tag r">🚫 Bloqueado</span>' : have.has(h.project_id) ? '<span class="tag">✓ Instalado</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Instalar</button>`}</div>
       <div style="min-width:0"><h3>${esc(h.title)}</h3><div class="au">Autor: <b>${esc(h.author || '—')}</b></div><p>${esc(h.description)}</p>
         <div class="meta"><span>Descargas: <b>${fmtN(h.downloads)}</b></span><span>Actualizado: <b>${fdate(h.date_modified || h.updated)}</b></span><span>Última versión del juego: <b>${esc(lastMc(h.versions || h.game_versions))}</b></span></div>
+        <div class="row" style="gap:6px;margin-top:8px"><span class="src ${h.cf ? 'cf' : 'mr'}">${h.cf ? 'CurseForge' : 'Modrinth'}</span>${h.alsoCf ? '<span class="src cf" title="También está en CurseForge">+ CurseForge</span>' : ''}${lds.slice(0, 4).map((l) => `<span class="lb2 ${p && l === p.loader ? 'g' : ''}">${esc(LDN[l] || l)}</span>`).join('')}</div>
         ${blk ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(blk.reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div>
-      <div class="xb">${lds.slice(0, 4).map((l) => `<span class="lb2 ${p && l === p.loader ? 'g' : ''}">${esc(LDN[l] || l)}</span>`).join('')}</div></div>`; }).join('')}
+</div>`; }).join('')}
     ${altHtml}
     ${pages > 1 ? `<nav class="pager" aria-label="Páginas"><button data-act="xpage" data-v="${EX.page - 1}" ${EX.page ? '' : 'disabled'} aria-label="Anterior">‹</button>${nums[0] > 0 ? '<button data-act="xpage" data-v="0">1</button>' + (nums[0] > 1 ? '<span class="mut" style="align-self:center">…</span>' : '') : ''}${nums.map((i) => `<button class="${i === EX.page ? 'on' : ''}" data-act="xpage" data-v="${i}" aria-current="${i === EX.page}">${i + 1}</button>`).join('')}${nums[nums.length - 1] < pages - 1 ? '<span class="mut" style="align-self:center">…</span>' + `<button data-act="xpage" data-v="${pages - 1}">${pages}</button>` : ''}<button data-act="xpage" data-v="${EX.page + 1}" ${EX.page < pages - 1 ? '' : 'disabled'} aria-label="Siguiente">›</button></nav>` : ''}`;
 }
+// Busca en Modrinth y CurseForge a la vez y junta los resultados (sin repetir el mismo mod)
+const normT = (t) => String(t || '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/\b(fabric|forge|neoforge|quilt|mod|mods|for|edition)\b/g, '').replace(/[^a-z0-9]/g, '');
+function mergeHits(a, b, byDownloads) {
+  const seen = new Map(); a.forEach((h) => seen.set(normT(h.title), h));
+  const bb = b.filter((h) => { const k = normT(h.title); if (k && seen.has(k)) { seen.get(k).alsoCf = h.project_id; return false; } seen.set(k, h); return true; });
+  if (byDownloads) return [...a, ...bb].sort((x, y) => y.downloads - x.downloads);
+  const out = []; for (let i = 0; i < Math.max(a.length, bb.length); i++) { if (a[i]) out.push(a[i]); if (bb[i]) out.push(bb[i]); }
+  return out;
+}
 async function search() {
-  const p = cur(); EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
+  const p = cur(), my = ++SEARCH_N; EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
   const f = [[`project_type:${EX.type}`]];
   if (p) { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
   const th = THEMEQ[EX.cat];
   const cat = th ? th.c : EX.cat;
   if (cat) f.push([`categories:${cat}`]);
-  if (EX.src === 'curseforge') {
-    try {
-      const q = (EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft)\b/gi, ' ').replace(/\s+/g, ' ').trim()) || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
-      const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
-      const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(q)}&version=${encodeURIComponent(p ? p.version : '')}&loader=${ld}&page=${EX.page}`);
-      d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));
-      EX.res = { hits: d.hits.map(cfToProj), total_hits: d.total, alt: [], src: 'curseforge' };
-    } catch (e) { EX.res = { error: e.message }; }
-    EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml(); deepCheck(); return;
-  }
-  try {
-    let res;
+  // «hidden names fabric» → «hidden names» (el cargador ya lo filtra el perfil)
+  const q = EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
+  const mrTask = (async () => {
     if (th && !EX.q) {
-      // tema: une varias búsquedas y ordena por descargas
       const all = await Promise.all(th.w.split(' ').map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=25&index=downloads`)));
-      const seen = new Map(); all.flatMap((r) => r.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
+      const seen = new Map(); all.flatMap((r2) => r2.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
       const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
-      res = { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
-    } else {
-      // «hidden names fabric» → busca «hidden names» (el cargador ya lo filtra el perfil)
-      const q = EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
-      res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
-      res.alt = [];
-      if (q && EX.page === 0 && res.total_hits < 6) {
-        // Lo mismo sin filtrar por versión ni cargador: para explicar por qué no aparece
-        const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
-        const seen = new Set(res.hits.map((h) => h.project_id));
-        res.alt = all.hits.filter((h) => !seen.has(h.project_id)).slice(0, 6);
-      }
+      return { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
     }
-    EX.res = res;
-  } catch (e) { EX.res = { error: e.message }; }
+    const res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
+    res.alt = [];
+    if (q && EX.page === 0 && res.total_hits < 6) {
+      const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
+      const seen = new Set(res.hits.map((h) => h.project_id)); res.alt = all.hits.filter((h) => !seen.has(h.project_id)).slice(0, 6);
+    }
+    return res;
+  })();
+  const cfTask = !CFON ? Promise.resolve(null) : (async () => {
+    const cq = q || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
+    const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
+    const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(cq)}&version=${encodeURIComponent(p ? p.version : '')}&loader=${ld}&page=${EX.page}`);
+    d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));
+    return { hits: d.hits.map(cfToProj), total_hits: d.total };
+  })().catch(() => null);
+  const [mrR, cfR] = await Promise.all([mrTask.catch((e) => ({ error: e.message })), cfTask]);
+  if (my !== SEARCH_N) return;
+  if (mrR.error && !cfR) EX.res = { error: mrR.error };
+  else {
+    const a = mrR.error ? [] : mrR.hits, b = cfR ? cfR.hits : [];
+    EX.res = { hits: mergeHits(a, b, !q), total_hits: (mrR.error ? 0 : mrR.total_hits) + (cfR ? cfR.total_hits : 0), per: Math.max(mrR.error ? 0 : PER, cfR ? 20 : 0), alt: (mrR.alt || []).filter((h) => !b.some((x) => normT(x.title) === normT(h.title))), srcs: [!mrR.error && 'Modrinth', cfR && 'CurseForge'].filter(Boolean) };
+  }
   EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
   deepCheck();
 }
 // Revisión a fondo con Modrinth: incompatibilidades que declara cada mod
 async function deepCheck() {
-  const p = cur(); if (!p || !EX.res || !EX.res.hits || (EX.type !== 'mod' && EX.src !== 'curseforge')) return;
+  const p = cur(); if (!p || !EX.res || !EX.res.hits) return;
   const have = new Set(p.mods.map((m) => m.id));
   await Promise.all(EX.res.hits.map(async (h) => {
+    if (EX.type !== 'mod' && !h.cf) return;
     const el = document.getElementById('st-' + h.project_id); if (!el) return;
     const st = issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p);
     try {
@@ -1095,12 +1114,19 @@ async function deepCheck() {
   }));
 }
 async function modSheet(id) { return showDetail(id, true); }
+// Actualiza solo lo que cambió (sin volver a dibujar la lista: no parpadea)
 function refreshExplore() {
   if (VIEW !== 'explorar') return;
-  const p = cur();
-  if ($('#xres')) { $('#xres').innerHTML = resHtml(); deepCheck(); }
-  if ($('#xinst') && p) $('#xinst').innerHTML = instHtml(p);
-  SUG.key = ''; loadSuggestions();
+  const p = cur(); if (!p) return;
+  const have = new Set([...p.mods, ...p.shaders, ...p.packs].map((m) => m.id));
+  document.querySelectorAll('.xr').forEach((row) => {
+    const id = row.dataset.v, slot = row.querySelector('.xi > .btn, .xi > .tag'); if (!slot || slot.classList.contains('r')) return;
+    if (have.has(id) && slot.dataset.act === 'xadd') slot.outerHTML = '<span class="tag">✓ Instalado</span>';
+    else if (!have.has(id) && slot.classList.contains('tag')) slot.outerHTML = `<button class="btn sm" data-act="xadd" data-v="${esc(id)}">Instalar</button>`;
+  });
+  document.querySelectorAll('#sug .sg').forEach((c) => { if (have.has(c.dataset.v)) c.remove(); });
+  if ($('#xinst')) { const y = $('#xinst').scrollTop; $('#xinst').innerHTML = instHtml(p); $('#xinst').scrollTop = y; }
+  deepCheck();
 }
 function paintDetail(html) {
   DET.html = html;
@@ -1303,6 +1329,25 @@ async function loadRealKeys(p) {
   try { REALKEYS[p.id] = await PC.readKeys(p); } catch (_) { return; }
   if (EDIT && EDIT.id === p.id && $('#keys') && KCAP === null) $('#keys').outerHTML = keysCard(EDIT);
 }
+// Guarda la tecla (o botón del mouse) que se pulsó
+function setCaptured(code) {
+  readEdit(); EDIT.options = EDIT.options || {}; EDIT.options.keys = Object.assign({}, EDIT.options.keys, { [KCAP]: code });
+  const id = KCAP; KCAP = null; rerenderEdit();
+  const c = keyConflicts(EDIT).find((x) => x.items.some((b) => b.id === id));
+  toast(c ? `⚠ ${keyLabel(code)} también la usa ${c.items.filter((b) => b.id !== id).map((b) => b.mod + ' (' + b.label + ')').join(', ')}` : `Cambiado a ${keyLabel(code)}`);
+}
+let SWALLOW = false;
+const MOUSEKEY = { 0: 'key.mouse.left', 1: 'key.mouse.middle', 2: 'key.mouse.right', 3: 'key.mouse.4', 4: 'key.mouse.5' };
+document.addEventListener('mousedown', (e) => {
+  if (KCAP === null || !EDIT || e.target.closest('[data-act=kcancel]')) return;
+  e.preventDefault(); e.stopPropagation(); SWALLOW = true;
+  setCaptured(MOUSEKEY[e.button] || 'key.mouse.' + (e.button + 1));
+}, true);
+// el clic que sigue a ese botón no debe activar nada de la pantalla
+document.addEventListener('click', (e) => { if (SWALLOW) { SWALLOW = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('auxclick', (e) => { if (SWALLOW || KCAP !== null) { e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', (e) => { if (KCAP !== null || SWALLOW) e.preventDefault(); }, true);
+document.addEventListener('mouseup', (e) => { if (!SWALLOW) return; if (e.button === 3 || e.button === 4) e.preventDefault(); setTimeout(() => { SWALLOW = false; }, 0); }, true);
 // Aviso antes de jugar si dos acciones usan la misma tecla
 async function keyGate(p) {
   if (PC.readKeys && !REALKEYS[p.id]) { try { REALKEYS[p.id] = await PC.readKeys(p); } catch (_) {} }
@@ -1427,6 +1472,7 @@ document.addEventListener('click', async (e) => {
   try {
     if (a === 'nav') { readEdit(); EDIT = null; VIEW = v; render(); if (v === 'amigos') { loadFriends(); if (NOTIF.unread) call('/notifications/read', {}).then(() => { NOTIF.unread = 0; NOTIF.items.forEach((n) => { n.read = true; }); side(); }); } }
     else if (a === 'wmin' || a === 'wmax' || a === 'wclose') PC.win(a);
+    else if (a === 'sidetoggle') { store.set('noside', !store.get('noside', false)); applySide(); }
     else if (a === 'play') { const p = cur(); if (p) play(p); }
     else if (a === 'selplay') { SEL = v; store.set('sel', v); VIEW = 'inicio'; render(); play(cur()); }
     else if (a === 'pmenu') { if ($('#pmenuw')) $('#pmenuw').remove(); else pmenu(); }
@@ -1470,12 +1516,13 @@ document.addEventListener('click', async (e) => {
     else if (a === 'itoggle' || a === 'iremove') {
       const p = cur(), k = b.dataset.k, m = p && p[k].find((x) => x.id === v); if (!m) return;
       if (a === 'iremove' && !(await ask(`¿Quitar ${m.name} de «${p.name}»?`, 'Quitar'))) return;
-      if (a === 'itoggle') m.off = !m.off; else p[k] = p[k].filter((x) => x.id !== v);
+      if (a === 'itoggle') { m.off = !m.off; b.classList.toggle('on', !m.off); b.setAttribute('aria-checked', !m.off); b.closest('.mi')?.classList.toggle('off', m.off); } else p[k] = p[k].filter((x) => x.id !== v);
       await saveProfile(p); $('#pbarw').innerHTML = pbar(); refreshExplore();
       if (DET.id === v) showDetail(v);
       toast(a === 'iremove' ? `${m.name} quitado` : m.off ? `${m.name} desactivado` : `${m.name} activado`);
     }
     else if (a === 'kcap') { if (!b.dataset.id) return; readEdit(); KCAP = b.dataset.id; rerenderEdit(); $(`[data-act=kcap][data-id="${CSS.escape(KCAP)}"]`)?.focus(); }
+    else if (a === 'kcancel') { KCAP = null; rerenderEdit(); }
     else if (a === 'kreset') { readEdit(); const ks = Object.assign({}, (EDIT.options || {}).keys); delete ks[b.dataset.id]; EDIT.options.keys = ks; rerenderEdit(); }
     else if (a === 'kresetall') { if (!(await ask('¿Volver todas las teclas a las de cada mod?', 'Restablecer', false))) return; readEdit(); EDIT.options.keys = {}; rerenderEdit(); }
     else if (a === 'kfix') { readEdit(); const mv = autoFixKeys(EDIT); rerenderEdit(); toast(mv.length ? `✓ ${mv.length} tecla${mv.length > 1 ? 's' : ''} movida${mv.length > 1 ? 's' : ''}: ${mv.slice(0, 2).join(' · ')}${mv.length > 2 ? '…' : ''}. Recuerda guardar.` : 'No se pudieron mover automáticamente: cámbialas a mano.', 6000); }
@@ -1484,7 +1531,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'kplay') { closeSheet(); SEL = v; store.set('sel', v); if (VIEW !== 'inicio') { VIEW = 'inicio'; render(); } play(cur(), { crash: true, keys: true }); }
     else if (a === 'cfgreset') { EDIT.configs = EDIT.configs || {}; delete EDIT.configs[b.dataset.k]; rerenderEdit(); toast('Vuelve a lo recomendado'); }
     else if (a === 'eopt') { EDIT.options = Object.assign({}, EDIT.options, { [b.dataset.k]: !b.classList.contains('on') }); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); }
-    else if (a === 'xadd') { b.disabled = true; b.textContent = 'Revisando…'; await addItem(v, !!b.dataset.force, b.dataset.type); }
+    else if (a === 'xadd') { const t0 = b.textContent; b.disabled = true; b.textContent = 'Instalando…'; await addItem(v, !!b.dataset.force, b.dataset.type); if (b.isConnected) { b.disabled = false; b.textContent = t0; } }
     else if (a === 'closesheet') closeSheet();
     else if (a === 'facc') { await call('/friends/accept', { id: v }); toast('Ahora son amigos'); loadFriends(); }
     else if (a === 'frem') { await call('/friends/remove', { id: v }); loadFriends(); }
@@ -1512,6 +1559,7 @@ document.addEventListener('input', (e) => {
   if (t.id === 'e-ram') $('#ramv').textContent = (t.value / 1024).toFixed(1) + ' GB';
   if (t.id === 'o-rd') $('#rdv').textContent = t.value;
   if (t.id === 'o-fov') $('#fovv').textContent = t.value;
+  if (t.id === 'kq') { const q = t.value.trim().toLowerCase(); document.querySelectorAll('#keys .krow').forEach((x) => { x.hidden = !!q && !x.dataset.q.includes(q); }); document.querySelectorAll('#keys .kgrp').forEach((g) => { if (q) g.open = true; g.hidden = !!q && ![...g.querySelectorAll('.krow')].some((x) => !x.hidden); }); }
   if (t.classList && t.classList.contains('ox')) { t.dataset.d = '1'; const l = document.getElementById(t.id + '-v'); if (l) l.textContent = t.value; }
   if (t.classList && t.classList.contains('cfgr')) { setCfg(t.dataset.k, t.dataset.q, +t.value); const l = document.getElementById(`cv-${t.dataset.k}-${t.dataset.q}`); if (l) l.textContent = t.value; }
 });
@@ -1532,12 +1580,10 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { KCAP = null; rerenderEdit(); return; }
     const code = e.key === 'Delete' || e.key === 'Backspace' ? 'key.keyboard.unknown' : evToKey(e);
     if (!code) { toast('Esa tecla no se puede usar en Minecraft'); return; }
-    readEdit(); EDIT.options = EDIT.options || {}; EDIT.options.keys = Object.assign({}, EDIT.options.keys, { [KCAP]: code });
-    const id = KCAP; KCAP = null; rerenderEdit();
-    const c = keyConflicts(EDIT).find((x) => x.items.some((b) => b.id === id));
-    toast(c ? `⚠ ${keyLabel(code)} también la usa ${c.items.filter((b) => b.id !== id).map((b) => b.mod + ' (' + b.label + ')').join(', ')}` : `Tecla cambiada a ${keyLabel(code)}`);
+    setCaptured(code);
     return;
   }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B') && !/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) { e.preventDefault(); store.set('noside', !store.get('noside', false)); applySide(); return; }
   if (e.key === 'Enter' && e.target.closest && e.target.closest('.xr, .sg') && e.target.matches('.xr, .sg')) { e.preventDefault(); e.target.click(); return; }
   if (e.key === 'Enter' && e.target.id === 'e-name') { e.preventDefault(); $('[data-act=saveprof]')?.click(); return; } if (e.key === 'Escape') { $('#pmenuw')?.remove(); closeSheet(); $('#fakeml')?.remove(); } });
 document.addEventListener('submit', async (e) => {
