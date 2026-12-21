@@ -1,6 +1,6 @@
 // VOXEL Launcher (beta) · proceso principal de Electron
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, safeStorage, Menu, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -49,7 +49,8 @@ function createWindow() {
     try { const u = new URL(url); if (u.origin === new URL(ORIGIN).origin && !u.pathname.startsWith('/beta') && !u.pathname.startsWith('/api')) win.loadURL(ORIGIN + '/beta/?desktop=1'); } catch (_) {}
   });
   win.webContents.on('did-fail-load', (_e, code, _d, url, isMain) => { if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html')); });
-  win.loadURL(START);
+  // siempre la interfaz más nueva: sin copia guardada de la página
+  session.defaultSession.clearCache().catch(() => {}).finally(() => win.loadURL(START + '&t=' + Date.now(), { extraHeaders: 'pragma: no-cache\n' }));
 }
 
 // Solo la página de VOXEL puede usar las funciones de la PC

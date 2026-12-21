@@ -676,6 +676,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
+const UI_VER = '2026.12.21-3'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -703,7 +704,7 @@ function side() {
   const n = [['inicio', 'Inicio', 'home'], ['perfiles', 'Perfiles', 'box'], ['explorar', 'Explorar', 'search'], ['amigos', 'Amigos', 'friends'], ['servidor', 'Servidor', 'server'], ['ajustes', 'Ajustes', 'gear']];
   const badge = (k) => k === 'amigos' && (NOTIF.unread || MSG.unread || (FR && FR.incoming.length)) ? `<span class="cnt">${Math.min(9, NOTIF.unread + MSG.unread + (FR ? FR.incoming.length : 0))}</span>` : '';
   $('#side').innerHTML = USER ? n.map(([k, l, i]) => `<button class="nv ${VIEW === k ? 'on' : ''}" data-act="nav" data-v="${k}" aria-current="${VIEW === k ? 'page' : 'false'}">${ic(i)}<span>${l}</span>${badge(k)}</button>`).join('') +
-    `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small></div></div>` : '';
+    `<div class="gr"></div><div class="me">${avatar(USER, 36)}<div style="min-width:0"><b>${esc(USER.name)}</b><small>${USER.premium ? '✓ Premium' + (USER.mcName ? ' · ' + esc(USER.mcName) : '') : 'Cuenta VOXEL'}</small><small style="opacity:.55;font-size:10.5px">Interfaz ${UI_VER}${PC.desktop ? ' · app ' + esc(PC.version || '') : ''}</small></div></div>` : '';
 }
 function applySide() { const on = store.get('noside', false); document.querySelector('.body').classList.toggle('noside', on); const t = $('#sbt'); if (t) { t.setAttribute('aria-label', on ? 'Mostrar la barra lateral' : 'Ocultar la barra lateral'); t.setAttribute('aria-pressed', String(on)); } }
 function render() {
@@ -1070,7 +1071,7 @@ function resHtml() {
     ${EX.res.smartHtml || ''}${EX.res.hits.map((h, i) => { const st = p && EX.type !== 'modpack' && (EX.type === 'mod' || h.cf) ? issuesFor({ id: h.project_id, slug: h.slug, name: h.title }, p) : null; const blk = isBlocked(h.project_id); const lds = (h.categories && h.categories.length ? h.categories : h.loaders || []).filter((c) => LOADERS.includes(c) || ['iris', 'optifine', 'canvas'].includes(c));
       return `<div class="xr ${st && st.crash.length ? 'bad' : st && (st.soft.length || st.keys.length) ? 'warn' : ''} ${EX.selId === h.project_id ? 'on' : ''}" data-act="xsel" data-v="${esc(h.project_id)}" tabindex="0" role="button" aria-label="Ver ${esc(h.title)}" style="animation-delay:${i * 25}ms">
       <div class="xi">${h.icon_url ? `<img src="${esc(h.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}${blk ? '<span class="tag r">🚫 Bloqueado</span>' : EX.type === 'modpack' ? `<button class="btn sm" data-act="packinst" data-v="${esc(h.project_id)}">Instalar</button>` : have.has(h.project_id) ? '<span class="tag">✓ Instalado</span>' : `<button class="btn sm" data-act="xadd" data-v="${esc(h.project_id)}" ${p ? '' : 'disabled'}>Instalar</button>`}</div>
-      <div style="min-width:0"><h3>${esc(h.title)}</h3><div class="au">Autor: <b>${esc(h.author || '—')}</b></div><p>${esc(h.description)}</p>
+      <div style="min-width:0"><h3>${esc(h.title)}${h.rec ? ' <span class="tag" style="vertical-align:middle;font-size:11px">⭐ Recomendado</span>' : ''}</h3><div class="au">Autor: <b>${esc(h.author || '—')}</b></div><p>${esc(h.description)}</p>
         <div class="meta"><span>Descargas: <b>${fmtN(h.downloads)}</b></span><span>Actualizado: <b>${fdate(h.date_modified || h.updated)}</b></span><span>Última versión del juego: <b>${esc(lastMc(h.versions || h.game_versions))}</b></span></div>
         <div class="row" style="gap:6px;margin-top:8px"><span class="src ${h.cf ? 'cf' : 'mr'}">${h.cf ? 'CurseForge' : 'Modrinth'}</span>${h.alsoCf ? '<span class="src cf" title="También está en CurseForge">+ CurseForge</span>' : ''}${lds.slice(0, 4).map((l) => `<span class="lb2 ${p && l === p.loader ? 'g' : ''}">${esc(LDN[l] || l)}</span>`).join('')}</div>
         ${blk ? `<div class="st"><span class="crash">🚫 Bloqueado por VOXEL: ${esc(blk.reason || 'sin motivo')}</span></div>` : st ? `<div class="st" id="st-${esc(h.project_id)}">${stHtml(st, true)}</div>` : ''}</div>
@@ -1094,79 +1095,93 @@ async function smartAsk(q, type, ai) {
   try { const r = await fetch(`/api/smart?type=${type}${ai ? '&ai=1' : ''}&q=${encodeURIComponent(q)}`, { signal: ctl.signal }); return r.ok ? await r.json() : null; } catch (_) { return null; } finally { clearTimeout(t); }
 }
 const norm2 = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
-async function smartPicks(sm, type) {
+// Mods recomendados por el buscador, ya en forma de resultado (solo los que sirven para tu perfil)
+const asHit = (x) => ({ project_id: x.id, id: x.id, slug: x.slug, title: x.title, description: x.description, downloads: x.downloads, author: '', icon_url: x.icon_url, categories: [...(x.categories || []), ...(x.loaders || [])], versions: x.game_versions || [], date_modified: x.updated, project_type: x.project_type, rec: true });
+const fitsProf = (h, p) => !p || EX.type === 'modpack' || EX.type === 'resourcepack' || ((h.versions || []).includes(p.version) && (EX.type !== 'mod' || p.loader === 'vanilla' || (h.categories || []).includes(p.loader) || (p.loader === 'quilt' && (h.categories || []).includes('fabric'))));
+async function smartPicks(sm, f, p) {
   const out = [];
   try {
-    if (sm.picks.length) (await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(sm.picks))}`)).forEach((x) => { if (x.project_type === type) out.push(x); });
-    for (const n of sm.names || []) {
-      const d = await mr(`/search?query=${encodeURIComponent(n)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${type}`]]))}&limit=1`);
+    if (sm.picks.length) (await mr(`/projects?ids=${encodeURIComponent(JSON.stringify(sm.picks))}`)).forEach((x) => { const h = asHit(x); if (x.project_type === EX.type && fitsProf(h, p)) out.push(h); });
+    out.sort((a2, b2) => sm.picks.indexOf(a2.slug) - sm.picks.indexOf(b2.slug));
+    await Promise.all((sm.names || []).map(async (n) => {
+      const d = await mr(`/search?query=${encodeURIComponent(n)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=1`);
       // solo si el nombre de verdad se parece (la IA a veces inventa nombres)
       const h = d.hits[0], ws = norm2(n).split(' ').filter((w) => w.length > 3);
-      if (h && ws.length && ws.filter((w) => norm2(h.title).includes(w)).length >= Math.ceil(ws.length / 2) && !out.some((x) => x.id === h.project_id)) out.push({ id: h.project_id, title: h.title, description: h.description, icon_url: h.icon_url, slug: h.slug });
-    }
+      if (h && ws.length && ws.filter((w) => norm2(h.title).includes(w)).length >= Math.ceil(ws.length / 2) && !out.some((x) => x.project_id === h.project_id)) out.push({ ...h, rec: true });
+    }));
   } catch (_) {}
   return out.slice(0, 6);
 }
-function smartHtml(sm, picks, typed) {
+function smartHtml(sm, typed) {
   if (!sm) return '';
-  if (sm.fixed) return `<div class="smart"><div class="sh">✏️ ¿Quisiste decir <b>${esc(sm.fix.name)}</b>? Te muestro esos resultados · <button class="lnk" data-act="xexact">buscar «${esc(typed)}» tal cual</button></div></div>`;
-  if (!sm.understood && !picks.length) return '';
-  return `<div class="smart" role="note"><div class="sh">🤖 <b>VOXEL entendió:</b> ${esc(sm.understood || typed)}${sm.ai ? ' <span class="tag" title="Lo interpretó la IA">IA</span>' : ''}${sm.queries.length ? ` · busco «${esc(sm.queries.join('», «'))}»` : ''} · <button class="lnk" data-act="xexact">buscar «${esc(typed)}» tal cual</button></div>
-    ${picks.length ? `<div class="sp">${picks.map((x) => `<button class="spk" data-act="xsel" data-v="${esc(x.id)}" title="Ver ${esc(x.title)}">${x.icon_url ? `<img src="${esc(x.icon_url)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<span style="min-width:0"><b>${esc(x.title)}</b><small>${esc(x.description || '')}</small></span></button>`).join('')}</div>` : ''}</div>`;
+  const raw = ` · <button class="lnk" data-act="xexact">buscar «${esc(typed)}» tal cual</button>`;
+  if (sm.fix) return `<div class="smart"><div class="sh">✏️ ¿Quisiste decir <b>${esc(sm.fix.name)}</b>? Te muestro esos resultados${raw}</div></div>`;
+  if (!sm.understood && !sm.queries.length && !sm.cats.length) return '';
+  const what = [...sm.queries.map((x) => '«' + x + '»'), ...sm.cats.map((c) => 'categoría ' + (((CATS[EX.type] || []).find((x) => x[0] === c) || Object.values(CATS).flat().find((x) => x[0] === c) || [c, c])[1]))].join(', ');
+  return `<div class="smart" role="note"><div class="sh">🤖 <b>VOXEL entendió:</b> ${esc(sm.understood || typed)}${sm.ai ? ' <span class="tag" title="Lo interpretó la IA">IA</span>' : ''}${what ? ` · busqué ${esc(what)}` : ''}${raw}</div></div>`;
 }
+const isDesc = (t) => t.trim().split(/\s+/).length >= 3;
 async function search() {
-  const p = cur(), my = ++SEARCH_N; EX.loading = true; if ($('#xres')) $('#xres').innerHTML = resHtml();
+  const p = cur(), my = ++SEARCH_N; EX.loading = true;
   const typed = EX.q.trim();
-  let sm = null, picksP = Promise.resolve([]), smQ = '';
-  if (typed && !EX.exact && EX.page === 0 || typed && !EX.exact && EX.smartQ && EX.smartQ.q === typed) {
-    sm = EX.page === 0 ? await smartAsk(typed, EX.type, EX.ai) : EX.smartQ.sm;
-    if (my !== SEARCH_N) return;
-    if (sm && sm.queries.length) { smQ = sm.queries.join(' '); if (EX.page === 0) picksP = smartPicks(sm, EX.type); }
-    else if (sm && sm.fix) { smQ = sm.fix.name; sm.fixed = true; }
-    EX.smartQ = { q: typed, sm };
-    // si no entendió por reglas y es una descripción, le pregunta a la IA (solo cuando dejas de escribir o pulsas Enter)
-    if (sm && sm.canAI && !EX.ai && !sm.understood) { clearTimeout(EX.aiT); EX.aiT = setTimeout(() => { if (EX.q.trim() === typed && VIEW === 'explorar') { EX.ai = true; search(); } }, 1400); }
-  }
+  let sm = null;
+  if (typed && !EX.exact) {
+    if (EX.page === 0 || !EX.smartQ || EX.smartQ.q !== typed) {
+      if ($('#xres')) $('#xres').innerHTML = (isDesc(typed) || EX.ai ? '<div class="smart"><div class="sh">🤖 <b>VOXEL está pensando</b> qué mod buscas…</div></div>' : '') + resHtml();
+      sm = await smartAsk(typed, EX.type, EX.ai);
+      if (my !== SEARCH_N) return;
+      EX.smartQ = { q: typed, sm };
+    } else sm = EX.smartQ.sm;
+  } else if ($('#xres')) $('#xres').innerHTML = resHtml();
+  if (sm && !sm.fix && !sm.queries.length && !sm.cats.length && !(sm.names || []).length) sm = sm.canAI ? { ...sm, empty: true } : null;
   const f = [[`project_type:${EX.type}`]];
   if (p && EX.type !== 'modpack') { f.push([`versions:${p.version}`]); if (EX.type === 'mod' && p.loader !== 'vanilla') f.push(p.loader === 'quilt' ? ['categories:quilt', 'categories:fabric'] : [`categories:${p.loader}`]); if (EX.type === 'shader') f.push([`categories:${loaderFacet(p, 'shader')}`]); }
   const th = THEMEQ[EX.cat];
   const cat = th ? th.c : EX.cat;
   if (cat) f.push([`categories:${cat}`]);
+  const smart = sm && !sm.empty && !sm.fix && (sm.queries.length || sm.cats.length);
   // «hidden names fabric» → «hidden names» (el cargador ya lo filtra el perfil)
-  const q = smQ || EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|modpacks?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
+  const q = sm && sm.fix ? sm.fix.name : smart ? sm.queries[0] || '' : EX.q.replace(/\b(fabric|forge|neoforge|quilt|mods?|modpacks?|minecraft|1\.\d+(\.\d+)?)\b/gi, ' ').replace(/\s+/g, ' ').trim() || EX.q;
+  const S = (qq, ff, n, off, idx) => mr(`/search?query=${encodeURIComponent(qq)}&facets=${encodeURIComponent(JSON.stringify(ff))}&limit=${n}&offset=${off}&index=${idx}`);
   const mrTask = (async () => {
     if (th && !EX.q) {
-      const all = await Promise.all(th.w.split(' ').map((w) => mr(`/search?query=${encodeURIComponent(w)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=25&index=downloads`)));
+      const all = await Promise.all(th.w.split(' ').map((w) => S(w, f, 25, 0, 'downloads')));
       const seen = new Map(); all.flatMap((r2) => r2.hits).forEach((h) => { if (!seen.has(h.project_id)) seen.set(h.project_id, h); });
       const hits = [...seen.values()].sort((a, b) => b.downloads - a.downloads);
       return { hits: hits.slice(EX.page * PER, EX.page * PER + PER), total_hits: hits.length };
     }
-    let res = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=${q ? 'relevance' : 'downloads'}`);
-    // si juntar todo lo que entendió no da resultados, prueba con lo principal
-    if (!res.total_hits && sm && sm.queries.length > 1) res = await mr(`/search?query=${encodeURIComponent(sm.queries[0])}&facets=${encodeURIComponent(JSON.stringify(f))}&limit=${PER}&offset=${EX.page * PER}&index=relevance`);
+    if (smart) {
+      // una búsqueda corta por cada idea (Modrinth exige que calcen todas las palabras) + sus categorías
+      const lists = await Promise.all([...sm.queries.map((x) => S(x, f, PER, EX.page * PER, 'relevance')), ...sm.cats.map((c) => S('', [...f, [`categories:${c}`]], PER, EX.page * PER, 'downloads'))]);
+      const seen = new Set(), hits = [];
+      for (let i = 0; i < PER * 2; i++) for (const l of lists) { const h = l.hits[i]; if (h && !seen.has(h.project_id)) { seen.add(h.project_id); hits.push(h); } }
+      return { hits: hits.slice(0, PER + 6), total_hits: Math.max(0, ...lists.map((l) => l.total_hits)), alt: [] };
+    }
+    const res = await S(q, f, PER, EX.page * PER, q ? 'relevance' : 'downloads');
     res.alt = [];
     if (q && EX.page === 0 && res.total_hits < 6 && EX.type !== 'modpack') {
-      const all = await mr(`/search?query=${encodeURIComponent(q)}&facets=${encodeURIComponent(JSON.stringify([[`project_type:${EX.type}`]]))}&limit=8&index=relevance`);
+      const all = await S(q, [[`project_type:${EX.type}`]], 8, 0, 'relevance');
       const seen = new Set(res.hits.map((h) => h.project_id)); res.alt = all.hits.filter((h) => !seen.has(h.project_id)).slice(0, 6);
     }
     return res;
   })();
-  const cfTask = !CFON ? Promise.resolve(null) : (async () => {
-    const cq = (sm && sm.queries.length ? sm.queries[0] : q) || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
+  const cq = q || (th ? th.w.split(' ')[0] : EX.cat ? (CATS[EX.type].find((c) => c[0] === EX.cat) || ['', ''])[1].replace(/[^\p{L} ]/gu, '').trim() : '');
+  const cfTask = !CFON || (smart && !cq) ? Promise.resolve(null) : (async () => {
     const ld = EX.type === 'mod' && p && p.loader !== 'vanilla' ? p.loader : '';
     const d = await call(`/cf/search?type=${EX.type}&q=${encodeURIComponent(cq)}&version=${encodeURIComponent(p && EX.type !== 'modpack' ? p.version : '')}&loader=${ld}&page=${EX.page}`);
     d.hits.forEach((h) => cfCache.set('p' + h.id, Promise.resolve(cfToProj(h))));
     return { hits: d.hits.map(cfToProj), total_hits: d.total };
   })().catch(() => null);
-  const [mrR, cfR] = await Promise.all([mrTask.catch((e) => ({ error: e.message })), cfTask]);
+  const picksP = sm && !sm.empty && EX.page === 0 ? smartPicks(sm, f, p) : Promise.resolve([]);
+  const [mrR, cfR, picks] = await Promise.all([mrTask.catch((e) => ({ error: e.message })), cfTask, picksP]);
   if (my !== SEARCH_N) return;
-  if (mrR.error && !cfR) EX.res = { error: mrR.error };
+  if (mrR.error && !cfR && !picks.length) EX.res = { error: mrR.error };
   else {
     const a = mrR.error ? [] : mrR.hits, b = cfR ? cfR.hits : [];
-    const picks = await picksP; if (my !== SEARCH_N) return;
-    picks.forEach((x) => HITS.set(x.id, { author: '' }));
-    const merged = mergeHits(a, b, !q), shown = new Set(merged.slice(0, 4).map((h) => h.project_id));
-    EX.res = { smartHtml: smartHtml(sm, picks.filter((x) => !shown.has(x.id)), typed), hits: merged, total_hits: (mrR.error ? 0 : mrR.total_hits) + (cfR ? cfR.total_hits : 0), per: Math.max(mrR.error ? 0 : PER, cfR ? 20 : 0), alt: (mrR.alt || []).filter((h) => !b.some((x) => normT(x.title) === normT(h.title))), srcs: [!mrR.error && 'Modrinth', cfR && 'CurseForge'].filter(Boolean) };
+    const merged = mergeHits(a, b, !q && !smart), pk = new Set(picks.map((x) => x.project_id));
+    EX.res = { smartHtml: smartHtml(sm && !sm.empty ? sm : null, typed), hits: [...picks, ...merged.filter((h) => !pk.has(h.project_id))], total_hits: (mrR.error ? 0 : mrR.total_hits) + (cfR ? cfR.total_hits : 0) + picks.length, per: Math.max(mrR.error ? 0 : PER, cfR ? 20 : 0), alt: (mrR.alt || []).filter((h) => !b.some((x) => normT(x.title) === normT(h.title))), srcs: [!mrR.error && 'Modrinth', cfR && 'CurseForge'].filter(Boolean) };
+    // pocas coincidencias y no la entendió: le pregunta a la IA
+    if (sm && sm.canAI && !sm.ai && !EX.ai && !sm.understood && EX.res.hits.length < 4) { clearTimeout(EX.aiT); EX.aiT = setTimeout(() => { if (EX.q.trim() === typed && VIEW === 'explorar') { EX.ai = true; search(); } }, 700); }
   }
   EX.loading = false; if ($('#xres')) $('#xres').innerHTML = resHtml();
   deepCheck();
