@@ -1,6 +1,14 @@
 name: Probar VOXEL Connect en Forge y NeoForge
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      mods:
+        description: 'Carpetas a probar (JSON)'
+        default: '["forge-1.20.1","neoforge-1.21.1"]'
+
+permissions:
+  contents: write
 
 jobs:
   test:
@@ -8,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mod: [forge-1.20.1, neoforge-1.21.1]
+        mod: ${{ fromJson(inputs.mods) }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -29,6 +37,12 @@ jobs:
           xdotool key Return || true; sleep 3
           import -window root shot2.png || true
           grep -iE "voxel|crash|exception" run.log | head -40 || true
+      - name: Guardar capturas en la rama ci-shots
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp mod/${{ matrix.mod }}/shot*.png /tmp/s/ 2>/dev/null; grep -iE "voxel|crash|exception|error" mod/${{ matrix.mod }}/run.log | grep -v "OpenAL\|flite\|Narrator" | head -80 > /tmp/s/log.txt || true
+          cd /tmp/s && git init -q && git checkout -q -b ci-shots-${{ matrix.mod }} && git add -A && git -c user.name=bot -c user.email=bot@x commit -qm shots
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots-${{ matrix.mod }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
