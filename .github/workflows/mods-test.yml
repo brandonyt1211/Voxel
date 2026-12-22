@@ -34,8 +34,12 @@ jobs:
           sleep 40
           export DISPLAY=:77 XAUTHORITY=$(ls /tmp/xvfb-run.*/Xauthority | head -1)
           import -window root shot1.png || true
-          xdotool key Return || true; sleep 3
+          xdotool mousemove 638 567 click 1 || true; sleep 4
           import -window root shot2.png || true
+          xdotool mousemove 955 355 click 1 || true; sleep 4
+          import -window root shot3.png || true
+          xdotool key Escape || true; sleep 1; xdotool mousemove 955 403 click 1 || true; sleep 4
+          import -window root shot4.png || true
           grep -iE "voxel|crash|exception" run.log | head -40 || true
       - name: Guardar capturas en la rama ci-shots
         if: always()
