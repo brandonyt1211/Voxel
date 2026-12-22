@@ -6,3 +6,4 @@ mod/**/.gradle/
 mod/**/run/
 launcher-app/node_modules/
 launcher-app/dist/
+__pycache__/

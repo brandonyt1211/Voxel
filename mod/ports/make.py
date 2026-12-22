@@ -4,6 +4,7 @@ import os, re, shutil, sys, glob, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # mc: (yarn, fabric-api, java, rango de minecraft en fabric.mod.json)
 T = {
+ '1.19.4':  ('1.19.4+build.2',  '0.87.2+1.19.4',  17, '>=1.19.3 <1.20'),
  '1.20.2':  ('1.20.2+build.4',  '0.91.6+1.20.2',  17, '1.20.2'),
  '1.20.4':  ('1.20.4+build.3',  '0.97.3+1.20.4',  17, '>=1.20.3 <1.20.5'),
  '1.20.6':  ('1.20.6+build.3',  '0.100.8+1.20.6', 21, '>=1.20.5 <1.21'),

@@ -742,7 +742,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
-const UI_VER = '2026.12.21-7'; // sube con cada cambio de la interfaz
+const UI_VER = '2026.12.21-8'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -1532,9 +1532,11 @@ async function keyGate(p) {
 }
 // VOXEL Connect (menú de VOXEL dentro del juego): un jar por familia de versiones de Fabric (Quilt también los carga)
 function connectJarFor(p) {
-  if (p.loader !== 'fabric' && p.loader !== 'quilt') return '';
   const v = p.version, n = vnum(v), at = (x) => vnum(x);
-  const fam = [['1.20', '1.20.1', '1.20.1'], ['1.20.2', '1.20.2', '1.20.2'], ['1.20.3', '1.20.4', '1.20.4'], ['1.20.5', '1.20.6', '1.20.6'], ['1.21', '1.21.1', '1.21.1'], ['1.21.2', '1.21.3', '1.21.3'],
+  if (p.loader === 'forge') return n >= at('1.20') && n <= at('1.20.1') ? 'voxel-connect-forge-1.20.1.jar' : '';
+  if (p.loader === 'neoforge') return n >= at('1.21') && n <= at('1.21.1') ? 'voxel-connect-neoforge-1.21.1.jar' : '';
+  if (p.loader !== 'fabric' && p.loader !== 'quilt') return '';
+  const fam = [['1.19.3', '1.19.4', '1.19.4'], ['1.20', '1.20.1', '1.20.1'], ['1.20.2', '1.20.2', '1.20.2'], ['1.20.3', '1.20.4', '1.20.4'], ['1.20.5', '1.20.6', '1.20.6'], ['1.21', '1.21.1', '1.21.1'], ['1.21.2', '1.21.3', '1.21.3'],
     ['1.21.4', '1.21.4', '1.21.4'], ['1.21.5', '1.21.5', '1.21.5'], ['1.21.6', '1.21.8', '1.21.8'], ['1.21.9', '1.21.10', '1.21.10'], ['1.21.11', '1.21.11', '1.21.11']];
   const f = fam.find(([a, z]) => n >= at(a) && n <= at(z));
   return f ? `voxel-connect-fabric-${f[2]}.jar` : '';

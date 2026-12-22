@@ -1,0 +1,38 @@
+name: Probar VOXEL Connect en Forge y NeoForge
+
+on: workflow_dispatch
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [forge-1.20.1, neoforge-1.21.1]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick xdotool > /dev/null
+      - name: Abrir Minecraft con el mod y sacar capturas
+        working-directory: mod/${{ matrix.mod }}
+        run: |
+          chmod +x gradlew
+          ./gradlew compileJava --no-daemon -q
+          (xvfb-run -n 77 -s "-screen 0 1280x720x24" ./gradlew runClient --no-daemon > run.log 2>&1 &)
+          for i in $(seq 1 60); do sleep 10; grep -qE "Sound engine started|Created: 1024x512x0 minecraft:textures/atlas/gui|Exception in thread|---- Minecraft Crash Report" run.log && break; done
+          sleep 40
+          export DISPLAY=:77 XAUTHORITY=$(ls /tmp/xvfb-run.*/Xauthority | head -1)
+          import -window root shot1.png || true
+          xdotool key Return || true; sleep 3
+          import -window root shot2.png || true
+          grep -iE "voxel|crash|exception" run.log | head -40 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.mod }}
+          path: |
+            mod/${{ matrix.mod }}/shot*.png
+            mod/${{ matrix.mod }}/run.log
