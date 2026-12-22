@@ -1,0 +1,63 @@
+name: Compilar VOXEL Connect (Forge y NeoForge)
+
+on:
+  push:
+    branches: [main]
+    paths: ['mod/forge-*/**', 'mod/neoforge-*/**', '.github/workflows/mods.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: mods
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mod: [forge-1.20.1, neoforge-1.21.1]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Compilar ${{ matrix.mod }}
+        working-directory: mod/${{ matrix.mod }}
+        run: chmod +x gradlew && ./gradlew build --no-daemon --stacktrace
+      - name: Guardar el jar
+        run: |
+          mkdir -p out
+          J=$(ls mod/${{ matrix.mod }}/build/libs/*.jar | grep -v -- '-sources\|-slim\|-dev' | head -1)
+          cp "$J" out/voxel-connect-${{ matrix.mod }}.jar
+          unzip -l out/*.jar | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.mod }}
+          path: out/*.jar
+
+  publish:
+    needs: build
+    if: always() && contains(needs.build.result, 'success') || needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Subir los jars a la web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          cp out/*.jar public/downloads/
+          git config user.name "VOXEL bot"; git config user.email "bot@voxel.local"
+          git add public/downloads/*.jar
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "VOXEL Connect: jars de Forge/NeoForge compilados"
+          git push
+          gh workflow run deploy.yml --ref main
