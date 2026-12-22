@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All-Rights-Reserved"
+[[mods]]
+modId="voxelconnect"
+version="1.0.0"
+displayName="VOXEL Connect"
+authors="Kenji_Nak"
+description='''Amigos, mensajes y mundos de VOXEL dentro de Minecraft. No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.'''
+[[dependencies.voxelconnect]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.9,1.21.11)"
+ordering="NONE"
+side="CLIENT"

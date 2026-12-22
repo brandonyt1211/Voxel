@@ -60,6 +60,35 @@ side="CLIENT"
 '''
     open(os.path.join(res, 'neoforge.mods.toml' if neo else 'mods.toml'), 'w').write(toml)
     if not neo: open(os.path.join(dst, 'src/main/resources/pack.mcmeta'), 'w').write('{"pack":{"description":"VOXEL Connect","pack_format":15}}')
+    # archivos de compilación de NeoForge (ModDevGradle)
+    if neo and neo_ver:
+        for x in ['gradle', 'gradlew']:
+            if not os.path.exists(os.path.join(dst, x)):
+                (shutil.copytree if x == 'gradle' else shutil.copy2)(os.path.join(ROOT, 'fabric-1.21.1', x), os.path.join(dst, x))
+        open(os.path.join(dst, 'settings.gradle'), 'w').write(f"""pluginManagement {{
+    repositories {{
+        gradlePluginPortal()
+        maven {{ url = 'https://maven.neoforged.net/releases' }}
+    }}
+}}
+rootProject.name = 'voxel-connect-neoforge-{mc}'
+""")
+        open(os.path.join(dst, 'build.gradle'), 'w').write(f"""plugins {{
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
+}}
+version = '1.0.0'
+group = 'dev.voxel'
+base {{ archivesName = 'voxel-connect-neoforge-{mc}' }}
+java.toolchain.languageVersion = JavaLanguageVersion.of({java})
+neoForge {{
+    version = '{neo_ver}'
+    runs {{ client {{ client(); systemProperty 'voxel.api', 'http://localhost:8787/api' }} }}
+    mods {{ voxelconnect {{ sourceSet sourceSets.main }} }}
+}}
+tasks.withType(JavaCompile).configureEach {{ options.encoding = 'UTF-8' }}
+""")
+        open(os.path.join(dst, 'gradle.properties'), 'w').write('org.gradle.jvmargs=-Xmx3G\norg.gradle.daemon=false\n')
     return dst
 if __name__ == '__main__':
     kind, mc, src, rng = sys.argv[1:5]

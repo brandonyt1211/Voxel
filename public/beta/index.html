@@ -1531,10 +1531,15 @@ async function keyGate(p) {
   return true;
 }
 // VOXEL Connect (menú de VOXEL dentro del juego): un jar por familia de versiones de Fabric (Quilt también los carga)
+// los jars de NeoForge se compilan en GitHub: solo se usan los que ya existen
+const CONNECT_AVAIL = ['neoforge-1.21.1'];
 function connectJarFor(p) {
   const v = p.version, n = vnum(v), at = (x) => vnum(x);
   if (p.loader === 'forge') return n >= at('1.20') && n <= at('1.20.1') ? 'voxel-connect-forge-1.20.1.jar' : '';
-  if (p.loader === 'neoforge') return n >= at('1.21') && n <= at('1.21.1') ? 'voxel-connect-neoforge-1.21.1.jar' : '';
+  if (p.loader === 'neoforge') {
+    const nf = [['1.20.5', '1.20.6', '1.20.6'], ['1.21', '1.21.1', '1.21.1'], ['1.21.2', '1.21.3', '1.21.3'], ['1.21.4', '1.21.4', '1.21.4'], ['1.21.5', '1.21.5', '1.21.5'], ['1.21.6', '1.21.8', '1.21.8'], ['1.21.9', '1.21.10', '1.21.10'], ['1.21.11', '1.21.11', '1.21.11']].find(([a, z]) => n >= at(a) && n <= at(z));
+    return nf && (CONNECT_AVAIL.includes('neoforge-' + nf[2])) ? `voxel-connect-neoforge-${nf[2]}.jar` : '';
+  }
   if (p.loader !== 'fabric' && p.loader !== 'quilt') return '';
   const fam = [['1.19.3', '1.19.4', '1.19.4'], ['1.20', '1.20.1', '1.20.1'], ['1.20.2', '1.20.2', '1.20.2'], ['1.20.3', '1.20.4', '1.20.4'], ['1.20.5', '1.20.6', '1.20.6'], ['1.21', '1.21.1', '1.21.1'], ['1.21.2', '1.21.3', '1.21.3'],
     ['1.21.4', '1.21.4', '1.21.4'], ['1.21.5', '1.21.5', '1.21.5'], ['1.21.6', '1.21.8', '1.21.8'], ['1.21.9', '1.21.10', '1.21.10'], ['1.21.11', '1.21.11', '1.21.11']];
