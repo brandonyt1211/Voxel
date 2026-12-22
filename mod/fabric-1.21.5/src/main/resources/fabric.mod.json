@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "voxelconnect",
+  "version": "${version}",
+  "name": "VOXEL Connect",
+  "description": "Amigos, invitaciones y verificación premium de VOXEL dentro de Minecraft. No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.",
+  "authors": ["Kenji_Nak"],
+  "contact": { "homepage": "https://voxel.brandoncontrerasledezma954.workers.dev" },
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.voxel.connect.VoxelConnect"] },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.21.5",
+    "fabric-api": "*"
+  }
+}

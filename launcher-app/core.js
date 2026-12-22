@@ -403,6 +403,8 @@ async function writeConnect(prof, token, jarUrl) {
   await fsp.writeFile(cfgPath, JSON.stringify(cfg, null, 2));
   // recordar que este jar lo maneja VOXEL
   const mf = path.join(inst, '.voxel-managed.json'); let m = {}; try { m = JSON.parse(await fsp.readFile(mf, 'utf8')); } catch (_) {}
+  // si el perfil cambió de versión, quita el VOXEL Connect anterior (el de otra versión haría fallar el juego)
+  if (m.connect && m.connect !== name && SAFE_NAME.test(m.connect)) await fsp.rm(path.join(inst, 'mods', m.connect), { force: true });
   m.connect = name; await fsp.writeFile(mf, JSON.stringify(m, null, 2));
   return { ok: true };
 }

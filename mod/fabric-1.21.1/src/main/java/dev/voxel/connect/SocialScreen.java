@@ -200,7 +200,7 @@ public class SocialScreen extends Screen {
         ctx.fill(l - 2, TOP - 4, l + lw + 2, height - 34, 0x50000000);
         List<JsonObject> rows = rows();
         int y = TOP;
-        if (rows.isEmpty() && !status.startsWith("Cargando")) ctx.drawTextWrapped(textRenderer, Text.literal("Aún no tienes amigos. Agrega a alguien con su código de VOXEL."), l + 4, y + 4, lw - 8, 0xA0A8A3);
+        if (rows.isEmpty() && !status.startsWith("Cargando")) VoxelMenu.wrap(ctx, textRenderer, Text.literal("Aún no tienes amigos. Agrega a alguien con su código de VOXEL."), l + 4, y + 4, lw - 8, 0xA0A8A3);
         for (int i = listScroll; i < Math.min(rows.size(), listScroll + listRows()); i++) {
             JsonObject f = rows.get(i);
             boolean req = i < incoming.size(), on = online(f), isSel = s(f, "id").equals(selected);

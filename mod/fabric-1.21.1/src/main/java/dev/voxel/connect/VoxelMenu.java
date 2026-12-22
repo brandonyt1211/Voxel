@@ -47,6 +47,10 @@ final class VoxelMenu {
             mineRoom = r.has("mineRoom") && r.get("mineRoom").isJsonObject() ? r.getAsJsonObject("mineRoom") : null;
         }).exceptionally(t -> null);
     }
+    // texto en varias líneas (sin depender de métodos que cambian entre versiones)
+    static void wrap(DrawContext ctx, net.minecraft.client.font.TextRenderer tr, net.minecraft.text.StringVisitable t, int x, int y, int w, int color) {
+        for (net.minecraft.text.OrderedText line : tr.wrapLines(t, w)) { ctx.drawTextWithShadow(tr, line, x, y, color); y += 10; }
+    }
     static String s(JsonObject o, String k) { return o != null && o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
 
     static void install() {
@@ -80,7 +84,7 @@ final class VoxelMenu {
             bs.add(ButtonWidget.builder(Text.literal((bw < 115 ? "Mundos amigos" : "Mundos de amigos") + (worldsCount > 0 ? " · " + worldsCount : "")), b -> client.setScreen(new WorldsScreen(screen)))
                     .tooltip(Tooltip.of(Text.literal("Mundos que tus amigos abrieron: entra con un clic"))).build());
             bs.add(ButtonWidget.builder(Text.literal(bw < 115 ? "Ajustes" : "Ajustes de VOXEL"), b -> client.setScreen(new SocialScreen.SettingsScreen(screen))).build());
-            for (ButtonWidget b : bs) { b.setDimensionsAndPosition(bw, 20, x, y); Screens.getButtons(screen).add(b); y += 24; }
+            for (ButtonWidget b : bs) { b.setWidth(bw); b.setX(x); b.setY(y); Screens.getButtons(screen).add(b); y += 24; }
 
             int hx = x, hy = (pause ? h / 4 + 8 : h / 4 + 48) - 22;
             ScreenEvents.afterRender(screen).register((scr, ctx, mx, my, d) -> drawOverlay(client, ctx, hx, hy, w, h, title));

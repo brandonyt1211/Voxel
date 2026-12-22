@@ -156,7 +156,7 @@ public class HostScreen extends Screen {
             int lw = LW();
             ctx.fill(l - 4, TOP - 6, l + lw + 4, height - 36, 0x50000000);
             ctx.drawTextWithShadow(textRenderer, Text.literal("Nombre del mundo"), l, TOP + 1, VoxelMenu.MUTED);
-            if (height - 66 > TOP + 150) ctx.drawTextWrapped(textRenderer, Text.literal("Tus amigos entran desde su casa con el launcher VOXEL abierto, sin abrir puertos."), l, height - 66, lw, VoxelMenu.DIM);
+            if (height - 66 > TOP + 150) VoxelMenu.wrap(ctx, textRenderer, Text.literal("Tus amigos entran desde su casa con el launcher VOXEL abierto, sin abrir puertos."), l, height - 66, lw, VoxelMenu.DIM);
         }
         int rx = RX(), rw = RW(), y = TOP + 12;
         ctx.fill(rx - 4, TOP - 6, rx + rw + 4, height - 36, 0x50000000);
