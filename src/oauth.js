@@ -118,11 +118,11 @@ async function minecraftProfile(msToken) {
     const mc = await mr.json().catch(() => ({}));
     if (!mc.access_token) {
       console.log('minecraft login', mr.status, JSON.stringify(mc).slice(0, 200));
-      return { error: mr.status === 403 || /app/i.test(JSON.stringify(mc)) ? 'app-no-aprobada' : 'minecraft' };
+      return { error: mr.status === 403 || /app/i.test(JSON.stringify(mc)) ? 'app-no-aprobada' : 'minecraft', detail: `${mr.status} ${mc.errorMessage || mc.error || ''}`.trim().slice(0, 160) };
     }
     const prof = await fetch('https://api.minecraftservices.com/minecraft/profile', { headers: { Authorization: `Bearer ${mc.access_token}` } });
     if (prof.status === 404) return { error: 'sin-minecraft' };
-    if (!prof.ok) return { error: 'minecraft' };
+    if (!prof.ok) return { error: 'minecraft', detail: 'profile ' + prof.status };
     const pr = await prof.json();
     return pr.id && pr.name ? { uuid: pr.id, name: pr.name, access: mc.access_token, expires: Date.now() + (Number(mc.expires_in) || 86400) * 1000 } : { error: 'sin-minecraft' };
   } catch (e) { console.log('minecraft', e && e.message); return { error: 'minecraft' }; }

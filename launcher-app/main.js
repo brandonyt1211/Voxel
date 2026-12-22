@@ -160,7 +160,7 @@ handle('vx:mcLogin', async () => {
       try {
         const r = await api('/mc/ticket/' + ticket);
         if (r.status === 'done') end(() => { writeMc(r.account); resolve(mcPub(r.account)); }, 1200);
-        else if (r.status === 'error' || r.status === 'expired') end(() => reject(new Error(MCERR[r.error] || (r.status === 'expired' ? 'Se acabó el tiempo. Vuelve a intentarlo.' : 'No se pudo iniciar sesión con Microsoft.'))), 5000);
+        else if (r.status === 'error' || r.status === 'expired') end(() => reject(new Error((r.error ? (MCERR[String(r.error).split('|')[0]] || 'No se pudo iniciar sesión con Microsoft.') + (String(r.error).includes('|') ? ' (Mojang: ' + String(r.error).split('|')[1] + ')' : '') : '') || (r.status === 'expired' ? 'Se acabó el tiempo. Vuelve a intentarlo.' : 'No se pudo iniciar sesión con Microsoft.'))), 5000);
       } catch (_) {}
     }, 1500);
     w.on('closed', () => setTimeout(() => { if (!finished) { clearInterval(poll); reject(new Error('Cerraste la ventana de Microsoft.')); } }, 2500));

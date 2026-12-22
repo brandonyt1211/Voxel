@@ -1074,9 +1074,9 @@ async function oauthCallback(req, env, url, prov, secure) {
   if (res.linkUser && res.linkUser.startsWith('mc:')) {
     const t = res.linkUser.slice(3), mc = res.info.minecraft || { error: 'minecraft' };
     const row = await env.DB.prepare('SELECT user_id FROM mc_tickets WHERE ticket = ?').bind(t).first();
-    const h = new Headers({ Location: `${url.origin}/mc-ok?${mc.error ? 'error=' + mc.error : 'ok=1'}` }); h.append('Set-Cookie', clear);
+    const h = new Headers({ Location: `${url.origin}/mc-ok?${mc.error ? 'error=' + mc.error + (mc.detail ? '&d=' + encodeURIComponent(mc.detail) : '') : 'ok=1'}` }); h.append('Set-Cookie', clear);
     if (!row) return new Response(null, { status: 302, headers: h });
-    if (mc.error) await env.DB.prepare('UPDATE mc_tickets SET error = ? WHERE ticket = ?').bind(mc.error, t).run();
+    if (mc.error) await env.DB.prepare('UPDATE mc_tickets SET error = ? WHERE ticket = ?').bind(mc.error + (mc.detail ? '|' + mc.detail : ''), t).run();
     else await env.DB.batch([
       env.DB.prepare('UPDATE mc_tickets SET result = ? WHERE ticket = ?').bind(JSON.stringify({ name: mc.name, uuid: mc.uuid, access: mc.access, expires: mc.expires, refresh: res.refresh }), t),
       env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, premium_note = '' WHERE id = ?").bind(mc.name, row.user_id)
