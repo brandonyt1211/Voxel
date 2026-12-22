@@ -1532,7 +1532,7 @@ async function keyGate(p) {
 }
 // VOXEL Connect (menú de VOXEL dentro del juego): un jar por familia de versiones de Fabric (Quilt también los carga)
 // los jars de NeoForge se compilan en GitHub: solo se usan los que ya existen
-const CONNECT_AVAIL = ['neoforge-1.21.1'];
+const CONNECT_AVAIL = ['neoforge-1.20.6', 'neoforge-1.21.1', 'neoforge-1.21.3', 'neoforge-1.21.4', 'neoforge-1.21.5', 'neoforge-1.21.8', 'neoforge-1.21.10', 'neoforge-1.21.11'];
 function connectJarFor(p) {
   const v = p.version, n = vnum(v), at = (x) => vnum(x);
   if (p.loader === 'forge') return n >= at('1.20') && n <= at('1.20.1') ? 'voxel-connect-forge-1.20.1.jar' : '';
