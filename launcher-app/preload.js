@@ -37,6 +37,16 @@ contextBridge.exposeInMainWorld('voxelDesktop', {
   applyModConfigs: (p, w) => inv('applyModConfigs', plain(p), plain(w)),
   writeLauncherProfile: (p, v) => inv('writeLauncherProfile', plain(p), v),
   openLauncher: (p) => inv('openLauncher', plain(p)),
+  directLaunch: true,
+  mcAccount: () => inv('mcAccount'),
+  mcLogin: () => inv('mcLogin'),
+  mcLogout: () => inv('mcLogout'),
+  launchGame: async (p, versionId, opts, progress) => {
+    const fn = (_e, x, m) => { try { progress(x, m); } catch (_) {} };
+    ipcRenderer.on('vx:progress', fn);
+    try { return await inv('launchGame', plain(p), versionId, plain(opts || {})); } finally { ipcRenderer.removeListener('vx:progress', fn); }
+  },
+  onGameExit: (cb) => ipcRenderer.on('vx:gameExit', (_e, id, code) => { try { cb(id, code); } catch (_) {} }),
   openFolder: (p) => inv('openFolder', plain(p)),
   win: (a) => inv('win', a),
   // túnel para jugar con amigos

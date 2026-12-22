@@ -742,7 +742,7 @@ const SIM = {
   async connectToken() { return 'simulado'; },
   async setConnectToken() {}
 };
-const UI_VER = '2026.12.21-8'; // sube con cada cambio de la interfaz
+const UI_VER = '2026.12.22-1'; // sube con cada cambio de la interfaz
 const PC = window.voxelDesktop || SIM;
 if (PC.desktop) document.body.classList.add('desktop');
 
@@ -1436,17 +1436,22 @@ function vSettings() {
         <div class="opt"><div><b>Memoria RAM</b><small>${SYS && SYS.simulated ? 'Simulada en el celular' : 'Detectada automáticamente'}</small></div><b>${SYS ? Math.round(SYS.ramMB / 1024) + ' GB' : '—'}</b></div>
         <div class="opt"><div><b>Sistema</b><small>${SYS ? SYS.cpus + ' núcleos' : ''}</small></div><span>${esc(SYS ? SYS.os : '—')}</span></div>
         <div class="opt"><div><b>RAM recomendada para Minecraft</b><small>Con mods livianos</small></div><b style="color:var(--acc)">${SYS ? recRam(SYS.ramMB) / 1024 + ' GB' : '—'}</b></div></div>
+      ${PC.directLaunch ? `<div class="card"><h2>Cuenta de Minecraft</h2>
+        ${MCACC ? `<div class="row"><img src="https://mc-heads.net/avatar/${esc(MCACC.uuid)}/48" alt="" width="48" height="48" style="border-radius:10px;image-rendering:pixelated"><div><b>${esc(MCACC.name)}</b><div class="mut" style="font-size:13px">Minecraft Java · cuenta de Microsoft</div></div></div>
+          <div class="row" style="margin-top:14px"><button class="btn sm gh" data-act="mclogin">Cambiar de cuenta</button><button class="btn sm bad" data-act="mclogout">Cerrar sesión de Minecraft</button></div>`
+        : `<p class="mut" style="margin-top:0">Inicia sesión con la cuenta de Microsoft donde tienes Minecraft Java para que VOXEL abra el juego directo, sin el launcher oficial.</p><button class="btn" data-act="mclogin">Iniciar sesión con Microsoft</button>`}
+        <div class="opt" style="margin-top:12px"><div><b>Abrir Minecraft</b><small>${DIRECT() ? 'Directo con VOXEL (más rápido)' : 'Con el Minecraft Launcher oficial'}</small></div><select class="sel" id="lmode" style="max-width:190px"><option value="direct" ${DIRECT() ? 'selected' : ''}>Directo con VOXEL</option><option value="official" ${DIRECT() ? '' : 'selected'}>Launcher oficial</option></select></div></div>` : ''}
       <div class="card"><h2>Al jugar</h2>
         ${sw('closeOnPlay', 'Ocultar VOXEL al abrir Minecraft', 'Vuelve a aparecer al cerrar el juego')}
-        ${sw('connect', 'Instalar VOXEL Connect', 'Amigos e invitaciones dentro del juego (Fabric 1.21.x)')}
-        <label class="l" for="lpath">Minecraft Launcher <span class="mut" style="font-weight:500">(si no se encuentra solo)</span></label>
+        ${sw('connect', 'Instalar VOXEL Connect', 'Amigos, mensajes y mundos dentro del juego')}
+        ${DIRECT() ? '' : `<label class="l" for="lpath">Minecraft Launcher <span class="mut" style="font-weight:500">(si no se encuentra solo)</span></label>
         <input class="in" id="lpath" value="${esc(SET.launcherPath || '')}" placeholder="C:\\Program Files (x86)\\Minecraft Launcher\\MinecraftLauncher.exe">
-        <button class="btn sm gh" style="margin-top:10px" data-act="savepath">Guardar ruta</button></div>
+        <button class="btn sm gh" style="margin-top:10px" data-act="savepath">Guardar ruta</button>`}</div>
       <div class="card"><h2>Cuenta</h2>
         <div class="row">${avatar(USER, 48)}<div><b>${esc(USER.name)}</b><div class="mut" style="font-size:13px">${esc(USER.email || 'Entró con un servicio externo')}</div></div></div>
         <div class="row" style="margin-top:14px"><a class="btn sm gh" href="/#cuenta" target="${PC.desktop ? '_blank' : '_self'}">${ic('ext')}Editar en la web</a><button class="btn sm bad" data-act="logout">Cerrar sesión</button></div></div>
       <div class="card"><h2>Acerca de</h2><p style="margin:0">VOXEL Launcher <b>${PC.desktop ? 'v' + esc(PC.version || '') : 'beta'}</b>${PC.desktop ? (UPD ? ` · <button class="btn sm" data-act="upd">Actualizar a ${esc(UPD)}</button>` : ' · se actualiza solo') : ' · versión de prueba en el navegador'}</p>
-        <p class="mut" style="font-size:13px">Los mods vienen de Modrinth y el juego desde los servidores oficiales de Mojang, a través del Minecraft Launcher.</p>
+        <p class="mut" style="font-size:13px">Los mods vienen de Modrinth y CurseForge, y el juego desde los servidores oficiales de Mojang.</p>
         <p class="mut" style="font-size:12px;margin:0">No es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang ni Microsoft.</p></div>
     </div></div>`;
 }
@@ -1454,7 +1459,17 @@ function vSettings() {
 // =====================================================================
 // JUGAR: prepara todo y abre el Minecraft Launcher oficial
 // =====================================================================
-const STEPS = ['Perfil', 'Cargador', 'Mods', 'Descarga', 'VOXEL Connect', 'Ajustes', 'Minecraft Launcher'];
+const STEPS = ['Perfil', 'Cargador', 'Mods', 'Descarga', 'VOXEL Connect', 'Ajustes', 'Minecraft'];
+// Abrir Minecraft directo con VOXEL (cuenta de Microsoft) o con el launcher oficial
+const DIRECT = () => !!PC.directLaunch && SET.launchMode !== 'official';
+let MCACC = null;
+async function loadMcAccount() { if (PC.mcAccount) { try { MCACC = await PC.mcAccount(); } catch (_) { MCACC = null; } } return MCACC; }
+const errMsg = (e) => String(e && e.message || e || 'Algo falló').replace(/^Error invoking remote method '[^']+': (Error: )?/, '').replace(/^NEED_LOGIN: /, '');
+async function mcLogin() {
+  toast('Se abrió la ventana de Microsoft: entra con la cuenta donde tienes Minecraft.', 6000);
+  try { MCACC = await PC.mcLogin(); toast(`✓ Sesión iniciada como ${MCACC.name}`, 4000); if (VIEW === 'ajustes') render(); return MCACC; }
+  catch (e) { toast(errMsg(e), 6000); throw new Error(errMsg(e)); }
+}
 function taskUI() {
   const t = $('#task'); if (!TASK) { t.classList.remove('on'); return; }
   t.classList.add('on');
@@ -1616,6 +1631,25 @@ async function play(p, skip = {}) {
       setTask({ detail: `${PC.desktop ? 'Configuración aplicada' : 'Se aplicaría la configuración'} en ${res.applied.length} archivo(s)${res.pending.length ? ` · ${res.pending.length} se aplica(n) desde la próxima vez (el mod aún no crea su archivo)` : ''}` });
       await sleep(600);
     }
+    if (DIRECT()) {
+      if (skip.install) {
+        if (MANUAL.length) manualSheet(p);
+        setTask({ step: 7, pct: 1, title: '✓ Perfil instalado', detail: `«${p.name}» está listo. Toca JUGAR cuando quieras.` });
+        setTimeout(() => { TASK = null; taskUI(); rerenderHome(); }, 6000);
+        rerenderHome(); return;
+      }
+      if (!(await loadMcAccount())) { setTask({ step: 6, pct: .9, detail: 'Inicia sesión con tu cuenta de Minecraft (Microsoft)…' }); await mcLogin(); }
+      setTask({ step: 6, pct: .9, detail: `Abriendo Minecraft como ${MCACC ? MCACC.name : ''}…` });
+      const go = () => PC.launchGame(p, ld.versionId, { server: p.server || '' }, (x, m) => setTask({ pct: .9 + x * .1, detail: m }));
+      try { await go(); }
+      catch (e) { if (/NEED_LOGIN/.test(String(e && e.message))) { await mcLogin(); await go(); } else throw new Error(errMsg(e)); }
+      if (MANUAL.length) manualSheet(p);
+      setTask({ step: 7, pct: 1, title: '¡A jugar!', detail: `Minecraft se abrió con «${p.name}» como ${MCACC ? MCACC.name : 'tú'}.` });
+      call('/profiles/played', { id: p.id }).then(() => { p.lastPlayed = Date.now(); });
+      call('/presence', { status: 'Jugando · ' + p.name }).catch(() => {});
+      setTimeout(() => { TASK = null; taskUI(); rerenderHome(); }, 6000);
+      rerenderHome(); return;
+    }
     setTask({ step: 6, pct: .92, detail: 'Creando el perfil en el Minecraft Launcher…' });
     await PC.writeLauncherProfile(p, ld.versionId);
     if (skip.install) {
@@ -1630,7 +1664,7 @@ async function play(p, skip = {}) {
     call('/profiles/played', { id: p.id }).then(() => { p.lastPlayed = Date.now(); });
     call('/presence', { status: 'Jugando · ' + p.name }).catch(() => {});
     setTimeout(() => { TASK = null; taskUI(); rerenderHome(); }, 6000);
-  } catch (e) { setTask({ err: e.message || 'Algo falló', title: 'No se pudo preparar' }); }
+  } catch (e) { setTask({ err: errMsg(e), title: 'No se pudo preparar' }); }
   rerenderHome();
 }
 // Vincula esta PC solo una vez para que el mod tenga su propio permiso (sin escribir códigos)
@@ -2203,6 +2237,8 @@ document.addEventListener('click', async (e) => {
     else if (a === 'rpsend') { await call('/reports', { target: v, reason: $('#rpr .on').dataset.v, details: $('#rpd').value }); closeSheet(); toast('Reporte enviado. Gracias por avisar 💚'); }
     else if (a === 'upd') { if (PC.installUpdate) { toast('Cerrando VOXEL para instalar la actualización… se vuelve a abrir solo.', 8000); const ok = await PC.installUpdate(); if (ok === false) updManual('La actualización no quedó descargada.'); else setTimeout(() => updManual('VOXEL no se pudo cerrar para actualizarse.'), 15000); } }
     else if (a === 'nclear') { await call('/notifications/clear', {}); NOTIF = { items: [], unread: 0 }; render(); }
+    else if (a === 'mclogin') { try { await mcLogin(); } catch (_) {} render(); }
+    else if (a === 'mclogout') { await PC.mcLogout(); MCACC = null; toast('Cerraste la sesión de Minecraft'); render(); }
     else if (a === 'setsw') { SET[b.dataset.k] = !b.classList.contains('on'); b.classList.toggle('on'); b.setAttribute('aria-checked', b.classList.contains('on')); await PC.saveSettings(SET); }
     else if (a === 'savepath') { SET.launcherPath = $('#lpath').value.trim(); await PC.saveSettings(SET); toast('Ruta guardada'); }
     else if (a === 'logout') { await call('/auth/logout', {}); USER = null; PROFS = []; FR = null; render(); }
@@ -2235,6 +2271,7 @@ document.addEventListener('change', (e) => {
   const t = e.target;
   if (t.classList && t.classList.contains('ox')) t.dataset.d = '1';
   if (t.id === 'pkv') { paintPackInfo(); return; }
+  if (t.id === 'lmode') { SET.launchMode = t.value; PC.saveSettings(SET); render(); toast(t.value === 'official' ? 'VOXEL abrirá el launcher oficial' : 'VOXEL abrirá Minecraft directo'); return; }
   if (t.id === 'xcat') { EX.cat = t.value; EX.page = 0; const hadSug = $('#sug'); if (hadSug && EX.cat) hadSug.remove(); search(); return; }
   if (t.id === 'e-ver' && EDIT && !ldOk(EDIT.loader, t.value)) { $('#e-ld').value = 'vanilla'; const ok = ['fabric', 'forge', 'neoforge', 'quilt'].find((l) => ldOk(l, t.value)); if (ok && EDIT.loader !== 'vanilla') $('#e-ld').value = ok; }
   if (t.id === 'e-ld' || t.id === 'e-ver' || t.id === 'e-lv') { readEdit(); const y = $('#main').scrollTop; $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; }
@@ -2298,6 +2335,8 @@ async function boot() {
 }
 (async () => {
   [SYS, SET] = await Promise.all([PC.system(), PC.settings()]);
+  loadMcAccount();
+  if (PC.onGameExit) PC.onGameExit((id, code) => { call('/presence', { status: 'En el launcher' }).catch(() => {}); if (code && code !== 0) toast('Minecraft se cerró con un error. Mira el registro en la carpeta del perfil (logs).', 7000); });
   loadVersions().then(() => { if (VIEW === 'perfiles' && EDIT && $('#vres')) { const y = $('#main').scrollTop; readEdit(); $('#view').innerHTML = vEdit(); $('#main').scrollTop = y; } });
   if (PC.onUpdateError) PC.onUpdateError((m) => { if (UPD) updManual('Error: ' + m); });
   if (PC.onUpdate) { PC.onUpdate(showUpd); PC.updateState().then((v) => { if (v) showUpd(v); }).catch(() => {}); }

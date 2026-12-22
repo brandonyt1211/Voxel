@@ -1,6 +1,6 @@
 // VOXEL · Worker de Cloudflare
 import { smartSearch } from './smart.js';
-import { PROVIDERS, isEnabled, enabledList, start as oauthStart, finish as oauthFinish, OAuthError } from './oauth.js';
+import { PROVIDERS, isEnabled, enabledList, start as oauthStart, finish as oauthFinish, refreshMinecraft, OAuthError } from './oauth.js';
 // Sirve la web (carpeta public/) y la API (/api/...) que usan la web, el launcher y el mod.
 
 const DAY = 86400000;
@@ -184,6 +184,12 @@ async function route(req, env, url, ctx) {
     if (!isEnabled(env, prov)) return redirect(url.origin, 'no-config', 'entrar');
     let linkUser = null;
     if (url.searchParams.get('link') === '1') { const s = await auth(req, env, false); if (!s) return redirect(url.origin, 'sesion', 'entrar'); linkUser = s.user.id; }
+    // inicio de sesión de Minecraft pedido por el launcher (ventana dentro de la app)
+    const mct = url.searchParams.get('mc');
+    if (mct && prov === 'microsoft') {
+      if (!/^[a-f0-9]{32}$/.test(mct) || !(await env.DB.prepare('SELECT 1 FROM mc_tickets WHERE ticket = ? AND created_at > ? AND result IS NULL').bind(mct, Date.now() - 300000).first())) return new Response(null, { status: 302, headers: { Location: url.origin + '/mc-ok?error=vencido' } });
+      linkUser = 'mc:' + mct;
+    }
     await limit(env, 'oauth:' + ipOf(req), 30, 3600000);
     const st = await oauthStart(env, prov, url.origin, linkUser);
     const h = new Headers({ Location: st.url });
@@ -194,6 +200,33 @@ async function route(req, env, url, ctx) {
   }
   const oc = p.match(/^\/api\/auth\/callback\/(microsoft|google|discord)$/);
   if (oc && m === 'GET') return oauthCallback(req, env, url, oc[1], secure);
+  // ---- Sesión de Minecraft para abrir el juego directo desde el launcher ----
+  if (p === '/api/mc/ticket' && m === 'POST') {
+    const s = await auth(req, env);
+    await limit(env, 'mct:' + s.user.id, 20, 3600000);
+    await env.DB.prepare('DELETE FROM mc_tickets WHERE created_at < ?').bind(Date.now() - 300000).run();
+    const t = hex(rand(16));
+    await env.DB.prepare('INSERT INTO mc_tickets (ticket, user_id, created_at) VALUES (?,?,?)').bind(t, s.user.id, Date.now()).run();
+    return json({ ticket: t, url: `${url.origin}/api/auth/oauth/microsoft?mc=${t}` });
+  }
+  const mt = p.match(/^\/api\/mc\/ticket\/([a-f0-9]{32})$/);
+  if (mt && m === 'GET') {
+    const s = await auth(req, env);
+    const row = await env.DB.prepare('SELECT * FROM mc_tickets WHERE ticket = ? AND user_id = ?').bind(mt[1], s.user.id).first();
+    if (!row || row.created_at < Date.now() - 300000) return json({ status: 'expired' });
+    if (row.error) { await env.DB.prepare('DELETE FROM mc_tickets WHERE ticket = ?').bind(mt[1]).run(); return json({ status: 'error', error: row.error }); }
+    if (!row.result) return json({ status: 'pending' });
+    await env.DB.prepare('DELETE FROM mc_tickets WHERE ticket = ?').bind(mt[1]).run();   // se entrega una sola vez
+    return json({ status: 'done', account: JSON.parse(row.result) });
+  }
+  if (p === '/api/mc/refresh' && m === 'POST') {
+    const s = await auth(req, env), b = await body(req);
+    await limit(env, 'mcr:' + s.user.id, 30, 3600000);
+    if (typeof b.refresh !== 'string' || b.refresh.length < 20 || b.refresh.length > 4000) fail(400, 'Vuelve a iniciar sesión con Microsoft.');
+    const r = await refreshMinecraft(env, b.refresh);
+    if (r.error) fail(401, r.error === 'sin-minecraft' ? 'Esa cuenta de Microsoft no tiene Minecraft.' : 'Tu sesión de Minecraft venció: vuelve a iniciar sesión con Microsoft.');
+    return json({ account: { name: r.name, uuid: r.uuid, access: r.access, expires: r.expires, refresh: r.refresh } });
+  }
   if (p === '/api/me/connections' && m === 'GET') {
     const s = await auth(req, env);
     const rows = await env.DB.prepare('SELECT provider, label, email, created_at FROM oauth_accounts WHERE user_id = ?').bind(s.user.id).all();
@@ -1037,6 +1070,19 @@ async function oauthCallback(req, env, url, prov, secure) {
   let res;
   try { res = await oauthFinish(env, prov, url.origin, url, cookieOf(req, 'vx_oauth')); }
   catch (e) { if (!(e instanceof OAuthError)) console.error(e && e.stack || e); return go(redirect(url.origin, e instanceof OAuthError ? e.code : 'servidor', 'entrar')); }
+  // Launcher: guardar la sesión de Minecraft para que la recoja la app (una sola vez, 5 minutos)
+  if (res.linkUser && res.linkUser.startsWith('mc:')) {
+    const t = res.linkUser.slice(3), mc = res.info.minecraft || { error: 'minecraft' };
+    const row = await env.DB.prepare('SELECT user_id FROM mc_tickets WHERE ticket = ?').bind(t).first();
+    const h = new Headers({ Location: `${url.origin}/mc-ok?${mc.error ? 'error=' + mc.error : 'ok=1'}` }); h.append('Set-Cookie', clear);
+    if (!row) return new Response(null, { status: 302, headers: h });
+    if (mc.error) await env.DB.prepare('UPDATE mc_tickets SET error = ? WHERE ticket = ?').bind(mc.error, t).run();
+    else await env.DB.batch([
+      env.DB.prepare('UPDATE mc_tickets SET result = ? WHERE ticket = ?').bind(JSON.stringify({ name: mc.name, uuid: mc.uuid, access: mc.access, expires: mc.expires, refresh: res.refresh }), t),
+      env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, premium_note = '' WHERE id = ?").bind(mc.name, row.user_id)
+    ]);
+    return new Response(null, { status: 302, headers: h });
+  }
   const { info, linkUser } = res, now = Date.now(), mcn = info.minecraft && info.minecraft.name ? info.minecraft : null, mcErr = info.minecraft && info.minecraft.error;
   const existing = await env.DB.prepare('SELECT user_id FROM oauth_accounts WHERE provider = ? AND sub = ?').bind(prov, info.sub).first();
   const premiumSql = (uid) => mcn ? [env.DB.prepare("UPDATE users SET premium = 1, mc_name = ?, premium_note = '' WHERE id = ?").bind(mcn.name, uid)]

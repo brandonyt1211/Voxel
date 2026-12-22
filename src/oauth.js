@@ -91,7 +91,7 @@ export async function finish(env, p, origin, url, cookieState) {
     info = { sub: claims.oid || claims.sub, email: claims.email || '', label: claims.name || '', name: claims.preferred_username ? claims.preferred_username.split('@')[0] : (claims.name || '') };
     info.minecraft = await minecraftProfile(tok.access_token);   // null si no tiene Minecraft o si Mojang aún no aprueba la app
   }
-  return { info, linkUser: st.link_user };
+  return { info, linkUser: st.link_user, refresh: tok.refresh_token || '' };
 }
 
 // Cadena oficial Microsoft → Xbox Live → Minecraft para saber si la cuenta es premium
@@ -124,8 +124,18 @@ async function minecraftProfile(msToken) {
     if (prof.status === 404) return { error: 'sin-minecraft' };
     if (!prof.ok) return { error: 'minecraft' };
     const pr = await prof.json();
-    return pr.id && pr.name ? { uuid: pr.id, name: pr.name } : { error: 'sin-minecraft' };
+    return pr.id && pr.name ? { uuid: pr.id, name: pr.name, access: mc.access_token, expires: Date.now() + (Number(mc.expires_in) || 86400) * 1000 } : { error: 'sin-minecraft' };
   } catch (e) { console.log('minecraft', e && e.message); return { error: 'minecraft' }; }
+}
+
+// El launcher renueva su sesión de Minecraft con el refresh token de Microsoft (no se guarda en el servidor)
+export async function refreshMinecraft(env, refresh) {
+  const form = new URLSearchParams({ client_id: env.MICROSOFT_CLIENT_ID, client_secret: env.MICROSOFT_CLIENT_SECRET, grant_type: 'refresh_token', refresh_token: refresh, scope: PROVIDERS.microsoft.scope });
+  const tr = await fetch(PROVIDERS.microsoft.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: form });
+  const tok = await tr.json().catch(() => ({}));
+  if (!tr.ok || !tok.access_token) return { error: 'sesion-vencida' };
+  const mc = await minecraftProfile(tok.access_token);
+  return mc.error ? mc : { ...mc, refresh: tok.refresh_token || refresh };
 }
 
 export class OAuthError extends Error { constructor(code) { super(code); this.code = code; } }

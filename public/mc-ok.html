@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOXEL · Minecraft</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0E0D;color:#E9F0EB;font:16px system-ui,sans-serif;text-align:center}main{max-width:420px;padding:24px}.i{font-size:46px}h1{font-size:22px;margin:10px 0}p{color:#A0A8A3;line-height:1.5}</style></head>
+<body><main id="m"></main>
+<script>
+const q = new URLSearchParams(location.search), e = q.get('error');
+const T = { 'sin-minecraft': 'Esa cuenta de Microsoft no tiene Minecraft Java. Entra con la cuenta donde compraste el juego.', 'sin-xbox': 'Tu cuenta de Microsoft aún no tiene perfil de Xbox. Créalo en xbox.com y vuelve a intentarlo.', 'menor': 'Las cuentas de menores necesitan que un adulto las agregue a una familia de Microsoft.', 'pais': 'Xbox Live no está disponible en tu país.', 'vencido': 'El enlace venció. Vuelve a pulsar «Iniciar sesión» en VOXEL.' };
+document.getElementById('m').innerHTML = e ? `<div class="i">⚠️</div><h1>No se pudo iniciar sesión</h1><p>${T[e] || 'Algo falló con Microsoft. Vuelve a intentarlo desde VOXEL.'}</p>` : '<div class="i">✅</div><h1>¡Listo!</h1><p>Ya iniciaste sesión con tu cuenta de Minecraft. Puedes cerrar esta ventana y volver a VOXEL.</p>';
+</script></body></html>

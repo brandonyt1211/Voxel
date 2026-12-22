@@ -30,6 +30,34 @@ function setToken(t) {
   s.tokenEnc = (enc ? safeStorage.encryptString(String(t)) : Buffer.from(String(t))).toString('base64'); s.tokenEncrypted = enc; writeSettings(s);
 }
 
+// ---------- Cuenta de Minecraft (Microsoft) para abrir el juego directo ----------
+// Se guarda cifrada con el sistema; nunca pasa a la página.
+const game = require('./game');
+const mcFile = () => path.join(app.getPath('userData'), 'mc-account.bin');
+function readMc() { try { const b = fs.readFileSync(mcFile()); return JSON.parse(safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : b.toString('utf8')); } catch (_) { return null; } }
+function writeMc(a) {
+  if (!a) { fs.rmSync(mcFile(), { force: true }); return; }
+  const t = JSON.stringify(a); fs.mkdirSync(path.dirname(mcFile()), { recursive: true });
+  fs.writeFileSync(mcFile(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(t) : Buffer.from(t));
+}
+const mcPub = (a) => (a ? { name: a.name, uuid: a.uuid, expires: a.expires } : null);
+async function api(p, body) {
+  const r = await fetch(ORIGIN + '/api' + p, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Error ' + r.status); e.status = r.status; throw e; }
+  return j;
+}
+const MCERR = { 'sin-minecraft': 'Esa cuenta de Microsoft no tiene Minecraft Java.', 'sin-xbox': 'Tu cuenta de Microsoft aún no tiene perfil de Xbox: créalo en xbox.com.', menor: 'Las cuentas de menores deben estar en una familia de Microsoft.', pais: 'Xbox Live no está disponible en tu país.', 'app-no-aprobada': 'Mojang aún no habilita VOXEL para tu cuenta.' };
+async function freshMc() {
+  let a = readMc();
+  if (!a) { const e = new Error('Inicia sesión con tu cuenta de Minecraft para jugar.'); e.needLogin = true; throw e; }
+  if (Date.now() > a.expires - 3600000) {
+    try { a = (await api('/mc/refresh', { refresh: a.refresh })).account; writeMc(a); }
+    catch (e) { if (e.status === 401) { writeMc(null); const x = new Error(e.message); x.needLogin = true; throw x; } throw e; }
+  }
+  return a;
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1240, height: 780, minWidth: 940, minHeight: 620, frame: false, backgroundColor: '#0B0E0D', show: false,
@@ -65,8 +93,8 @@ function handle(name, fn) {
 }
 
 handle('vx:system', () => core.system());
-handle('vx:settings', () => { const s = readSettings(); return { closeOnPlay: !!s.closeOnPlay, connect: s.connect !== false, launcherPath: s.launcherPath || '' }; });
-handle('vx:saveSettings', (_e, n) => { const s = readSettings(); for (const k of ['closeOnPlay', 'connect']) if (k in n) s[k] = !!n[k]; if ('launcherPath' in n) s.launcherPath = String(n.launcherPath || '').slice(0, 300); writeSettings(s); return true; });
+handle('vx:settings', () => { const s = readSettings(); return { closeOnPlay: !!s.closeOnPlay, connect: s.connect !== false, launcherPath: s.launcherPath || '', launchMode: s.launchMode === 'official' ? 'official' : 'direct' }; });
+handle('vx:saveSettings', (_e, n) => { const s = readSettings(); for (const k of ['closeOnPlay', 'connect']) if (k in n) s[k] = !!n[k]; if (n.launchMode === 'direct' || n.launchMode === 'official') s.launchMode = n.launchMode; if ('launcherPath' in n) s.launcherPath = String(n.launcherPath || '').slice(0, 300); writeSettings(s); return true; });
 handle('vx:installLoader', (e, prof) => core.installLoader(prof, (msg) => e.sender.send('vx:log', String(msg))));
 handle('vx:packInfo', (e, pack) => core.packInfo(pack));
 handle('vx:applyPack', (e, prof, pack, cfFiles) => core.applyPack(prof, pack, cfFiles, (x, name) => e.sender.send('vx:progress', x, name)));
@@ -116,6 +144,40 @@ handle('vx:srvAddons', (e, id, files) => servers.downloadAddons(String(id), file
 handle('vx:srvFolder', async (_e, id) => { const d = servers.dirOf(String(id)); fs.mkdirSync(d, { recursive: true }); await shell.openPath(d); return true; });
 app.on('before-quit', () => { tunnel.stopAll(); servers.stopAll(); });
 
+handle('vx:mcAccount', () => mcPub(readMc()));
+handle('vx:mcLogout', () => { writeMc(null); return true; });
+handle('vx:mcLogin', async () => {
+  if (!getToken()) throw new Error('Entra a VOXEL primero.');
+  const { ticket, url } = await api('/mc/ticket', {});
+  const w = new BrowserWindow({ width: 520, height: 720, parent: win, modal: true, autoHideMenuBar: true, backgroundColor: '#0B0E0D', title: 'Iniciar sesión con Microsoft',
+    webPreferences: { partition: 'mcauth-' + Date.now(), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.loadURL(url);
+  return await new Promise((resolve, reject) => {
+    let finished = false;
+    const end = (fn, delay) => { finished = true; clearInterval(poll); setTimeout(() => { if (!w.isDestroyed()) w.close(); }, delay); fn(); };
+    const poll = setInterval(async () => {
+      try {
+        const r = await api('/mc/ticket/' + ticket);
+        if (r.status === 'done') end(() => { writeMc(r.account); resolve(mcPub(r.account)); }, 1200);
+        else if (r.status === 'error' || r.status === 'expired') end(() => reject(new Error(MCERR[r.error] || (r.status === 'expired' ? 'Se acabó el tiempo. Vuelve a intentarlo.' : 'No se pudo iniciar sesión con Microsoft.'))), 5000);
+      } catch (_) {}
+    }, 1500);
+    w.on('closed', () => setTimeout(() => { if (!finished) { clearInterval(poll); reject(new Error('Cerraste la ventana de Microsoft.')); } }, 2500));
+  });
+});
+// Abrir Minecraft directo con la cuenta de Microsoft
+handle('vx:launchGame', async (e, prof, versionId, opts = {}) => {
+  let a;
+  try { a = await freshMc(); } catch (x) { if (x.needLogin) throw new Error('NEED_LOGIN: ' + x.message); throw x; }
+  const s = readSettings();
+  const r = await game.launch(prof, String(versionId), a, {
+    appVersion: app.getVersion(), server: opts.server,
+    onExit: (code) => { if (win && !win.isDestroyed()) { win.webContents.send('vx:gameExit', String(prof.id), code); if (s.closeOnPlay) { win.restore(); win.show(); } } }
+  }, (x, m) => e.sender.send('vx:progress', x, m));
+  if (s.closeOnPlay && win) win.minimize();
+  return { ok: true, log: r.log };
+});
 handle('vx:openLauncher', async () => {
   const s = readSettings();
   if (process.platform === 'win32') {
